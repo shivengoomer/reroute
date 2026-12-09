@@ -40,12 +40,12 @@ const FAQ_ITEMS = [
 
 export function FaqSection() {
   return (
-    <section id="faq" className="relative mx-auto max-w-[1376px] px-4 py-12 sm:py-20">
-      <div className="relative z-20 mx-auto max-w-[768px] rounded-[18px] bg-white/95 px-1 sm:px-4 py-2">
+    <section id="faq" className="mx-auto max-w-[1440px] px-4 py-16 md:px-12 md:py-24">
+      <div className="mx-auto max-w-[768px]">
         <div className="text-center">
-          <div className="mb-4 inline-flex items-center gap-2">
+          <div className="mb-3 inline-flex items-center gap-2">
             <span className="size-2 rounded-full bg-[#00bbcb]" aria-hidden="true" />
-            <span className="font-inter-label text-[14px] text-[#151515]">
+            <span className="font-inter-label text-[13px] text-[#646567]">
               Before you try it
             </span>
           </div>
@@ -70,14 +70,6 @@ export function FaqSection() {
             </AccordionItem>
           ))}
         </Accordion>
-      </div>
-
-      {/* Open side pocket beside FAQ on desktop; dedicated pocket below FAQ on mobile */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none mt-8 flex h-[84px] items-center justify-end pr-[24%] lg:mt-0 lg:h-12 lg:w-12 lg:justify-center lg:pr-0 lg:absolute lg:left-[12%] lg:top-1/2 lg:-translate-y-1/2"
-      >
-        <div data-route-waypoint="faq-pocket" className="size-4" />
       </div>
     </section>
   );

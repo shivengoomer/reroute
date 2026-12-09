@@ -34,3 +34,8 @@ Fix: rewrote the story around delay, costs and approval; used the server's confi
 Generated: full-page truck progress started at page scroll zero and interpolated from the hero dock to the closing dock.
 Problem: browser measurements showed the truck near y=843 at scroll400 in a900px viewport, so much of the early journey was clipped below the fold.
 Fix: start scrubbing when the hero dock reaches58% of the viewport and map the destination to the same viewport lane. This preserves the hero resting pose and keeps the moving truck visible.
+
+## 2026-12-09 Responsive scene transforms
+Generated: new pinned scene initialized xPercent without clearing the previous responsive X translation and scale.
+Problem: changing breakpoint and returning to the opening chapter left half the truck offscreen on mobile.
+Fix: explicitly reset x/y/scale/rotation before constructing each responsive timeline. Also softened the truck shadow and placed chapter navigation targets after their visual transitions.

@@ -1,14 +1,14 @@
-'use client';
+"use client";
 
-import * as React from 'react';
-import { proposalSchema } from '@/lib/contracts';
+import * as React from "react";
+import { proposalSchema } from "@/lib/contracts";
 import type {
   AgentEvent,
   Booking,
   Health,
   Proposal,
   PublicScenario,
-} from '@/lib/contracts';
+} from "@/lib/contracts";
 import {
   ApiError,
   approveReroute,
@@ -16,20 +16,20 @@ import {
   fetchHealth,
   fetchScenarios,
   streamAgentRun,
-} from '@/frontend/api';
+} from "@/frontend/api";
 import {
   formatCentsExact,
   formatDay,
   formatDecisionLabel,
   formatDurationMs,
-} from '@/frontend/format';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+} from "@/frontend/format";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from '@/components/ui/tooltip';
+} from "@/components/ui/tooltip";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -41,28 +41,31 @@ import {
   ShieldAlert,
   ShieldCheck,
   Square,
-} from 'lucide-react';
-import { ScenarioSelector } from './ScenarioSelector';
-import { ExecutionTimeline, type RunPhase } from './ExecutionTimeline';
-import { ProposalCharts } from './ProposalCharts';
-import { OptionsComparisonTable } from './OptionsComparisonTable';
+} from "lucide-react";
+import { ScenarioSelector } from "./ScenarioSelector";
+import { ExecutionTimeline, type RunPhase } from "./ExecutionTimeline";
+import { ProposalCharts } from "./ProposalCharts";
+import { OptionsComparisonTable } from "./OptionsComparisonTable";
 import {
   ApprovalBookingDialog,
   type InMemoryApproval,
-} from './ApprovalBookingDialog';
+} from "./ApprovalBookingDialog";
 
 export function Workspace() {
   const [scenarios, setScenarios] = React.useState<PublicScenario[]>([]);
   const [scenariosLoading, setScenariosLoading] = React.useState(true);
-  const [scenariosError, setScenariosError] = React.useState<string | null>(null);
-  const [selectedScenarioId, setSelectedScenarioId] = React.useState<string>('');
+  const [scenariosError, setScenariosError] = React.useState<string | null>(
+    null,
+  );
+  const [selectedScenarioId, setSelectedScenarioId] =
+    React.useState<string>("");
 
   const [health, setHealth] = React.useState<Health | null>(null);
   const [healthError, setHealthError] = React.useState<string | null>(null);
 
-  const [phase, setPhase] = React.useState<RunPhase>('initial');
+  const [phase, setPhase] = React.useState<RunPhase>("initial");
   const [events, setEvents] = React.useState<AgentEvent[]>([]);
-  const [streamedText, setStreamedText] = React.useState('');
+  const [streamedText, setStreamedText] = React.useState("");
   const [proposal, setProposal] = React.useState<Proposal | null>(null);
   const [runError, setRunError] = React.useState<string | null>(null);
 
@@ -78,42 +81,43 @@ export function Workspace() {
   const runSequenceRef = React.useRef(0);
   const activeRunIdRef = React.useRef<string | null>(null);
 
-  const applyMetadata = React.useCallback(
-    async (signal?: AbortSignal) => {
-      const [scenariosResult, healthResult] = await Promise.allSettled([
-        fetchScenarios(signal),
-        fetchHealth(signal),
-      ]);
-      return { scenariosResult, healthResult };
-    },
-    [],
-  );
+  const applyMetadata = React.useCallback(async (signal?: AbortSignal) => {
+    const [scenariosResult, healthResult] = await Promise.allSettled([
+      fetchScenarios(signal),
+      fetchHealth(signal),
+    ]);
+    return { scenariosResult, healthResult };
+  }, []);
 
   const commitMetadata = React.useCallback(
     (
       scenariosResult: PromiseSettledResult<PublicScenario[]>,
       healthResult: PromiseSettledResult<Health>,
     ) => {
-      if (scenariosResult.status === 'fulfilled') {
+      if (scenariosResult.status === "fulfilled") {
         setScenarios(scenariosResult.value);
         setSelectedScenarioId((prev) =>
           prev && scenariosResult.value.some((s) => s.id === prev)
             ? prev
-            : scenariosResult.value[0]?.id ?? '',
+            : (scenariosResult.value[0]?.id ?? ""),
         );
       } else {
         const reason = scenariosResult.reason;
         setScenariosError(
-          reason instanceof Error ? reason.message : 'Unable to load seeded scenarios.',
+          reason instanceof Error
+            ? reason.message
+            : "Unable to load seeded scenarios.",
         );
       }
 
-      if (healthResult.status === 'fulfilled') {
+      if (healthResult.status === "fulfilled") {
         setHealth(healthResult.value);
       } else {
         const reason = healthResult.reason;
         setHealthError(
-          reason instanceof Error ? reason.message : 'Unable to reach /api/health.',
+          reason instanceof Error
+            ? reason.message
+            : "Unable to reach /api/health.",
         );
       }
 
@@ -136,10 +140,12 @@ export function Workspace() {
 
   React.useEffect(() => {
     const controller = new AbortController();
-    void applyMetadata(controller.signal).then(({ scenariosResult, healthResult }) => {
-      if (controller.signal.aborted) return;
-      commitMetadata(scenariosResult, healthResult);
-    });
+    void applyMetadata(controller.signal).then(
+      ({ scenariosResult, healthResult }) => {
+        if (controller.signal.aborted) return;
+        commitMetadata(scenariosResult, healthResult);
+      },
+    );
     return () => {
       controller.abort();
       abortRef.current?.abort();
@@ -148,7 +154,7 @@ export function Workspace() {
 
   const resetRunState = React.useCallback(() => {
     setEvents([]);
-    setStreamedText('');
+    setStreamedText("");
     setProposal(null);
     setRunError(null);
     setApproval(null);
@@ -159,9 +165,9 @@ export function Workspace() {
 
   const handleSelectScenario = React.useCallback(
     (scenarioId: string) => {
-      if (phase === 'loading' || phase === 'running') return;
+      if (phase === "loading" || phase === "running") return;
       setSelectedScenarioId(scenarioId);
-      setPhase('initial');
+      setPhase("initial");
       resetRunState();
     },
     [phase, resetRunState],
@@ -173,16 +179,25 @@ export function Workspace() {
     const seq = ++runSequenceRef.current;
     const controller = new AbortController();
     abortRef.current = controller;
-    resetRunState(); setPhase('loading');
+    resetRunState();
+    setPhase("loading");
     try {
-      const response = await fetch(`/api/preview?scenarioId=${encodeURIComponent(selectedScenarioId)}`, { signal: controller.signal });
-      if (!response.ok) throw new Error('Unable to load the sample comparison.');
+      const response = await fetch(
+        `/api/preview?scenarioId=${encodeURIComponent(selectedScenarioId)}`,
+        { signal: controller.signal },
+      );
+      if (!response.ok)
+        throw new Error("Unable to load the sample comparison.");
       const sample = proposalSchema.parse(await response.json());
       if (seq !== runSequenceRef.current || controller.signal.aborted) return;
-      setProposal(sample); setPhase('success');
-    } catch(error) {
+      setProposal(sample);
+      setPhase("success");
+    } catch (error) {
       if (seq !== runSequenceRef.current || controller.signal.aborted) return;
-      setRunError(error instanceof Error ? error.message : 'Preview unavailable.'); setPhase('error');
+      setRunError(
+        error instanceof Error ? error.message : "Preview unavailable.",
+      );
+      setPhase("error");
     }
   }, [selectedScenarioId, resetRunState]);
 
@@ -193,7 +208,7 @@ export function Workspace() {
       abortRef.current.abort();
       abortRef.current = null;
     }
-    setPhase('cancelled');
+    setPhase("cancelled");
   }, []);
 
   const handleRunAnalysis = React.useCallback(async () => {
@@ -209,7 +224,7 @@ export function Workspace() {
     abortRef.current = controller;
 
     resetRunState();
-    setPhase('loading');
+    setPhase("loading");
 
     let finalProposal: Proposal | null = null;
     let streamErrored = false;
@@ -233,17 +248,17 @@ export function Workspace() {
             return;
           }
 
-          setPhase((prev) => (prev === 'loading' ? 'running' : prev));
+          setPhase((prev) => (prev === "loading" ? "running" : prev));
           setEvents((prev) => [...prev, event]);
 
-          if (event.type === 'text' && typeof event.text === 'string') {
+          if (event.type === "text" && typeof event.text === "string") {
             setStreamedText((prev) => prev + event.text);
-          } else if (event.type === 'result' && event.proposal) {
+          } else if (event.type === "result" && event.proposal) {
             finalProposal = event.proposal;
             setProposal(event.proposal);
-          } else if (event.type === 'error') {
+          } else if (event.type === "error") {
             streamErrored = true;
-            setRunError(event.message ?? 'Analysis terminated with an error.');
+            setRunError(event.message ?? "Analysis terminated with an error.");
           }
         },
         controller.signal,
@@ -254,27 +269,29 @@ export function Workspace() {
       }
 
       if (streamErrored) {
-        setPhase('error');
+        setPhase("error");
       } else if (finalProposal) {
-        setPhase('success');
+        setPhase("success");
       } else {
-        setRunError('The agent stream ended without returning a structured decision proposal.');
-        setPhase('error');
+        setRunError(
+          "The agent stream ended without returning a structured decision proposal.",
+        );
+        setPhase("error");
       }
     } catch (err) {
       if (runSequenceRef.current !== seq || controller.signal.aborted) {
         return;
       }
-      if (err instanceof DOMException && err.name === 'AbortError') {
-        setPhase('cancelled');
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setPhase("cancelled");
         return;
       }
       const message =
         err instanceof ApiError || err instanceof Error
           ? err.message
-          : 'Unexpected error while running shipment analysis.';
+          : "Unexpected error while running shipment analysis.";
       setRunError(message);
-      setPhase('error');
+      setPhase("error");
     } finally {
       if (abortRef.current === controller) {
         abortRef.current = null;
@@ -288,15 +305,16 @@ export function Workspace() {
   const chosenOption = React.useMemo(() => {
     if (!proposal || !proposal.report.chosenRouteId) return null;
     return (
-      proposal.options.find((opt) => opt.routeId === proposal.report.chosenRouteId) ??
-      null
+      proposal.options.find(
+        (opt) => opt.routeId === proposal.report.chosenRouteId,
+      ) ?? null
     );
   }, [proposal]);
 
   const canOfferBooking =
     proposal !== null &&
-    proposal.report.decision === 'recommend_reroute' &&
-    typeof proposal.proposalToken === 'string' &&
+    proposal.report.decision === "recommend_reroute" &&
+    typeof proposal.proposalToken === "string" &&
     proposal.proposalToken.length > 0 &&
     chosenOption !== null;
 
@@ -325,7 +343,7 @@ export function Workspace() {
       });
     } catch (err) {
       setBookingError(
-        err instanceof Error ? err.message : 'Approval request failed.',
+        err instanceof Error ? err.message : "Approval request failed.",
       );
     } finally {
       setIsApproving(false);
@@ -345,7 +363,9 @@ export function Workspace() {
       Date.now() >= expMs
     ) {
       setApproval(null);
-      setBookingError('Approval expired or quote changed. Please review and approve again.');
+      setBookingError(
+        "Approval expired or quote changed. Please review and approve again.",
+      );
       return;
     }
 
@@ -364,7 +384,7 @@ export function Workspace() {
       setBookingError(
         err instanceof Error
           ? err.message
-          : 'Simulated booking failed. You can retry with your existing approval.',
+          : "Simulated booking failed. You can retry with your existing approval.",
       );
     } finally {
       setIsBooking(false);
@@ -373,10 +393,12 @@ export function Workspace() {
 
   const handleClearExpiredApproval = React.useCallback(() => {
     setApproval(null);
-    setBookingError('Approval expired or quote changed. Please review and approve again.');
+    setBookingError(
+      "Approval expired or quote changed. Please review and approve again.",
+    );
   }, []);
 
-  const isRunning = phase === 'loading' || phase === 'running';
+  const isRunning = phase === "loading" || phase === "running";
   const liveReady = health ? health.configured : true;
 
   return (
@@ -388,18 +410,21 @@ export function Workspace() {
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between border-b border-[#f0f0f0] pb-6">
         <div>
           <div className="mb-3 inline-flex items-center gap-2">
-            <span className="size-2 rounded-full bg-[#f34a60]" aria-hidden="true" />
+            <span
+              className="size-2 rounded-full bg-[#f34a60]"
+              aria-hidden="true"
+            />
             <span className="font-inter-label text-[14px] text-[#151515]">
-              Interactive recovery workspace
+              The recovery desk
             </span>
           </div>
           <h2 className="font-sora text-[30px] sm:text-[38px] leading-[1.1] tracking-[-0.02em] text-[#151515]">
-            Run live shipment analysis
+            Try a shipment.
           </h2>
           <p className="mt-2 max-w-[680px] text-[15px] sm:text-[16px] leading-[1.6] text-[#646567]">
-            Carrier routes and bookings below are seeded simulated fixtures. Agent reasoning, MCP
-            tool calls over <code className="font-mono text-[13px]">/api/mcp</code>, and server
-            verification execute live.
+            Explore six sample shipments. Compare the routes, review the costs,
+            and see which decision fits. All carrier data and bookings are
+            simulated.
           </p>
         </div>
 
@@ -411,33 +436,33 @@ export function Workspace() {
                 <div
                   className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium ${
                     liveReady
-                      ? 'border-[#00bbcb]/35 bg-[#eeffff] text-[#006772]'
-                      : 'border-[#eaa700]/45 bg-[#fff7e0] text-[#7a4200]'
+                      ? "border-[#00bbcb]/35 bg-[#eeffff] text-[#006772]"
+                      : "border-[#eaa700]/45 bg-[#fff7e0] text-[#7a4200]"
                   }`}
                 >
                   <span
                     className={`size-2 rounded-full ${
-                      liveReady ? 'bg-[#00bbcb]' : 'bg-[#eaa700]'
+                      liveReady ? "bg-[#00bbcb]" : "bg-[#eaa700]"
                     }`}
                     aria-hidden="true"
                   />
                   {liveReady
                     ? `Model configured · ${health.model}`
                     : health.modelConfigured
-                      ? `Public demo paused · ${health.model}`
-                      : 'Model not configured'}
+                      ? "Preview mode"
+                      : "Model not configured"}
                   <Info className="size-3.5 opacity-75" aria-hidden="true" />
                 </div>
               </TooltipTrigger>
               <TooltipContent className="max-w-[260px] bg-[#151515] text-white">
                 <p>
-                  Model configured: {String(health.modelConfigured)} · Tracing:{' '}
-                  {String(health.tracingConfigured)} · Public demo:{' '}
+                  Model configured: {String(health.modelConfigured)} · Tracing:{" "}
+                  {String(health.tracingConfigured)} · Public demo:{" "}
                   {String(health.publicDemoEnabled)}
                 </p>
                 {health.missing.length > 0 && (
                   <p className="mt-1 text-white/80">
-                    Missing: {health.missing.join(', ')}
+                    Missing: {health.missing.join(", ")}
                   </p>
                 )}
               </TooltipContent>
@@ -466,17 +491,19 @@ export function Workspace() {
           role="status"
           className="mt-6 flex items-start gap-3 rounded-[18px] border border-[#eaa700]/40 bg-[#fff7e0] p-4 text-[14px] text-[#7a4200]"
         >
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <AlertTriangle
+            className="mt-0.5 size-4 shrink-0"
+            aria-hidden="true"
+          />
           <div>
             <strong className="font-semibold">
               {!health.modelConfigured
-                ? 'Live model execution is not configured:'
-                : 'Public live demo runs are currently paused:'}
-            </strong>{' '}
+                ? "Live model execution is not configured:"
+                : "Public live demo runs are currently paused:"}
+            </strong>{" "}
             {!health.modelConfigured
-              ? 'Server-side model credentials are not active in this environment.'
-              : 'Live analysis is paused for this preview. Choose Preview comparison to explore the sample results.'}{' '}
-            
+              ? "Server-side model credentials are not active in this environment."
+              : "Live analysis is paused for this preview. Choose Preview comparison to explore the sample results."}{" "}
             You can inspect all six sample scenarios below.
           </div>
         </div>
@@ -507,7 +534,8 @@ export function Workspace() {
           </div>
         ) : scenarios.length === 0 ? (
           <div className="rounded-[18px] border border-[#f0f0f0] bg-[#fbfbfb] p-6 text-[14px] text-[#646567]">
-            No seeded scenarios were returned by <code className="font-mono">/api/scenarios</code>.
+            No seeded scenarios were returned by{" "}
+            <code className="font-mono">/api/scenarios</code>.
           </div>
         ) : (
           <ScenarioSelector
@@ -523,15 +551,26 @@ export function Workspace() {
       {selectedScenario && (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-[#f0f0f0] bg-[#fbfbfb] p-4 sm:px-6">
           <div className="text-[13.5px] text-[#3a3b3c]">
-            <span className="font-semibold text-[#151515]">Active scenario:</span>{' '}
-            {selectedScenario.title}{' '}
+            <span className="font-semibold text-[#151515]">
+              Active scenario:
+            </span>{" "}
+            {selectedScenario.title}{" "}
             <span className="text-[#646567]">
-              ({selectedScenario.shipment.origin} → {selectedScenario.shipment.destination})
+              ({selectedScenario.shipment.origin} →{" "}
+              {selectedScenario.shipment.destination})
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="button" variant="outline" disabled={isRunning} onClick={() => void handlePreview()} className="h-12 rounded-full border-[#dbdbdb] bg-white px-5 text-[15px] font-semibold">Preview comparison</Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isRunning}
+              onClick={() => void handlePreview()}
+              className="h-12 rounded-full border-[#dbdbdb] bg-white px-5 text-[15px] font-semibold"
+            >
+              Preview comparison
+            </Button>
             <Button
               type="button"
               disabled={isRunning || !liveReady}
@@ -543,7 +582,9 @@ export function Workspace() {
                   <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                   Analyzing…
                 </>
-              ) : phase === 'success' || phase === 'cancelled' || phase === 'error' ? (
+              ) : phase === "success" ||
+                phase === "cancelled" ||
+                phase === "error" ? (
                 <>
                   <RefreshCw className="size-4" aria-hidden="true" />
                   Retry analysis
@@ -572,34 +613,48 @@ export function Workspace() {
 
       {/* Live Timeline */}
       <div className="mt-6">
-        {proposal?.runId.startsWith('preview-') ? <p role="status" className="rounded-[18px] border border-[#e5e5e5] bg-[#f4f7f7] p-5 text-sm">Sample comparison · calculated from seeded data. No AI or MCP run occurred. Booking is disabled in this preview.</p> : <ExecutionTimeline
-          phase={phase}
-          events={events}
-          streamedText={streamedText}
-          errorMessage={runError}
-        />}
+        {proposal?.runId.startsWith("preview-") ? (
+          <p
+            role="status"
+            className="rounded-[18px] border border-[#e5e5e5] bg-[#f4f7f7] p-5 text-sm"
+          >
+            Sample comparison · calculated from seeded data. No AI or MCP run
+            occurred. Booking is disabled in this preview.
+          </p>
+        ) : (
+          <ExecutionTimeline
+            phase={phase}
+            events={events}
+            streamedText={streamedText}
+            errorMessage={runError}
+          />
+        )}
       </div>
 
       {/* Proposal Results (Verdict + Warnings + Table + Charts + Approval/Booking) */}
       {proposal && (
         <div className="mt-8 space-y-6">
           {/* Injection / Risk Banner */}
-          {(proposal.report.injectionFlagged || proposal.report.risks.length > 0) && (
+          {(proposal.report.injectionFlagged ||
+            proposal.report.risks.length > 0) && (
             <div
               role="alert"
               className={`rounded-[18px] border p-5 ${
                 proposal.report.injectionFlagged
-                  ? 'border-[#f34a60]/45 bg-[#ffeeee] text-[#8e0b29]'
-                  : 'border-[#eaa700]/45 bg-[#fff7e0] text-[#7a4200]'
+                  ? "border-[#f34a60]/45 bg-[#ffeeee] text-[#8e0b29]"
+                  : "border-[#eaa700]/45 bg-[#fff7e0] text-[#7a4200]"
               }`}
             >
               <div className="flex items-start gap-3">
-                <ShieldAlert className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+                <ShieldAlert
+                  className="mt-0.5 size-5 shrink-0"
+                  aria-hidden="true"
+                />
                 <div className="space-y-1.5">
                   <div className="font-sora text-[16px]">
                     {proposal.report.injectionFlagged
-                      ? 'Prompt-injection attempt flagged in carrier note — ignored by policy'
-                      : 'Operational risk considerations'}
+                      ? "Prompt-injection attempt flagged in carrier note — ignored by policy"
+                      : "Operational risk considerations"}
                   </div>
                   {proposal.report.risks.length > 0 && (
                     <ul className="list-disc pl-5 text-[14px] leading-[1.55]">
@@ -622,11 +677,11 @@ export function Workspace() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge
                     className={
-                      proposal.report.decision === 'recommend_reroute'
-                        ? 'rounded-md bg-[#eeffff] text-[#006772] border border-[#00bbcb]/40 text-[12px] font-semibold'
-                        : proposal.report.decision === 'hold'
-                          ? 'rounded-md bg-[#f5f5f5] text-[#151515] border border-[#dbdbdb] text-[12px] font-semibold'
-                          : 'rounded-md bg-[#fff7e0] text-[#7a4200] border border-[#eaa700]/40 text-[12px] font-semibold'
+                      proposal.report.decision === "recommend_reroute"
+                        ? "rounded-md bg-[#eeffff] text-[#006772] border border-[#00bbcb]/40 text-[12px] font-semibold"
+                        : proposal.report.decision === "hold"
+                          ? "rounded-md bg-[#f5f5f5] text-[#151515] border border-[#dbdbdb] text-[12px] font-semibold"
+                          : "rounded-md bg-[#fff7e0] text-[#7a4200] border border-[#eaa700]/40 text-[12px] font-semibold"
                     }
                   >
                     {formatDecisionLabel(proposal.report.decision)}
@@ -642,22 +697,25 @@ export function Workspace() {
                     <Badge className="rounded-md bg-[#151515] text-white text-[12px]">
                       Simulated booking confirmed
                     </Badge>
-                  ) : proposal.report.decision === 'recommend_reroute' ? (
+                  ) : proposal.report.decision === "recommend_reroute" ? (
                     <Badge
                       variant="outline"
                       className="rounded-md border-[#eaa700]/50 bg-[#fff7e0] text-[#7a4200] text-[12px]"
                     >
-                      {proposal.runId.startsWith('preview-') ? 'Sample only · booking disabled' : 'Awaiting your approval'}
+                      {proposal.runId.startsWith("preview-")
+                        ? "Sample only · booking disabled"
+                        : "Awaiting your approval"}
                     </Badge>
                   ) : null}
                 </div>
 
                 <h3 className="mt-3 font-sora text-[24px] sm:text-[28px] leading-[1.25] text-[#151515]">
-                  {proposal.report.decision === 'recommend_reroute' && chosenOption
+                  {proposal.report.decision === "recommend_reroute" &&
+                  chosenOption
                     ? `Reroute via ${chosenOption.carrier} (${chosenOption.routeId})`
-                    : proposal.report.decision === 'hold'
-                      ? 'Hold existing shipment route'
-                      : 'Escalate shipment to operations lead'}
+                    : proposal.report.decision === "hold"
+                      ? "Hold existing shipment route"
+                      : "Escalate shipment to operations lead"}
                 </h3>
               </div>
 
@@ -693,7 +751,10 @@ export function Workspace() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-start gap-3">
-                    <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+                    <CheckCircle2
+                      className="mt-0.5 size-5 shrink-0"
+                      aria-hidden="true"
+                    />
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-sora text-[17px] text-[#151515]">
@@ -704,13 +765,16 @@ export function Workspace() {
                         </Badge>
                       </div>
                       <p className="mt-1 text-[14px] text-[#006772]">
-                        Confirmation ID <code className="font-mono font-semibold">{booking.bookingId}</code> ·{' '}
-                        {booking.carrier} ({booking.routeId}) · Exact charge{' '}
+                        Confirmation ID{" "}
+                        <code className="font-mono font-semibold">
+                          {booking.bookingId}
+                        </code>{" "}
+                        · {booking.carrier} ({booking.routeId}) · Exact charge{" "}
                         <span className="font-mono font-semibold">
                           {formatCentsExact(booking.costCents)}
-                        </span>{' '}
-                        · ETA {formatDay(booking.etaDays)}. Mock carrier confirmation only; no real
-                        freight transaction occurred.
+                        </span>{" "}
+                        · ETA {formatDay(booking.etaDays)}. Mock carrier
+                        confirmation only; no real freight transaction occurred.
                       </p>
                     </div>
                   </div>
@@ -722,7 +786,9 @@ export function Workspace() {
             <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
               <div className="lg:col-span-7 space-y-5">
                 <div>
-                  <h4 className="font-sora text-[16px] text-[#151515]">Decision rationale</h4>
+                  <h4 className="font-sora text-[16px] text-[#151515]">
+                    Decision rationale
+                  </h4>
                   <p className="mt-2 text-[15px] leading-[1.65] text-[#3a3b3c]">
                     {proposal.report.rationale}
                   </p>
@@ -730,7 +796,9 @@ export function Workspace() {
 
                 <div>
                   <h4 className="font-sora text-[16px] text-[#151515]">
-                    Verified MCP tool evidence
+                    {proposal.runId.startsWith("preview-")
+                      ? "Sample evidence"
+                      : "Verified tool evidence"}
                   </h4>
                   <ul className="mt-2.5 space-y-2">
                     {proposal.report.evidence.map((ev, idx) => (
@@ -741,7 +809,9 @@ export function Workspace() {
                         <code className="mt-0.5 shrink-0 rounded-md bg-white border border-[#e5e5e5] px-1.5 py-0.5 font-mono text-[11.5px] font-semibold text-[#151515]">
                           {ev.tool}
                         </code>
-                        <span className="text-[#3a3b3c] leading-[1.5]">{ev.fact}</span>
+                        <span className="text-[#3a3b3c] leading-[1.5]">
+                          {ev.fact}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -752,7 +822,10 @@ export function Workspace() {
                 {proposal.report.customerNoticeDraft && (
                   <div className="rounded-[16px] border border-[#f0f0f0] bg-[#f4f7f7] p-4 sm:p-5">
                     <div className="flex items-center gap-2 text-[13px] font-semibold text-[#151515]">
-                      <FileText className="size-4 text-[#006772]" aria-hidden="true" />
+                      <FileText
+                        className="size-4 text-[#006772]"
+                        aria-hidden="true"
+                      />
                       Customer notice draft
                     </div>
                     <p className="mt-2.5 whitespace-pre-wrap text-[13.5px] leading-[1.6] text-[#3a3b3c]">
@@ -761,28 +834,32 @@ export function Workspace() {
                   </div>
                 )}
 
-                <div className="rounded-[16px] border border-[#f0f0f0] bg-[#fbfbfb] p-4 text-[12.5px] text-[#646567]">
-                  <div className="font-semibold text-[#151515] mb-2">Run telemetry</div>
-                  <dl className="grid grid-cols-2 gap-y-1.5">
-                    <dt>Run ID</dt>
-                    <dd className="font-mono text-right text-[#151515] truncate">
-                      {proposal.runId}
-                    </dd>
-                    <dt>Latency</dt>
-                    <dd className="font-mono text-right text-[#151515]">
-                      {formatDurationMs(proposal.durationMs)}
-                    </dd>
-                    <dt>Token usage</dt>
-                    <dd className="font-mono text-right text-[#151515]">
-                      {proposal.usage.inputTokens.toLocaleString()} in /{' '}
-                      {proposal.usage.outputTokens.toLocaleString()} out
-                    </dd>
-                    <dt>Langfuse trace</dt>
-                    <dd className="font-mono text-right text-[#151515] truncate">
-                      {proposal.traceId ?? 'Disabled / none'}
-                    </dd>
-                  </dl>
-                </div>
+                {!proposal.runId.startsWith("preview-") && (
+                  <div className="rounded-[16px] border border-[#f0f0f0] bg-[#fbfbfb] p-4 text-[12.5px] text-[#646567]">
+                    <div className="font-semibold text-[#151515] mb-2">
+                      Run telemetry
+                    </div>
+                    <dl className="grid grid-cols-2 gap-y-1.5">
+                      <dt>Run ID</dt>
+                      <dd className="font-mono text-right text-[#151515] truncate">
+                        {proposal.runId}
+                      </dd>
+                      <dt>Latency</dt>
+                      <dd className="font-mono text-right text-[#151515]">
+                        {formatDurationMs(proposal.durationMs)}
+                      </dd>
+                      <dt>Token usage</dt>
+                      <dd className="font-mono text-right text-[#151515]">
+                        {proposal.usage.inputTokens.toLocaleString()} in /{" "}
+                        {proposal.usage.outputTokens.toLocaleString()} out
+                      </dd>
+                      <dt>Langfuse trace</dt>
+                      <dd className="font-mono text-right text-[#151515] truncate">
+                        {proposal.traceId ?? "Disabled / none"}
+                      </dd>
+                    </dl>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -801,7 +878,10 @@ export function Workspace() {
             baseline={proposal.baseline}
             options={proposal.options}
             chosenRouteId={proposal.report.chosenRouteId}
-            deadlineDay={selectedScenario?.shipment.deadlineDay ?? proposal.baseline.etaDays}
+            deadlineDay={
+              selectedScenario?.shipment.deadlineDay ??
+              proposal.baseline.etaDays
+            }
             budgetCapCents={proposal.budgetCapCents}
           />
 

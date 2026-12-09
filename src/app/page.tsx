@@ -1,47 +1,74 @@
-import { HeaderNav } from '@/components/landing/HeaderNav';
-import { LandingRouteJourney } from '@/components/landing/LandingRouteJourney';
-import { HeroSection } from '@/components/landing/HeroSection';
-import { ScrollRouteStory } from '@/components/landing/ScrollRouteStory';
-import { PolicyBand } from '@/components/landing/PolicyBand';
-import { Workspace } from '@/components/workspace/Workspace';
-import { FaqSection } from '@/components/landing/FaqSection';
-import { ClosingAndFooter } from '@/components/landing/ClosingAndFooter';
+import { HeaderNav } from "@/components/landing/HeaderNav";
+import { ShipmentExperience } from "@/components/landing/ShipmentExperience";
+import { Workspace } from "@/components/workspace/Workspace";
+import { FaqSection } from "@/components/landing/FaqSection";
+import { ClosingAndFooter } from "@/components/landing/ClosingAndFooter";
+import { getScenario } from "@/data/scenarios";
+import { compare } from "@/lib/policy";
 
 export default function HomePage() {
+  const scenario = getScenario("express");
+  const result = compare(scenario);
+  const chosen = result.chosen;
+  const alternate = result.options.find(
+    (route) => route.routeId === "air-express",
+  );
+  if (!chosen || !alternate) throw new Error("Landing example is incomplete.");
   return (
-    <div className="min-h-screen bg-white text-[#3a3b3c]">
+    <>
       <HeaderNav />
       <main>
-        <LandingRouteJourney>
-          <HeroSection />
-          <ScrollRouteStory />
-          <PolicyBand />
-
-          {/* Spacious route pocket entering the opaque operational workspace */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none mx-auto flex h-[84px] sm:h-[108px] max-w-[1376px] items-center justify-end px-4 pr-[24%] lg:pr-[20%]"
-          >
-            <span className="mr-auto rounded-full border border-[#f0f0f0] bg-white/90 px-2.5 py-1 text-[11px] font-medium text-[#646567]">
-              05 · Live analysis below
-            </span>
-            <div data-route-waypoint="workspace-entry" className="size-4" />
+        <ShipmentExperience
+          example={{
+            origin: "Rotterdam",
+            destination: "Munich",
+            currentDays: scenario.shipment.currentEtaDays,
+            deadlineDays: scenario.shipment.deadlineDay,
+            baselineCents: result.baseline.totalCents,
+            savingsCents: result.baseline.totalCents - chosen.totalCents,
+            budgetCents: result.budgetCapCents,
+            chosen,
+            alternate,
+          }}
+        />
+        <section
+          id="policy"
+          className="mx-auto max-w-[1280px] px-6 py-20 sm:px-12 sm:py-28"
+        >
+          <div className="grid gap-10 border-b border-[#e5e5e5] pb-16 md:grid-cols-[1.2fr_1fr] md:gap-24">
+            <h2 className="font-sora text-[32px] leading-[1.15] tracking-[-.03em] text-[#151515] sm:text-[44px]">
+              Good decisions.
+              <br />
+              Clear boundaries.
+            </h2>
+            <div className="space-y-6 text-[15px] leading-[1.65] text-[#646567]">
+              <p>
+                <strong className="font-medium text-[#151515]">
+                  Compare the whole cost.
+                </strong>{" "}
+                Booking charges and expected late penalties are checked against
+                staying on the current route.
+              </p>
+              <p>
+                <strong className="font-medium text-[#151515]">
+                  Respect the budget.
+                </strong>{" "}
+                If nothing fits, escalate for a manager’s decision. If the
+                shipment is already on time, keep the plan.
+              </p>
+              <p>
+                <strong className="font-medium text-[#151515]">
+                  Keep you in control.
+                </strong>{" "}
+                Review the exact quote before approving a simulated booking.
+              </p>
+            </div>
           </div>
-
-          <Workspace />
-
-          {/* Spacious route pocket as the route re-emerges past the workspace */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none mx-auto flex h-[84px] sm:h-[108px] max-w-[1376px] items-center justify-start px-4 pl-[24%] lg:pl-[16%]"
-          >
-            <div data-route-waypoint="workspace-exit" className="size-4" />
-          </div>
-
-          <FaqSection />
-          <ClosingAndFooter />
-        </LandingRouteJourney>
+        </section>
+        <Workspace />
+        <FaqSection />
+        <ClosingAndFooter />
       </main>
-    </div>
+    </>
   );
 }

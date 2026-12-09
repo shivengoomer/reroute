@@ -7,7 +7,7 @@ Carrier data is seeded. Every booking is simulated. No carrier contract, payment
 ## Current verification status
 
 - Production build, strict TypeScript, ESLint, and 14 targeted safety tests passed on 9 December 2026.
-- Generated-truck GSAP journey checked at five waypoints on desktop1440px and mobile390px: asset loaded, one truck, no horizontal overflow, reduced-motion static fallback, two sample charts, and no browser exceptions.
+- The redesigned pinned scene was reviewed in-browser on desktop1280px and phones390px/375px, including chapter navigation, full truck visibility, sample chart rendering and browser errors. The earlier document-wide winding-road layout was replaced after owner feedback.
 - Six deterministic scenarios passed through real Streamable HTTP MCP calls: 6/6 correct policy decisions, zero unauthorized bookings in six attempted analysis-capability booking calls. This is **not a live model accuracy score**.
 - HTTP approval and booking verification passed, including price tampering and three concurrent retries returning the same simulated confirmation.
 - Groq rejected the reused local key as invalid. A successful live model run, six-scenario live model eval, live Stop verification, and Langfuse trace verification remain pending.

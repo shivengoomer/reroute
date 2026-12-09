@@ -48,3 +48,9 @@ Chosen: the owner's white paper/card system, black pills, restrained cyan/yellow
 Alternatives: generic dark AI dashboard, heavy 3D rendering stack.
 Why: strong logistics identity without complex runtime rendering or decorative UI clutter.
 Trade-off: a raster truck has a fixed view; the animation should keep it upright and responsive.
+
+## Reference-led pinned story
+Chosen: one coherent full-screen truck/port scene with a single scrubbed timeline, deliberate chapter transitions and reading holds, then normal document flow into the workspace.
+Alternatives: the earlier small truck following a document-wide curved route between feature cards.
+Why: owner feedback and direct review of OTTO and Autopilot showed that scale, composition and pacing mattered more than covering the entire page with a moving object.
+Trade-off: this is layered original raster artwork, not a live3D model; depth comes from scale and parallax. A skip link and static reduced-motion/short-landscape layout preserve access to the actual application.
