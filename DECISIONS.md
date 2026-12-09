@@ -72,3 +72,9 @@ Chosen: separate reroute MongoDB database, native opaque sessions, workspace-sco
 Alternatives: in-memory accounts/stateless preview only; a separate auth provider.
 Why: the owner explicitly requested native accounts and durable SaaS records. Native session revocation and immutable shipment revisions prevent stale or cross-workspace approvals.
 Trade-off: replica-set transaction support is required. Password recovery and email verification are not implemented.
+
+## Owner-supplied visual replacement — 9 Dec 2026
+Chosen: Inter, aubergine actions/statistics, lavender secondary controls, neutral transactional pages, a restrained recovery entry atmosphere, and phone-specific shipment cards.
+Alternatives: retain the earlier multi-accent boxed dashboard or introduce another component framework.
+Why: the owner explicitly replaced the visual brief. The redesign reduces competing cards and makes shipment actions reachable on phones without horizontal table scrolling. Existing shadcn/Radix primitives remain the interaction foundation.
+Trade-off: wide comparison tables still scroll where side-by-side financial values matter. Marketing reference sections are adapted to the app rather than reproduced as landing content.

@@ -6,7 +6,7 @@ Carrier quotes are fixtures or manually entered workspace quotes. Bookings are m
 
 ## Application
 
-- **Dashboard:** real workspace counts, expected hold-penalty chart, prioritized next actions, filterable shipment watchlist and workflow guide.
+- **Dashboard:** real workspace counts, expected hold-penalty chart, prioritized next actions, filterable shipment watchlist, phone case cards and a focused AI recovery entry band.
 - **Shipments:** search/filter, create, edit with version checks, detail and archive. Private workspaces start empty; copying examples is explicit.
 - **Recovery Console:** deterministic preview or live Groq analysis with streamed MCP tool summaries, cost/ETA charts, verdict, evidence and approval.
 - **Approvals:** eligible live proposals only, exact signed quotes, manager permission checks, rejection and idempotent booking.
@@ -34,7 +34,7 @@ For live analysis, set a valid `GROQ_API_KEY`, `GROQ_MODEL`, Langfuse keys/base 
 
 ## Architecture and decisions
 
-One Next.js App Router app, strict TypeScript, Groq through Vercel AI SDK, Zod, a real Streamable HTTP MCP client/server boundary, MongoDB and Langfuse. The UI composes shadcn/ui, Radix, Recharts and Lucide with the supplied Sora/Inter visual system. `/` redirects to `/dashboard`; previous landing experiments are not the app entry point.
+One Next.js App Router app, strict TypeScript, Groq through Vercel AI SDK, Zod, a real Streamable HTTP MCP client/server boundary, MongoDB and Langfuse. The UI composes shadcn/ui, Radix, Recharts and Lucide with the supplied Slack-inspired aubergine/lavender visual system and Inter typography. `/` redirects to `/dashboard`; previous landing experiments are not the app entry point.
 
 The LLM investigates, calls narrow tools and explains. Integer-cent arithmetic and the final eligible decision live in `src/lib/policy.ts`. A model report that disagrees gets one repair attempt, then fails closed. A preview is deterministic policy output and is never represented as a model run.
 

@@ -39,17 +39,17 @@ export function OptionsComparisonTable({
   ];
 
   return (
-    <div className="rounded-[18px] border border-[#f0f0f0] bg-white overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0f0f0] px-5 py-4 sm:px-6">
+    <div className="rounded-[16px] border border-[#efebef] bg-white overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#efebef] px-5 py-4 sm:px-6">
         <div>
-          <h4 className="font-sora text-[17px] text-[#151515]">
+          <h4 className="font-sora text-[17px] text-[#1d1d1d]">
             Route & total-cost comparison
           </h4>
-          <p className="text-[13px] text-[#646567]">
+          <p className="text-[13px] text-[#696969]">
             Seeded candidate quotes · Reroute booking budget cap {formatCentsExact(budgetCapCents)}
           </p>
         </div>
-        <span className="text-[12px] font-medium text-[#646567]">
+        <span className="text-[12px] font-medium text-[#696969]">
           All values deterministic in integer cents
         </span>
       </div>
@@ -57,26 +57,26 @@ export function OptionsComparisonTable({
       <div className="overflow-x-auto">
         <Table className="min-w-[700px]">
           <TableHeader>
-            <TableRow className="bg-[#fbfbfb] hover:bg-[#fbfbfb] border-b border-[#f0f0f0]">
-              <TableHead className="px-5 py-3 text-[12px] font-semibold text-[#646567]">
+            <TableRow className="bg-[#fcfafc] hover:bg-[#fcfafc] border-b border-[#efebef]">
+              <TableHead className="px-5 py-3 text-[12px] font-semibold text-[#696969]">
                 Route & carrier
               </TableHead>
-              <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#646567]">
+              <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#696969]">
                 Mode
               </TableHead>
-              <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#646567]">
+              <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#696969]">
                 ETA
               </TableHead>
-              <TableHead className="px-4 py-3 text-right text-[12px] font-semibold text-[#646567]">
+              <TableHead className="px-4 py-3 text-right text-[12px] font-semibold text-[#696969]">
                 Booking charge
               </TableHead>
-              <TableHead className="px-4 py-3 text-right text-[12px] font-semibold text-[#646567]">
+              <TableHead className="px-4 py-3 text-right text-[12px] font-semibold text-[#696969]">
                 SLA penalty
               </TableHead>
-              <TableHead className="px-4 py-3 text-right text-[12px] font-semibold text-[#646567]">
+              <TableHead className="px-4 py-3 text-right text-[12px] font-semibold text-[#696969]">
                 Total exposure
               </TableHead>
-              <TableHead className="px-5 py-3 text-right text-[12px] font-semibold text-[#646567]">
+              <TableHead className="px-5 py-3 text-right text-[12px] font-semibold text-[#696969]">
                 Status
               </TableHead>
             </TableRow>
@@ -95,47 +95,47 @@ export function OptionsComparisonTable({
                   key={`${isBaseline ? 'baseline' : 'opt'}-${row.routeId}`}
                   className={
                     isChosen
-                      ? 'bg-[#eeffff]/45 hover:bg-[#eeffff]/60 border-b border-[#e5e5e5]'
+                      ? 'bg-[#f9f0ff]/45 hover:bg-[#f9f0ff]/60 border-b border-[#e6e6e6]'
                       : isBaseline
-                        ? 'bg-[#fbfbfb] hover:bg-[#f5f5f5] border-b border-[#e5e5e5]'
-                        : 'bg-white hover:bg-[#fbfbfb] border-b border-[#f0f0f0]'
+                        ? 'bg-[#fcfafc] hover:bg-[#f7f4f8] border-b border-[#e6e6e6]'
+                        : 'bg-white hover:bg-[#fcfafc] border-b border-[#efebef]'
                   }
                 >
                   <TableCell className="px-5 py-3.5">
-                    <div className="font-semibold text-[14px] text-[#151515]">
+                    <div className="font-semibold text-[14px] text-[#1d1d1d]">
                       {row.carrier}
                     </div>
-                    <div className="font-mono text-[12px] text-[#646567]">
+                    <div className="font-mono text-[12px] text-[#696969]">
                       {isBaseline ? `${row.routeId} (current leg)` : row.routeId}
                     </div>
                   </TableCell>
 
-                  <TableCell className="px-4 py-3.5 text-[14px] text-[#3a3b3c]">
+                  <TableCell className="px-4 py-3.5 text-[14px] text-[#454245]">
                     {formatMode(row.mode)}
                   </TableCell>
 
                   <TableCell className="px-4 py-3.5">
-                    <div className="text-[14px] font-medium text-[#151515]">
+                    <div className="text-[14px] font-medium text-[#1d1d1d]">
                       {formatDay(row.etaDays)}
                     </div>
                     <div
                       className={`text-[12px] ${
-                        row.lateDays > 0 ? 'text-[#8e0b29]' : 'text-[#006772]'
+                        row.lateDays > 0 ? 'text-[#a93210]' : 'text-[#4a154b]'
                       }`}
                     >
                       {formatDaysDelta(row.lateDays)}
                     </div>
                   </TableCell>
 
-                  <TableCell className="px-4 py-3.5 text-right font-mono text-[13.5px] text-[#151515] tabular-nums">
+                  <TableCell className="px-4 py-3.5 text-right font-mono text-[14px] text-[#1d1d1d] tabular-nums">
                     {formatCentsExact(row.bookingCostCents)}
                   </TableCell>
 
-                  <TableCell className="px-4 py-3.5 text-right font-mono text-[13.5px] text-[#3a3b3c] tabular-nums">
+                  <TableCell className="px-4 py-3.5 text-right font-mono text-[14px] text-[#454245] tabular-nums">
                     {formatCentsExact(row.penaltyCents)}
                   </TableCell>
 
-                  <TableCell className="px-4 py-3.5 text-right font-mono text-[14px] font-semibold text-[#151515] tabular-nums">
+                  <TableCell className="px-4 py-3.5 text-right font-mono text-[14px] font-semibold text-[#1d1d1d] tabular-nums">
                     {formatCentsExact(row.totalCents)}
                   </TableCell>
 
@@ -144,17 +144,17 @@ export function OptionsComparisonTable({
                       {isBaseline && (
                         <Badge
                           variant="outline"
-                          className="rounded-md border-[#dbdbdb] bg-white text-[#3a3b3c] text-[12px]"
+                          className="rounded-md border-[#d8d0d9] bg-white text-[#454245] text-[12px]"
                         >
                           Hold baseline
                         </Badge>
                       )}
                       {isConfirmedBooked ? (
-                        <Badge className="rounded-md bg-[#151515] text-white text-[12px]">
+                        <Badge className="rounded-md bg-[#4a154b] text-white text-[12px]">
                           Simulated booked
                         </Badge>
                       ) : isChosen ? (
-                        <Badge className="rounded-md bg-[#006772] text-white text-[12px]">
+                        <Badge className="rounded-md bg-[#4a154b] text-white text-[12px]">
                           {report.decision === 'recommend_reroute'
                             ? 'Recommended (unbooked)'
                             : 'Selected'}
@@ -163,7 +163,7 @@ export function OptionsComparisonTable({
                       {!isBaseline && !row.withinBudget && (
                         <Badge
                           variant="outline"
-                          className="rounded-md border-[#f34a60]/40 bg-[#ffeeee] text-[#8e0b29] text-[12px]"
+                          className="rounded-md border-[#cc4117]/40 bg-[#fff1ec] text-[#a93210] text-[12px]"
                         >
                           Over budget
                         </Badge>

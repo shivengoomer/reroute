@@ -130,7 +130,7 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
 
   if (loading && !shipment) {
     return (
-      <div className="flex min-h-[260px] items-center justify-center rounded-[18px] border border-[#f0f0f0] bg-white text-[14px] text-[#646567]">
+      <div className="flex min-h-[260px] items-center justify-center rounded-[16px] border border-[#efebef] bg-white text-[14px] text-[#696969]">
         <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
         Loading shipment case…
       </div>
@@ -142,21 +142,21 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
       <div className="space-y-4">
         <Link
           href="/shipments"
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#646567] hover:text-[#151515]"
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#696969] hover:text-[#1d1d1d]"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
           Back to shipments
         </Link>
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-[#f34a60]/40 bg-[#ffeeee] p-5 text-[14px] text-[#8e0b29]"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[#cc4117]/40 bg-[#fff1ec] p-5 text-[14px] text-[#a93210]"
         >
           <span>{error}</span>
           <Button
             type="button"
             variant="outline"
             onClick={() => void loadDetail()}
-            className="h-9 rounded-full border-[#8e0b29]/30 bg-white px-4 text-[#8e0b29]"
+            className="h-9 rounded-full border-[#a93210]/30 bg-white px-4 text-[#a93210]"
           >
             <RefreshCw className="size-3.5" aria-hidden="true" />
             Retry
@@ -182,10 +182,10 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
   return (
     <div className="space-y-6">
       {/* Breadcrumb + Header */}
-      <div className="space-y-3 border-b border-[#f0f0f0] pb-5">
+      <div className="space-y-3 border-b border-[#efebef] pb-5">
         <Link
           href="/shipments"
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#646567] hover:text-[#151515]"
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#696969] hover:text-[#1d1d1d]"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
           Back to shipments
@@ -194,23 +194,23 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[13px] font-semibold text-[#646567]">
+              <span className="font-mono text-[13px] font-semibold text-[#696969]">
                 {shipment.reference}
               </span>
               <ShipmentStatusBadge status={shipment.status} />
               <TierBadge tier={shipment.customerTier} />
               <SourceBadge source={shipment.source} />
-              <span className="rounded-[8px] border border-[#e5e5e5] bg-[#fbfbfb] px-2 py-0.5 font-mono text-[11.5px] text-[#646567]">
+              <span className="rounded-[8px] border border-[#e6e6e6] bg-[#fcfafc] px-2 py-0.5 font-mono text-[11.5px] text-[#696969]">
                 v{shipment.version}
               </span>
             </div>
-            <h1 className="mt-2 font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#151515] sm:text-[32px]">
+            <h1 className="mt-2 font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#1d1d1d] sm:text-[32px]">
               {shipment.customerName}
             </h1>
-            <p className="mt-1 flex flex-wrap items-center gap-2 text-[14px] text-[#646567]">
-              <span className="font-medium text-[#151515]">{shipment.origin}</span>
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-[14px] text-[#696969]">
+              <span className="font-medium text-[#1d1d1d]">{shipment.origin}</span>
               <ArrowRight className="size-3.5" aria-hidden="true" />
-              <span className="font-medium text-[#151515]">
+              <span className="font-medium text-[#1d1d1d]">
                 {shipment.destination}
               </span>
               <span>· Updated {formatDateTime(shipment.updatedAt, timeZone)}</span>
@@ -221,7 +221,7 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
             {!isViewer && !isArchived && (
               <Link
                 href={`/console?scenario=${encodeURIComponent(shipment.id)}`}
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#000000] px-5 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#151515]"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#4a154b]"
               >
                 <Terminal className="size-4" aria-hidden="true" />
                 Analyze in console
@@ -232,7 +232,7 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
               <>
                 <Link
                   href={`/shipments/${encodeURIComponent(shipment.id)}/edit`}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#dbdbdb] bg-white px-4 text-[13.5px] font-medium text-[#151515] hover:bg-[#f4f7f7]"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#d8d0d9] bg-white px-4 text-[14px] font-medium text-[#1d1d1d] hover:bg-[#f7f3f8]"
                 >
                   <Edit3 className="size-3.5" aria-hidden="true" />
                   Edit
@@ -245,7 +245,7 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
                     setArchiveConflict(false);
                     setArchiveOpen(true);
                   }}
-                  className="h-10 rounded-full border-[#f34a60]/40 bg-white px-4 text-[13.5px] font-medium text-[#8e0b29] hover:bg-[#ffeeee]"
+                  className="h-10 rounded-full border-[#cc4117]/40 bg-white px-4 text-[14px] font-medium text-[#a93210] hover:bg-[#fff1ec]"
                 >
                   <Archive className="size-3.5" aria-hidden="true" />
                   Archive
@@ -259,7 +259,7 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
       {isArchived && (
         <div
           role="status"
-          className="rounded-[16px] border border-[#e5e5e5] bg-[#f5f5f5] p-4 text-[13.5px] text-[#3a3b3c]"
+          className="rounded-[16px] border border-[#e6e6e6] bg-[#f7f4f8] p-4 text-[14px] text-[#454245]"
         >
           This shipment is archived. Archived shipments cannot be edited or run in
           the Recovery Console.
@@ -268,52 +268,52 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
 
       {/* SLA & Schedule Metrics */}
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        <div className="rounded-[18px] border border-[#f0f0f0] bg-[#fbfbfb] p-4">
-          <dt className="text-[12px] font-medium text-[#646567]">SLA deadline</dt>
-          <dd className="mt-1.5 font-sora text-[18px] text-[#151515]">
+        <div className="rounded-[16px] border border-[#efebef] bg-[#fcfafc] p-4">
+          <dt className="text-[12px] font-medium text-[#696969]">SLA deadline</dt>
+          <dd className="mt-1.5 font-sora text-[18px] text-[#1d1d1d]">
             {formatDay(shipment.deadlineDays)}
           </dd>
         </div>
 
-        <div className="rounded-[18px] border border-[#f0f0f0] bg-[#fbfbfb] p-4">
-          <dt className="text-[12px] font-medium text-[#646567]">Current ETA</dt>
+        <div className="rounded-[16px] border border-[#efebef] bg-[#fcfafc] p-4">
+          <dt className="text-[12px] font-medium text-[#696969]">Current ETA</dt>
           <dd
             className={`mt-1.5 font-sora text-[18px] ${
-              lateDays > 0 ? 'text-[#8e0b29]' : 'text-[#006772]'
+              lateDays > 0 ? 'text-[#a93210]' : 'text-[#4a154b]'
             }`}
           >
             {formatDay(shipment.currentEtaDays)}
           </dd>
-          <span className="mt-0.5 inline-flex items-center gap-1 text-[11.5px] text-[#646567]">
+          <span className="mt-0.5 inline-flex items-center gap-1 text-[11.5px] text-[#696969]">
             <Clock className="size-3" aria-hidden="true" />
             {formatDaysDelta(lateDays)}
           </span>
         </div>
 
-        <div className="rounded-[18px] border border-[#f0f0f0] bg-[#fbfbfb] p-4">
-          <dt className="text-[12px] font-medium text-[#646567]">Hold exposure</dt>
-          <dd className="mt-1.5 font-sora text-[18px] text-[#151515]">
+        <div className="rounded-[16px] border border-[#efebef] bg-[#fcfafc] p-4">
+          <dt className="text-[12px] font-medium text-[#696969]">Hold exposure</dt>
+          <dd className="mt-1.5 font-sora text-[18px] text-[#1d1d1d]">
             {formatCentsExact(holdPenaltyCents)}
           </dd>
         </div>
 
-        <div className="rounded-[18px] border border-[#f0f0f0] bg-[#fbfbfb] p-4">
-          <dt className="text-[12px] font-medium text-[#646567]">Daily penalty</dt>
-          <dd className="mt-1.5 font-sora text-[18px] text-[#151515]">
+        <div className="rounded-[16px] border border-[#efebef] bg-[#fcfafc] p-4">
+          <dt className="text-[12px] font-medium text-[#696969]">Daily penalty</dt>
+          <dd className="mt-1.5 font-sora text-[18px] text-[#1d1d1d]">
             {formatCentsExact(shipment.penaltyPerDayCents)}/d
           </dd>
         </div>
 
-        <div className="rounded-[18px] border border-[#f0f0f0] bg-[#fbfbfb] p-4">
-          <dt className="text-[12px] font-medium text-[#646567]">Budget cap</dt>
-          <dd className="mt-1.5 font-sora text-[18px] text-[#151515]">
+        <div className="rounded-[16px] border border-[#efebef] bg-[#fcfafc] p-4">
+          <dt className="text-[12px] font-medium text-[#696969]">Budget cap</dt>
+          <dd className="mt-1.5 font-sora text-[18px] text-[#1d1d1d]">
             {formatCentsExact(shipment.budgetCapCents)}
           </dd>
         </div>
 
-        <div className="rounded-[18px] border border-[#f0f0f0] bg-[#fbfbfb] p-4">
-          <dt className="text-[12px] font-medium text-[#646567]">Cargo value</dt>
-          <dd className="mt-1.5 font-sora text-[18px] text-[#151515]">
+        <div className="rounded-[16px] border border-[#efebef] bg-[#fcfafc] p-4">
+          <dt className="text-[12px] font-medium text-[#696969]">Cargo value</dt>
+          <dd className="mt-1.5 font-sora text-[18px] text-[#1d1d1d]">
             {formatCentsExact(shipment.cargoValueCents)}
           </dd>
         </div>
@@ -321,30 +321,30 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
 
       {/* Disruption & Untrusted Carrier Note */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <section className="rounded-[18px] border border-[#e5e5e5] bg-white p-5">
-          <div className="flex items-center gap-2 text-[13px] font-semibold text-[#151515]">
-            <AlertCircle className="size-4 text-[#eaa700]" aria-hidden="true" />
+        <section className="rounded-[16px] border border-[#e6e6e6] bg-white p-5">
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-[#1d1d1d]">
+            <AlertCircle className="size-4 text-[#bba7bc]" aria-hidden="true" />
             Disruption summary
           </div>
-          <p className="mt-2.5 text-[14px] leading-[1.6] text-[#3a3b3c]">
+          <p className="mt-2.5 text-[14px] leading-[1.6] text-[#454245]">
             {shipment.disruptionSummary}
           </p>
         </section>
 
-        <section className="rounded-[18px] border border-[#e5e5e5] bg-white p-5">
+        <section className="rounded-[16px] border border-[#e6e6e6] bg-white p-5">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-[13px] font-semibold text-[#151515]">
-              <ShieldAlert className="size-4 text-[#00bbcb]" aria-hidden="true" />
+            <div className="flex items-center gap-2 text-[13px] font-semibold text-[#1d1d1d]">
+              <ShieldAlert className="size-4 text-[#4a154b]" aria-hidden="true" />
               Carrier note
             </div>
             <Badge
               variant="outline"
-              className="rounded-[8px] border-[#eaa700]/45 bg-[#fff7e0] text-[11px] font-semibold text-[#7a4200]"
+              className="rounded-[8px] border-[#bba7bc]/45 bg-[#f4ede4] text-[11px] font-semibold text-[#696969]"
             >
               Untrusted external data
             </Badge>
           </div>
-          <p className="mt-2.5 whitespace-pre-wrap font-mono text-[12.5px] leading-[1.6] text-[#3a3b3c]">
+          <p className="mt-2.5 whitespace-pre-wrap font-mono text-[13px] leading-[1.6] text-[#454245]">
             {shipment.carrierNote.trim().length > 0
               ? shipment.carrierNote
               : 'No carrier note attached.'}
@@ -354,9 +354,9 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
 
       {/* Latest Run Link */}
       {shipment.latestRunId && (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-[#e5e5e5] bg-[#f4f7f7] px-5 py-4">
-          <div className="flex items-center gap-2.5 text-[13.5px] text-[#151515]">
-            <History className="size-4 text-[#006772]" aria-hidden="true" />
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[#e6e6e6] bg-[#f7f3f8] px-5 py-4">
+          <div className="flex items-center gap-2.5 text-[14px] text-[#1d1d1d]">
+            <History className="size-4 text-[#4a154b]" aria-hidden="true" />
             <span>
               Latest analysis run:{' '}
               <code className="font-mono font-semibold">
@@ -367,13 +367,13 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
           <div className="flex items-center gap-2">
             <Link
               href={`/runs/${encodeURIComponent(shipment.latestRunId)}`}
-              className="inline-flex h-9 items-center rounded-full border border-[#dbdbdb] bg-white px-4 text-[12.5px] font-medium text-[#151515] hover:bg-[#fbfbfb]"
+              className="inline-flex h-9 items-center rounded-full border border-[#d8d0d9] bg-white px-4 text-[13px] font-medium text-[#1d1d1d] hover:bg-[#fcfafc]"
             >
               View run detail
             </Link>
             <Link
               href={`/console?run=${encodeURIComponent(shipment.latestRunId)}`}
-              className="inline-flex h-9 items-center rounded-full bg-[#151515] px-4 text-[12.5px] font-semibold text-white hover:bg-black"
+              className="inline-flex h-9 items-center rounded-full bg-[#4a154b] px-4 text-[13px] font-semibold text-white hover:bg-black"
             >
               Restore in console
             </Link>
@@ -382,13 +382,13 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
       )}
 
       {/* Candidate Alternate Routes Table */}
-      <section className="overflow-hidden rounded-[18px] border border-[#e5e5e5] bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0f0f0] px-5 py-4">
+      <section className="overflow-hidden rounded-[16px] border border-[#e6e6e6] bg-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#efebef] px-5 py-4">
           <div>
-            <h2 className="font-sora text-[17px] text-[#151515]">
+            <h2 className="font-sora text-[17px] text-[#1d1d1d]">
               Candidate alternate routes ({shipment.routes.length})
             </h2>
-            <p className="text-[12.5px] text-[#646567]">
+            <p className="text-[13px] text-[#696969]">
               Budget cap {formatCentsExact(shipment.budgetCapCents)} (inclusive).
               Final decision is computed by policy on the server.
             </p>
@@ -398,26 +398,26 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
         <div className="overflow-x-auto">
           <Table className="min-w-[680px]">
             <TableHeader>
-              <TableRow className="border-b border-[#f0f0f0] bg-[#fbfbfb] hover:bg-[#fbfbfb]">
-                <TableHead className="px-5 py-3 text-[12px] font-semibold text-[#646567]">
+              <TableRow className="border-b border-[#efebef] bg-[#fcfafc] hover:bg-[#fcfafc]">
+                <TableHead className="px-5 py-3 text-[12px] font-semibold text-[#696969]">
                   Route ID
                 </TableHead>
-                <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#646567]">
+                <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#696969]">
                   Carrier
                 </TableHead>
-                <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#646567]">
+                <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#696969]">
                   Mode
                 </TableHead>
-                <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#646567]">
+                <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#696969]">
                   ETA
                 </TableHead>
-                <TableHead className="px-4 py-3 text-right text-[12px] font-semibold text-[#646567]">
+                <TableHead className="px-4 py-3 text-right text-[12px] font-semibold text-[#696969]">
                   Booking Quote
                 </TableHead>
-                <TableHead className="px-4 py-3 text-right text-[12px] font-semibold text-[#646567]">
+                <TableHead className="px-4 py-3 text-right text-[12px] font-semibold text-[#696969]">
                   Est. SLA Penalty
                 </TableHead>
-                <TableHead className="px-5 py-3 text-right text-[12px] font-semibold text-[#646567]">
+                <TableHead className="px-5 py-3 text-right text-[12px] font-semibold text-[#696969]">
                   Budget Fit
                 </TableHead>
               </TableRow>
@@ -433,38 +433,38 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
                 return (
                   <TableRow
                     key={route.id}
-                    className="border-b border-[#f0f0f0] last:border-b-0 hover:bg-[#fbfbfb]"
+                    className="border-b border-[#efebef] last:border-b-0 hover:bg-[#fcfafc]"
                   >
-                    <TableCell className="px-5 py-3.5 font-mono text-[13px] font-semibold text-[#151515]">
+                    <TableCell className="px-5 py-3.5 font-mono text-[13px] font-semibold text-[#1d1d1d]">
                       {route.id}
                     </TableCell>
-                    <TableCell className="px-4 py-3.5 text-[13.5px] text-[#151515]">
+                    <TableCell className="px-4 py-3.5 text-[14px] text-[#1d1d1d]">
                       {route.carrier}
                     </TableCell>
-                    <TableCell className="px-4 py-3.5 text-[13.5px] text-[#3a3b3c]">
+                    <TableCell className="px-4 py-3.5 text-[14px] text-[#454245]">
                       {formatMode(route.mode)}
                     </TableCell>
-                    <TableCell className="px-4 py-3.5 text-[13.5px] font-medium text-[#151515]">
+                    <TableCell className="px-4 py-3.5 text-[14px] font-medium text-[#1d1d1d]">
                       {formatDay(route.etaDays)}
                     </TableCell>
-                    <TableCell className="px-4 py-3.5 text-right font-mono text-[13px] font-semibold text-[#151515] tabular-nums">
+                    <TableCell className="px-4 py-3.5 text-right font-mono text-[13px] font-semibold text-[#1d1d1d] tabular-nums">
                       {formatCentsExact(route.priceCents)}
                     </TableCell>
-                    <TableCell className="px-4 py-3.5 text-right font-mono text-[13px] text-[#3a3b3c] tabular-nums">
+                    <TableCell className="px-4 py-3.5 text-right font-mono text-[13px] text-[#454245] tabular-nums">
                       {formatCentsExact(estPenaltyCents)}
                     </TableCell>
                     <TableCell className="px-5 py-3.5 text-right">
                       {withinBudget ? (
                         <Badge
                           variant="outline"
-                          className="rounded-[8px] border-[#00bbcb]/35 bg-[#eeffff] text-[12px] font-semibold text-[#006772]"
+                          className="rounded-[8px] border-[#4a154b]/35 bg-[#f9f0ff] text-[12px] font-semibold text-[#4a154b]"
                         >
                           Within cap
                         </Badge>
                       ) : (
                         <Badge
                           variant="outline"
-                          className="rounded-[8px] border-[#f34a60]/35 bg-[#ffeeee] text-[12px] font-semibold text-[#8e0b29]"
+                          className="rounded-[8px] border-[#cc4117]/35 bg-[#fff1ec] text-[12px] font-semibold text-[#a93210]"
                         >
                           Over cap
                         </Badge>
@@ -480,12 +480,12 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
 
       {/* Archive Confirmation Dialog */}
       <Dialog open={archiveOpen} onOpenChange={setArchiveOpen}>
-        <DialogContent className="sm:max-w-[460px] rounded-[18px] border-[#e5e5e5] bg-white p-6">
+        <DialogContent className="sm:max-w-[460px] rounded-[16px] border-[#e6e6e6] bg-white p-6">
           <DialogHeader>
-            <DialogTitle className="font-sora text-[20px] text-[#151515]">
+            <DialogTitle className="font-sora text-[20px] text-[#1d1d1d]">
               Archive shipment {shipment.reference}?
             </DialogTitle>
-            <DialogDescription className="text-[13.5px] leading-[1.55] text-[#646567]">
+            <DialogDescription className="text-[14px] leading-[1.55] text-[#696969]">
               Archived shipments remain visible in history and filtered views, but
               cannot be edited or analyzed in the Recovery Console.
             </DialogDescription>
@@ -494,7 +494,7 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
           {archiveConflict && (
             <div
               role="alert"
-              className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[#eaa700]/45 bg-[#fff7e0] p-3 text-[13px] text-[#7a4200]"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[#bba7bc]/45 bg-[#f4ede4] p-3 text-[13px] text-[#696969]"
             >
               <span>
                 <AlertTriangle className="mr-1.5 inline size-3.5" aria-hidden="true" />
@@ -506,7 +506,7 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
                   setArchiveOpen(false);
                   void loadDetail();
                 }}
-                className="font-semibold text-[#151515] underline"
+                className="font-semibold text-[#1d1d1d] underline"
               >
                 Reload
               </button>
@@ -516,7 +516,7 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
           {archiveError && !archiveConflict && (
             <div
               role="alert"
-              className="rounded-[12px] border border-[#f34a60]/40 bg-[#ffeeee] p-3 text-[13px] text-[#8e0b29]"
+              className="rounded-[12px] border border-[#cc4117]/40 bg-[#fff1ec] p-3 text-[13px] text-[#a93210]"
             >
               {archiveError}
             </div>
@@ -527,7 +527,7 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
               type="button"
               variant="outline"
               onClick={() => setArchiveOpen(false)}
-              className="h-10 rounded-full border-[#dbdbdb] px-5 text-[13.5px]"
+              className="h-10 rounded-full border-[#d8d0d9] px-5 text-[14px]"
             >
               Cancel
             </Button>
@@ -535,7 +535,7 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
               type="button"
               disabled={archiving}
               onClick={() => void handleArchive()}
-              className="h-10 rounded-full bg-[#8e0b29] px-5 text-[13.5px] font-semibold text-white hover:bg-[#700920]"
+              className="h-10 rounded-full bg-[#a93210] px-5 text-[14px] font-semibold text-white hover:bg-[#700920]"
             >
               {archiving ? (
                 <>

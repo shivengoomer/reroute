@@ -68,3 +68,8 @@ Fix: composed a clearer dashboard from shadcn cards/tabs/table/chart with actual
 Generated: same-origin action verification compared Origin only with the internal request URL.
 Problem: the public tunnel terminates HTTPS and forwards to localhost, so a legitimate Preview comparison failed the origin check.
 Fix: allow the exact configured APP_URL origin in addition to the request origin; do not trust arbitrary forwarded hosts. Added a test rejecting a spoofed forwarded host, and verified preview results through the public browser URL.
+
+## 2026-12-09 Responsive visual hierarchy
+Generated: the earlier dashboard gave many bordered sections similar weight, and phone shipment tables required horizontal scrolling to reach actions.
+Problem: the owner found the visual hierarchy and component presentation inadequate and supplied a replacement design.
+Fix: rebuilt the dashboard composition and shared palette/type/control system, simplified the agent and account screens, and added mobile shipment cards. Browser checks confirmed phone search retained the correct case and exposed both View case and Compare routes.

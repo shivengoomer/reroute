@@ -116,12 +116,12 @@ export function ApprovalsView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#f0f0f0] pb-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#efebef] pb-5">
         <div>
-          <h1 className="font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#151515] sm:text-[32px]">
+          <h1 className="font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#1d1d1d] sm:text-[32px]">
             Approvals Queue
           </h1>
-          <p className="mt-1.5 text-[14.5px] text-[#646567]">
+          <p className="mt-1.5 text-[14px] text-[#696969]">
             Live reroute proposals awaiting explicit human review. Booking never
             runs automatically from this list.
           </p>
@@ -129,7 +129,7 @@ export function ApprovalsView() {
 
         <Link
           href="/console"
-          className="inline-flex h-10 items-center gap-2 rounded-full border border-[#dbdbdb] bg-white px-4 text-[13.5px] font-medium text-[#151515] hover:bg-[#f4f7f7]"
+          className="inline-flex h-10 items-center gap-2 rounded-full border border-[#d8d0d9] bg-white px-4 text-[14px] font-medium text-[#1d1d1d] hover:bg-[#f7f3f8]"
         >
           <Terminal className="size-4" aria-hidden="true" />
           Open console
@@ -139,15 +139,15 @@ export function ApprovalsView() {
       {isDemo && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-[#eaa700]/40 bg-[#fff7e0] p-4 sm:px-5"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[#bba7bc]/40 bg-[#f4ede4] p-4 sm:px-5"
         >
           <div className="flex items-start gap-3">
             <AlertTriangle
-              className="mt-0.5 size-4 shrink-0 text-[#7a4200]"
+              className="mt-0.5 size-4 shrink-0 text-[#696969]"
               aria-hidden="true"
             />
-            <p className="text-[13.5px] text-[#7a4200]">
-              <strong className="font-semibold text-[#151515]">Demo mode:</strong>{' '}
+            <p className="text-[14px] text-[#696969]">
+              <strong className="font-semibold text-[#1d1d1d]">Demo mode:</strong>{' '}
               Persistent approval queues require a signed-in workspace. You can
               still test single-session simulated approvals inside the Recovery
               Console.
@@ -155,7 +155,7 @@ export function ApprovalsView() {
           </div>
           <Link
             href="/login?next=/approvals"
-            className="inline-flex h-9 items-center rounded-full bg-[#151515] px-4 text-[12.5px] font-semibold text-white hover:bg-black"
+            className="inline-flex h-9 items-center rounded-full bg-[#4a154b] px-4 text-[13px] font-semibold text-white hover:bg-black"
           >
             Sign in
           </Link>
@@ -163,48 +163,48 @@ export function ApprovalsView() {
       )}
 
       {loading && !runs ? (
-        <div className="flex min-h-[220px] items-center justify-center rounded-[18px] border border-[#f0f0f0] bg-white text-[14px] text-[#646567]">
+        <div className="flex min-h-[220px] items-center justify-center rounded-[16px] border border-[#efebef] bg-white text-[14px] text-[#696969]">
           <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
           Loading approval queue…
         </div>
       ) : error && !runs ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-[#f34a60]/40 bg-[#ffeeee] p-5 text-[14px] text-[#8e0b29]"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[#cc4117]/40 bg-[#fff1ec] p-5 text-[14px] text-[#a93210]"
         >
           <span>{error}</span>
           <Button
             type="button"
             variant="outline"
             onClick={() => void loadRuns()}
-            className="h-9 rounded-full border-[#8e0b29]/30 bg-white px-4 text-[#8e0b29]"
+            className="h-9 rounded-full border-[#a93210]/30 bg-white px-4 text-[#a93210]"
           >
             <RefreshCw className="size-3.5" aria-hidden="true" />
             Retry
           </Button>
         </div>
       ) : queue.length === 0 ? (
-        <div className="rounded-[18px] border border-[#e5e5e5] bg-[#fbfbfb] p-6 sm:p-8">
+        <div className="rounded-[16px] border border-[#e6e6e6] bg-[#fcfafc] p-6 sm:p-8">
           <div className="max-w-[560px] space-y-3">
-            <CheckCircle2 className="size-6 text-[#006772]" aria-hidden="true" />
-            <h2 className="font-sora text-[20px] text-[#151515]">
+            <CheckCircle2 className="size-6 text-[#4a154b]" aria-hidden="true" />
+            <h2 className="font-sora text-[20px] text-[#1d1d1d]">
               No pending live approvals
             </h2>
-            <p className="text-[14px] leading-[1.6] text-[#646567]">
+            <p className="text-[14px] leading-[1.6] text-[#696969]">
               Only live agent runs that recommend a reroute enter this queue.
               Preview comparisons are never approveable.
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
                 href="/console"
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#000000] px-5 text-[13.5px] font-semibold text-white hover:bg-[#151515]"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white hover:bg-[#4a154b]"
               >
                 <Terminal className="size-4" aria-hidden="true" />
                 Run analysis in console
               </Link>
               <Link
                 href="/runs"
-                className="inline-flex h-10 items-center rounded-full border border-[#dbdbdb] bg-white px-4 text-[13.5px] font-medium text-[#151515] hover:bg-[#f4f7f7]"
+                className="inline-flex h-10 items-center rounded-full border border-[#d8d0d9] bg-white px-4 text-[14px] font-medium text-[#1d1d1d] hover:bg-[#f7f3f8]"
               >
                 View run history
               </Link>
@@ -216,30 +216,30 @@ export function ApprovalsView() {
           {queue.map((run) => (
             <article
               key={run.id}
-              className="flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-[#e5e5e5] bg-white p-5 sm:p-6"
+              className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[#e6e6e6] bg-white p-5 sm:p-6"
             >
               <div className="min-w-0 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <ClipboardCheck
-                    className="size-4 text-[#7a4200]"
+                    className="size-4 text-[#696969]"
                     aria-hidden="true"
                   />
-                  <span className="font-mono text-[13px] font-semibold text-[#151515]">
+                  <span className="font-mono text-[13px] font-semibold text-[#1d1d1d]">
                     {run.shipmentReference}
                   </span>
                   <RunStatusBadge status={run.status} />
                   <DecisionBadge decision={run.decision} />
                   {run.chosenRouteId && (
-                    <span className="rounded-[8px] border border-[#e5e5e5] bg-[#f4f7f7] px-2 py-0.5 font-mono text-[12px] font-semibold text-[#151515]">
+                    <span className="rounded-[8px] border border-[#e6e6e6] bg-[#f7f3f8] px-2 py-0.5 font-mono text-[12px] font-semibold text-[#1d1d1d]">
                       Lane {run.chosenRouteId}
                     </span>
                   )}
                 </div>
 
-                <h2 className="font-sora text-[18px] text-[#151515]">
+                <h2 className="font-sora text-[18px] text-[#1d1d1d]">
                   {run.title}
                 </h2>
-                <p className="text-[12.5px] text-[#646567]">
+                <p className="text-[13px] text-[#696969]">
                   Run <code className="font-mono">{run.id}</code> · Created{' '}
                   {formatDateTime(run.createdAt, timeZone)}
                 </p>
@@ -248,7 +248,7 @@ export function ApprovalsView() {
               <div className="flex flex-wrap items-center gap-2.5">
                 <Link
                   href={`/runs/${encodeURIComponent(run.id)}`}
-                  className="inline-flex h-10 items-center rounded-full border border-[#dbdbdb] bg-white px-4 text-[13px] font-medium text-[#151515] hover:bg-[#f4f7f7]"
+                  className="inline-flex h-10 items-center rounded-full border border-[#d8d0d9] bg-white px-4 text-[13px] font-medium text-[#1d1d1d] hover:bg-[#f7f3f8]"
                 >
                   Inspect run
                 </Link>
@@ -256,7 +256,7 @@ export function ApprovalsView() {
                 {!isViewer && (
                   <Link
                     href={`/console?run=${encodeURIComponent(run.id)}`}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#000000] px-5 text-[13px] font-semibold text-white hover:bg-[#151515]"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#4a154b] px-5 text-[13px] font-semibold text-white hover:bg-[#4a154b]"
                   >
                     Open &amp; review
                   </Link>
@@ -271,7 +271,7 @@ export function ApprovalsView() {
                       setRejectReason('');
                       setRejectError(null);
                     }}
-                    className="h-10 rounded-full border-[#f34a60]/40 bg-white px-4 text-[13px] font-medium text-[#8e0b29] hover:bg-[#ffeeee]"
+                    className="h-10 rounded-full border-[#cc4117]/40 bg-white px-4 text-[13px] font-medium text-[#a93210] hover:bg-[#fff1ec]"
                   >
                     <XCircle className="size-3.5" aria-hidden="true" />
                     Reject
@@ -290,14 +290,14 @@ export function ApprovalsView() {
           if (!open) setRejectTarget(null);
         }}
       >
-        <DialogContent className="sm:max-w-[480px] rounded-[18px] border-[#e5e5e5] bg-white p-6">
+        <DialogContent className="sm:max-w-[480px] rounded-[16px] border-[#e6e6e6] bg-white p-6">
           <DialogHeader>
-            <DialogTitle className="font-sora text-[20px] text-[#151515]">
+            <DialogTitle className="font-sora text-[20px] text-[#1d1d1d]">
               Reject reroute proposal
             </DialogTitle>
-            <DialogDescription className="text-[13.5px] leading-[1.55] text-[#646567]">
+            <DialogDescription className="text-[14px] leading-[1.55] text-[#696969]">
               Decline the pending reroute for{' '}
-              <strong className="font-semibold text-[#151515]">
+              <strong className="font-semibold text-[#1d1d1d]">
                 {rejectTarget?.shipmentReference}
               </strong>{' '}
               without booking. This records an audit entry in workspace activity.
@@ -308,7 +308,7 @@ export function ApprovalsView() {
             {rejectError && (
               <div
                 role="alert"
-                className="rounded-[12px] border border-[#f34a60]/40 bg-[#ffeeee] p-3 text-[13px] text-[#8e0b29]"
+                className="rounded-[12px] border border-[#cc4117]/40 bg-[#fff1ec] p-3 text-[13px] text-[#a93210]"
               >
                 {rejectError}
               </div>
@@ -317,7 +317,7 @@ export function ApprovalsView() {
             <div>
               <label
                 htmlFor="reject-reason"
-                className="mb-1.5 block text-[13px] font-semibold text-[#151515]"
+                className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]"
               >
                 Rejection reason
               </label>
@@ -330,7 +330,7 @@ export function ApprovalsView() {
                 placeholder="Customer requested holding current vessel or waiting for updated carrier slot."
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
-                className="w-full rounded-[12px] border border-[#dbdbdb] bg-white p-3 text-[13.5px] text-[#151515] focus:border-[#151515] focus:outline-none"
+                className="w-full rounded-[12px] border border-[#d8d0d9] bg-white p-3 text-[14px] text-[#1d1d1d] focus:border-[#1d1d1d] focus:outline-none"
               />
             </div>
 
@@ -339,14 +339,14 @@ export function ApprovalsView() {
                 type="button"
                 variant="outline"
                 onClick={() => setRejectTarget(null)}
-                className="h-10 rounded-full border-[#dbdbdb] px-5 text-[13.5px]"
+                className="h-10 rounded-full border-[#d8d0d9] px-5 text-[14px]"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 disabled={rejecting}
-                className="h-10 rounded-full bg-[#8e0b29] px-5 text-[13.5px] font-semibold text-white hover:bg-[#700920]"
+                className="h-10 rounded-full bg-[#a93210] px-5 text-[14px] font-semibold text-white hover:bg-[#700920]"
               >
                 {rejecting ? (
                   <>

@@ -161,12 +161,12 @@ export function ActivityView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#f0f0f0] pb-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#efebef] pb-5">
         <div>
-          <h1 className="font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#151515] sm:text-[32px]">
+          <h1 className="font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#1d1d1d] sm:text-[32px]">
             Activity &amp; Audit Log
           </h1>
-          <p className="mt-1.5 text-[14.5px] text-[#646567]">
+          <p className="mt-1.5 text-[14px] text-[#696969]">
             Recorded workspace events for shipments, analyses, approvals,
             rejections, and settings updates.
           </p>
@@ -178,7 +178,7 @@ export function ActivityView() {
               type="button"
               variant="outline"
               onClick={handleExportCsv}
-              className="h-9 rounded-full border-[#dbdbdb] bg-white px-4 text-[12.5px] font-medium text-[#151515] hover:bg-[#f4f7f7]"
+              className="h-9 rounded-full border-[#d8d0d9] bg-white px-4 text-[13px] font-medium text-[#1d1d1d] hover:bg-[#f7f3f8]"
             >
               <Download className="size-3.5" aria-hidden="true" />
               Export CSV
@@ -187,7 +187,7 @@ export function ActivityView() {
               type="button"
               variant="outline"
               onClick={handleExportJson}
-              className="h-9 rounded-full border-[#dbdbdb] bg-white px-4 text-[12.5px] font-medium text-[#151515] hover:bg-[#f4f7f7]"
+              className="h-9 rounded-full border-[#d8d0d9] bg-white px-4 text-[13px] font-medium text-[#1d1d1d] hover:bg-[#f7f3f8]"
             >
               <Download className="size-3.5" aria-hidden="true" />
               Export JSON
@@ -198,13 +198,13 @@ export function ActivityView() {
 
       {/* Filter Bar */}
       {list.length > 0 && (
-        <div className="grid grid-cols-1 gap-3 rounded-[18px] border border-[#e5e5e5] bg-[#fbfbfb] p-4 sm:grid-cols-[1.5fr_1fr]">
+        <div className="grid grid-cols-1 gap-3 rounded-[16px] border border-[#e6e6e6] bg-[#fcfafc] p-4 sm:grid-cols-[1.5fr_1fr]">
           <div className="relative">
             <label htmlFor="activity-search" className="sr-only">
               Search activity
             </label>
             <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#646567]"
+              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#696969]"
               aria-hidden="true"
             />
             <Input
@@ -213,18 +213,18 @@ export function ActivityView() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search message, actor, entity ID…"
-              className="h-10 w-full rounded-[12px] border border-[#dbdbdb] bg-white pr-3.5 pl-10 text-[13.5px] text-[#151515] placeholder:text-[#999] focus:border-[#151515] focus:outline-none"
+              className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white pr-3.5 pl-10 text-[14px] text-[#1d1d1d] placeholder:text-[#999] focus:border-[#1d1d1d] focus:outline-none"
             />
           </div>
 
           <Select value={kindFilter} onValueChange={setKindFilter}>
             <SelectTrigger
               aria-label="Filter by event kind"
-              className="h-10 w-full rounded-[12px] border-[#dbdbdb] bg-white text-[13.5px] text-[#151515]"
+              className="h-10 w-full rounded-[12px] border-[#d8d0d9] bg-white text-[14px] text-[#1d1d1d]"
             >
               <SelectValue placeholder="Event kind" />
             </SelectTrigger>
-            <SelectContent className="bg-white border-[#e5e5e5]">
+            <SelectContent className="bg-white border-[#e6e6e6]">
               <SelectItem value="all">All event kinds</SelectItem>
               {kinds.map((kind) => (
                 <SelectItem key={kind} value={kind}>
@@ -237,34 +237,34 @@ export function ActivityView() {
       )}
 
       {loading && !items ? (
-        <div className="flex min-h-[220px] items-center justify-center rounded-[18px] border border-[#f0f0f0] bg-white text-[14px] text-[#646567]">
+        <div className="flex min-h-[220px] items-center justify-center rounded-[16px] border border-[#efebef] bg-white text-[14px] text-[#696969]">
           <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
           Loading activity…
         </div>
       ) : error && !items ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-[#f34a60]/40 bg-[#ffeeee] p-5 text-[14px] text-[#8e0b29]"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[#cc4117]/40 bg-[#fff1ec] p-5 text-[14px] text-[#a93210]"
         >
           <span>{error}</span>
           <Button
             type="button"
             variant="outline"
             onClick={() => void loadActivity()}
-            className="h-9 rounded-full border-[#8e0b29]/30 bg-white px-4 text-[#8e0b29]"
+            className="h-9 rounded-full border-[#a93210]/30 bg-white px-4 text-[#a93210]"
           >
             <RefreshCw className="size-3.5" aria-hidden="true" />
             Retry
           </Button>
         </div>
       ) : list.length === 0 ? (
-        <div className="rounded-[18px] border border-[#e5e5e5] bg-[#fbfbfb] p-6 sm:p-8">
+        <div className="rounded-[16px] border border-[#e6e6e6] bg-[#fcfafc] p-6 sm:p-8">
           <div className="max-w-[560px] space-y-3">
-            <ActivityIcon className="size-6 text-[#006772]" aria-hidden="true" />
-            <h2 className="font-sora text-[20px] text-[#151515]">
+            <ActivityIcon className="size-6 text-[#4a154b]" aria-hidden="true" />
+            <h2 className="font-sora text-[20px] text-[#1d1d1d]">
               {isDemo ? 'No activity in demo mode' : 'No audit events recorded yet'}
             </h2>
-            <p className="text-[14px] leading-[1.6] text-[#646567]">
+            <p className="text-[14px] leading-[1.6] text-[#696969]">
               {isDemo
                 ? 'Demo mode does not fabricate audit activity. Sign in to create a workspace and record real shipment, analysis, and approval events.'
                 : 'Workspace events appear here automatically when shipments are created or edited, runs complete, or proposals are approved or rejected.'}
@@ -273,14 +273,14 @@ export function ActivityView() {
               {isDemo ? (
                 <Link
                   href="/login?next=/activity"
-                  className="inline-flex h-10 items-center rounded-full bg-[#000000] px-5 text-[13.5px] font-semibold text-white hover:bg-[#151515]"
+                  className="inline-flex h-10 items-center rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white hover:bg-[#4a154b]"
                 >
                   Sign in to workspace
                 </Link>
               ) : (
                 <Link
                   href="/shipments"
-                  className="inline-flex h-10 items-center rounded-full bg-[#000000] px-5 text-[13.5px] font-semibold text-white hover:bg-[#151515]"
+                  className="inline-flex h-10 items-center rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white hover:bg-[#4a154b]"
                 >
                   Go to shipments
                 </Link>
@@ -289,30 +289,30 @@ export function ActivityView() {
           </div>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-[18px] border border-[#f0f0f0] bg-[#fbfbfb] p-6 text-center">
-          <p className="text-[14px] font-medium text-[#151515]">
+        <div className="rounded-[16px] border border-[#efebef] bg-[#fcfafc] p-6 text-center">
+          <p className="text-[14px] font-medium text-[#1d1d1d]">
             No activity matches your search or filter.
           </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-[18px] border border-[#e5e5e5] bg-white">
+        <div className="overflow-hidden rounded-[16px] border border-[#e6e6e6] bg-white">
           <div className="overflow-x-auto">
             <Table className="min-w-[720px]">
               <TableHeader>
-                <TableRow className="border-b border-[#f0f0f0] bg-[#fbfbfb] hover:bg-[#fbfbfb]">
-                  <TableHead className="px-5 py-3 text-[12px] font-semibold text-[#646567]">
+                <TableRow className="border-b border-[#efebef] bg-[#fcfafc] hover:bg-[#fcfafc]">
+                  <TableHead className="px-5 py-3 text-[12px] font-semibold text-[#696969]">
                     Kind
                   </TableHead>
-                  <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#646567]">
+                  <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#696969]">
                     Event
                   </TableHead>
-                  <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#646567]">
+                  <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#696969]">
                     Actor
                   </TableHead>
-                  <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#646567]">
+                  <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#696969]">
                     Entity ID
                   </TableHead>
-                  <TableHead className="px-5 py-3 text-right text-[12px] font-semibold text-[#646567]">
+                  <TableHead className="px-5 py-3 text-right text-[12px] font-semibold text-[#696969]">
                     Timestamp
                   </TableHead>
                 </TableRow>
@@ -321,23 +321,23 @@ export function ActivityView() {
                 {filtered.map((entry) => (
                   <TableRow
                     key={entry.id}
-                    className="border-b border-[#f0f0f0] last:border-b-0 hover:bg-[#fbfbfb]"
+                    className="border-b border-[#efebef] last:border-b-0 hover:bg-[#fcfafc]"
                   >
                     <TableCell className="px-5 py-3.5">
-                      <span className="rounded-[8px] border border-[#e5e5e5] bg-[#f4f7f7] px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[#151515]">
+                      <span className="rounded-[8px] border border-[#e6e6e6] bg-[#f7f3f8] px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[#1d1d1d]">
                         {entry.kind}
                       </span>
                     </TableCell>
-                    <TableCell className="px-4 py-3.5 text-[13.5px] text-[#151515]">
+                    <TableCell className="px-4 py-3.5 text-[14px] text-[#1d1d1d]">
                       {entry.message}
                     </TableCell>
-                    <TableCell className="px-4 py-3.5 text-[13px] text-[#3a3b3c]">
+                    <TableCell className="px-4 py-3.5 text-[13px] text-[#454245]">
                       {entry.actor}
                     </TableCell>
-                    <TableCell className="px-4 py-3.5 font-mono text-[12px] text-[#646567]">
+                    <TableCell className="px-4 py-3.5 font-mono text-[12px] text-[#696969]">
                       {entry.entityId ?? '—'}
                     </TableCell>
-                    <TableCell className="px-5 py-3.5 text-right text-[12px] text-[#646567]">
+                    <TableCell className="px-5 py-3.5 text-right text-[12px] text-[#696969]">
                       {formatDateTime(entry.createdAt, timeZone)}
                     </TableCell>
                   </TableRow>

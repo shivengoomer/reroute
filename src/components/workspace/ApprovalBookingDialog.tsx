@@ -97,62 +97,62 @@ export function ApprovalBookingDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[540px] rounded-[20px] border-[#e5e5e5] bg-white p-6">
+      <DialogContent className="sm:max-w-[540px] rounded-[20px] border-[#e6e6e6] bg-white p-6">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <Badge className="rounded-md bg-[#fff7e0] text-[#7a4200] border border-[#eaa700]/40 text-[12px]">
+            <Badge className="rounded-md bg-[#f4ede4] text-[#696969] border border-[#bba7bc]/40 text-[12px]">
               Explicit human approval
             </Badge>
             <Badge
               variant="outline"
-              className="rounded-md border-[#e5e5e5] bg-[#f5f5f5] text-[#3a3b3c] text-[12px]"
+              className="rounded-md border-[#e6e6e6] bg-[#f7f4f8] text-[#454245] text-[12px]"
             >
               Simulated booking
             </Badge>
           </div>
-          <DialogTitle className="mt-2 font-sora text-[22px] text-[#151515]">
+          <DialogTitle className="mt-2 font-sora text-[22px] text-[#1d1d1d]">
             Review exact reroute quote
           </DialogTitle>
-          <DialogDescription className="text-[14px] leading-[1.55] text-[#646567]">
+          <DialogDescription className="text-[14px] leading-[1.55] text-[#696969]">
             Your approval applies only to the route and price shown below. Review the quote,
             then confirm the simulated booking in the next step.
           </DialogDescription>
         </DialogHeader>
 
         {/* Exact route / price / ETA summary */}
-        <div className="rounded-[16px] border border-[#f0f0f0] bg-[#fbfbfb] p-4">
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-[13.5px]">
+        <div className="rounded-[16px] border border-[#efebef] bg-[#fcfafc] p-4">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-[14px]">
             <div>
-              <dt className="text-[#646567]">Carrier</dt>
-              <dd className="font-semibold text-[#151515]">{chosenOption.carrier}</dd>
+              <dt className="text-[#696969]">Carrier</dt>
+              <dd className="font-semibold text-[#1d1d1d]">{chosenOption.carrier}</dd>
             </div>
             <div>
-              <dt className="text-[#646567]">Route ID · Mode</dt>
-              <dd className="font-mono text-[13px] font-semibold text-[#151515]">
+              <dt className="text-[#696969]">Route ID · Mode</dt>
+              <dd className="font-mono text-[13px] font-semibold text-[#1d1d1d]">
                 {chosenOption.routeId} · {formatMode(chosenOption.mode)}
               </dd>
             </div>
             <div>
-              <dt className="text-[#646567]">Exact booking cost</dt>
-              <dd className="font-sora text-[18px] text-[#151515]">
+              <dt className="text-[#696969]">Exact booking cost</dt>
+              <dd className="font-sora text-[18px] text-[#1d1d1d]">
                 {formatCentsExact(chosenOption.bookingCostCents)}
               </dd>
             </div>
             <div>
-              <dt className="text-[#646567]">Estimated arrival</dt>
-              <dd className="font-sora text-[18px] text-[#006772]">
+              <dt className="text-[#696969]">Estimated arrival</dt>
+              <dd className="font-sora text-[18px] text-[#4a154b]">
                 {formatDay(chosenOption.etaDays)}
               </dd>
             </div>
             <div>
-              <dt className="text-[#646567]">SLA penalty</dt>
-              <dd className="font-mono text-[#3a3b3c]">
+              <dt className="text-[#696969]">SLA penalty</dt>
+              <dd className="font-mono text-[#454245]">
                 {formatCentsExact(chosenOption.penaltyCents)}
               </dd>
             </div>
             <div>
-              <dt className="text-[#646567]">Total savings vs. hold</dt>
-              <dd className="font-mono font-semibold text-[#006772]">
+              <dt className="text-[#696969]">Total savings vs. hold</dt>
+              <dd className="font-mono font-semibold text-[#4a154b]">
                 {formatCentsExact(proposal.savingsCents)}
               </dd>
             </div>
@@ -160,8 +160,8 @@ export function ApprovalBookingDialog({
         </div>
 
         {/* Mock disclaimer */}
-        <div className="rounded-xl border border-[#e5e5e5] bg-[#f4f7f7] px-3.5 py-3 text-[13px] leading-[1.5] text-[#3a3b3c]">
-          <strong className="font-semibold text-[#151515]">Mock booking notice:</strong> Carrier
+        <div className="rounded-xl border border-[#e6e6e6] bg-[#f7f3f8] px-3.5 py-3 text-[13px] leading-[1.5] text-[#454245]">
+          <strong className="font-semibold text-[#1d1d1d]">Mock booking notice:</strong> Carrier
           quotes are sample data and confirmation creates a simulated booking.
           No real freight contract or payment occurs.
         </div>
@@ -170,12 +170,12 @@ export function ApprovalBookingDialog({
         {booking ? (
           <div
             role="status"
-            className="flex items-start gap-2.5 rounded-xl border border-[#00bbcb]/45 bg-[#eeffff] p-3.5 text-[13.5px] text-[#006772]"
+            className="flex items-start gap-2.5 rounded-xl border border-[#4a154b]/45 bg-[#f9f0ff] p-3.5 text-[14px] text-[#4a154b]"
           >
             <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <div>
               <div className="font-semibold">Simulated booking confirmed</div>
-              <div className="mt-0.5 font-mono text-[12.5px]">
+              <div className="mt-0.5 font-mono text-[13px]">
                 Confirmation {booking.bookingId} · {booking.carrier} ({booking.routeId}) ·{' '}
                 {formatCentsExact(booking.costCents)}
               </div>
@@ -184,7 +184,7 @@ export function ApprovalBookingDialog({
         ) : hasValidApproval ? (
           <div
             role="status"
-            className="flex items-start gap-2.5 rounded-xl border border-[#00bbcb]/40 bg-[#eeffff] p-3.5 text-[13px] text-[#006772]"
+            className="flex items-start gap-2.5 rounded-xl border border-[#4a154b]/40 bg-[#f9f0ff] p-3.5 text-[13px] text-[#4a154b]"
           >
             <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <div>
@@ -195,7 +195,7 @@ export function ApprovalBookingDialog({
         ) : proposalExpired ? (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-xl border border-[#eaa700]/45 bg-[#fff7e0] p-3.5 text-[13px] text-[#7a4200]"
+            className="flex items-start gap-2.5 rounded-xl border border-[#bba7bc]/45 bg-[#f4ede4] p-3.5 text-[13px] text-[#696969]"
           >
             <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <div>
@@ -208,7 +208,7 @@ export function ApprovalBookingDialog({
         {actionError && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 rounded-xl border border-[#f34a60]/40 bg-[#ffeeee] p-3.5 text-[13px] text-[#8e0b29]"
+            className="flex items-start gap-2.5 rounded-xl border border-[#cc4117]/40 bg-[#fff1ec] p-3.5 text-[13px] text-[#a93210]"
           >
             <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <div>{actionError}</div>
@@ -220,7 +220,7 @@ export function ApprovalBookingDialog({
             type="button"
             variant="outline"
             onClick={() => onOpenChange(false)}
-            className="h-11 rounded-full border-[#dbdbdb] px-5 text-[14px] font-medium text-[#151515]"
+            className="h-11 rounded-full border-[#d8d0d9] px-5 text-[14px] font-medium text-[#1d1d1d]"
           >
             {booking ? 'Done' : 'Cancel'}
           </Button>

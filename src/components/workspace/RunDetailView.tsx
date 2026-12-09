@@ -118,7 +118,7 @@ export function RunDetailView({ runId }: { runId: string }) {
 
   if (loading && !run) {
     return (
-      <div className="flex min-h-[260px] items-center justify-center rounded-[18px] border border-[#f0f0f0] bg-white text-[14px] text-[#646567]">
+      <div className="flex min-h-[260px] items-center justify-center rounded-[16px] border border-[#efebef] bg-white text-[14px] text-[#696969]">
         <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
         Loading run detail…
       </div>
@@ -130,21 +130,21 @@ export function RunDetailView({ runId }: { runId: string }) {
       <div className="space-y-4">
         <Link
           href="/runs"
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#646567] hover:text-[#151515]"
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#696969] hover:text-[#1d1d1d]"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
           Back to runs
         </Link>
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-[#f34a60]/40 bg-[#ffeeee] p-5 text-[14px] text-[#8e0b29]"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[#cc4117]/40 bg-[#fff1ec] p-5 text-[14px] text-[#a93210]"
         >
           <span>{error}</span>
           <Button
             type="button"
             variant="outline"
             onClick={() => void loadRun()}
-            className="h-9 rounded-full border-[#8e0b29]/30 bg-white px-4 text-[#8e0b29]"
+            className="h-9 rounded-full border-[#a93210]/30 bg-white px-4 text-[#a93210]"
           >
             <RefreshCw className="size-3.5" aria-hidden="true" />
             Retry
@@ -163,10 +163,10 @@ export function RunDetailView({ runId }: { runId: string }) {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-3 border-b border-[#f0f0f0] pb-5">
+      <div className="space-y-3 border-b border-[#efebef] pb-5">
         <Link
           href="/runs"
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#646567] hover:text-[#151515]"
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#696969] hover:text-[#1d1d1d]"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
           Back to runs
@@ -175,19 +175,19 @@ export function RunDetailView({ runId }: { runId: string }) {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[13px] font-semibold text-[#646567]">
+              <span className="font-mono text-[13px] font-semibold text-[#696969]">
                 {run.shipmentReference}
               </span>
               <RunStatusBadge status={run.status} />
               <DecisionBadge decision={run.decision} />
-              <span className="rounded-[8px] border border-[#e5e5e5] bg-[#f4f7f7] px-2 py-0.5 text-[11.5px] font-medium text-[#151515]">
+              <span className="rounded-[8px] border border-[#e6e6e6] bg-[#f7f3f8] px-2 py-0.5 text-[11.5px] font-medium text-[#1d1d1d]">
                 {run.mode}
               </span>
             </div>
-            <h1 className="mt-2 font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#151515] sm:text-[32px]">
+            <h1 className="mt-2 font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#1d1d1d] sm:text-[32px]">
               {run.title}
             </h1>
-            <p className="mt-1 text-[13.5px] text-[#646567]">
+            <p className="mt-1 text-[14px] text-[#696969]">
               Run ID <code className="font-mono">{run.id}</code> · Created{' '}
               {formatDateTime(run.createdAt, timeZone)}
               {run.completedAt
@@ -199,7 +199,7 @@ export function RunDetailView({ runId }: { runId: string }) {
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href={`/shipments/${encodeURIComponent(run.shipmentId)}`}
-              className="inline-flex h-10 items-center rounded-full border border-[#dbdbdb] bg-white px-4 text-[13px] font-medium text-[#151515] hover:bg-[#f4f7f7]"
+              className="inline-flex h-10 items-center rounded-full border border-[#d8d0d9] bg-white px-4 text-[13px] font-medium text-[#1d1d1d] hover:bg-[#f7f3f8]"
             >
               View shipment
             </Link>
@@ -207,7 +207,7 @@ export function RunDetailView({ runId }: { runId: string }) {
             {!isViewer && (
               <Link
                 href={`/console?run=${encodeURIComponent(run.id)}`}
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#000000] px-5 text-[13.5px] font-semibold text-white hover:bg-[#151515]"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white hover:bg-[#4a154b]"
               >
                 <Terminal className="size-4" aria-hidden="true" />
                 {canReject ? 'Review & approve in console' : 'Restore in console'}
@@ -222,7 +222,7 @@ export function RunDetailView({ runId }: { runId: string }) {
                   setRejectError(null);
                   setRejectOpen(true);
                 }}
-                className="h-10 rounded-full border-[#f34a60]/40 bg-white px-4 text-[13px] font-medium text-[#8e0b29] hover:bg-[#ffeeee]"
+                className="h-10 rounded-full border-[#cc4117]/40 bg-white px-4 text-[13px] font-medium text-[#a93210] hover:bg-[#fff1ec]"
               >
                 <XCircle className="size-3.5" aria-hidden="true" />
                 Reject proposal
@@ -234,27 +234,27 @@ export function RunDetailView({ runId }: { runId: string }) {
 
       {/* Telemetry Summary */}
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <div className="rounded-[18px] border border-[#f0f0f0] bg-[#fbfbfb] p-4">
-          <dt className="text-[12px] font-medium text-[#646567]">Duration</dt>
-          <dd className="mt-1 font-sora text-[18px] text-[#151515]">
+        <div className="rounded-[16px] border border-[#efebef] bg-[#fcfafc] p-4">
+          <dt className="text-[12px] font-medium text-[#696969]">Duration</dt>
+          <dd className="mt-1 font-sora text-[18px] text-[#1d1d1d]">
             {formatDurationMs(run.durationMs)}
           </dd>
         </div>
-        <div className="rounded-[18px] border border-[#f0f0f0] bg-[#fbfbfb] p-4">
-          <dt className="text-[12px] font-medium text-[#646567]">Input tokens</dt>
-          <dd className="mt-1 font-sora text-[18px] text-[#151515]">
+        <div className="rounded-[16px] border border-[#efebef] bg-[#fcfafc] p-4">
+          <dt className="text-[12px] font-medium text-[#696969]">Input tokens</dt>
+          <dd className="mt-1 font-sora text-[18px] text-[#1d1d1d]">
             {run.inputTokens.toLocaleString()}
           </dd>
         </div>
-        <div className="rounded-[18px] border border-[#f0f0f0] bg-[#fbfbfb] p-4">
-          <dt className="text-[12px] font-medium text-[#646567]">Output tokens</dt>
-          <dd className="mt-1 font-sora text-[18px] text-[#151515]">
+        <div className="rounded-[16px] border border-[#efebef] bg-[#fcfafc] p-4">
+          <dt className="text-[12px] font-medium text-[#696969]">Output tokens</dt>
+          <dd className="mt-1 font-sora text-[18px] text-[#1d1d1d]">
             {run.outputTokens.toLocaleString()}
           </dd>
         </div>
-        <div className="rounded-[18px] border border-[#f0f0f0] bg-[#fbfbfb] p-4">
-          <dt className="text-[12px] font-medium text-[#646567]">Chosen route</dt>
-          <dd className="mt-1 font-mono text-[16px] font-semibold text-[#151515]">
+        <div className="rounded-[16px] border border-[#efebef] bg-[#fcfafc] p-4">
+          <dt className="text-[12px] font-medium text-[#696969]">Chosen route</dt>
+          <dd className="mt-1 font-mono text-[16px] font-semibold text-[#1d1d1d]">
             {run.chosenRouteId ?? '—'}
           </dd>
         </div>
@@ -263,7 +263,7 @@ export function RunDetailView({ runId }: { runId: string }) {
       {run.error && (
         <div
           role="alert"
-          className="rounded-[16px] border border-[#f34a60]/40 bg-[#ffeeee] p-4 text-[13.5px] text-[#8e0b29]"
+          className="rounded-[16px] border border-[#cc4117]/40 bg-[#fff1ec] p-4 text-[14px] text-[#a93210]"
         >
           <strong className="font-semibold">Run note / error:</strong> {run.error}
         </div>
@@ -272,15 +272,15 @@ export function RunDetailView({ runId }: { runId: string }) {
       {run.booking && (
         <div
           role="status"
-          className="rounded-[18px] border border-[#00bbcb]/45 bg-[#eeffff] p-5 text-[#006772]"
+          className="rounded-[16px] border border-[#4a154b]/45 bg-[#f9f0ff] p-5 text-[#4a154b]"
         >
           <div className="flex items-start gap-3">
             <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
             <div>
-              <h2 className="font-sora text-[17px] text-[#151515]">
+              <h2 className="font-sora text-[17px] text-[#1d1d1d]">
                 Simulated booking confirmed
               </h2>
-              <p className="mt-1 text-[13.5px]">
+              <p className="mt-1 text-[14px]">
                 Confirmation{' '}
                 <code className="font-mono font-semibold">
                   {run.booking.bookingId}
@@ -301,7 +301,7 @@ export function RunDetailView({ runId }: { runId: string }) {
           {run.proposal.report.injectionFlagged && (
             <div
               role="alert"
-              className="flex items-start gap-3 rounded-[18px] border border-[#f34a60]/40 bg-[#ffeeee] p-4 text-[13.5px] text-[#8e0b29]"
+              className="flex items-start gap-3 rounded-[16px] border border-[#cc4117]/40 bg-[#fff1ec] p-4 text-[14px] text-[#a93210]"
             >
               <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <div>
@@ -312,21 +312,21 @@ export function RunDetailView({ runId }: { runId: string }) {
             </div>
           )}
 
-          <section className="rounded-[18px] border border-[#e5e5e5] bg-white p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#f0f0f0] pb-4">
+          <section className="rounded-[16px] border border-[#e6e6e6] bg-white p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#efebef] pb-4">
               <div>
-                <p className="text-[12px] font-semibold text-[#646567]">
+                <p className="text-[12px] font-semibold text-[#696969]">
                   {formatDecisionLabel(run.proposal.report.decision)}
                 </p>
-                <h2 className="mt-1 font-sora text-[22px] text-[#151515]">
+                <h2 className="mt-1 font-sora text-[22px] text-[#1d1d1d]">
                   Decision rationale &amp; evidence
                 </h2>
               </div>
-              <div className="rounded-[12px] border border-[#f0f0f0] bg-[#fbfbfb] px-4 py-2 text-right">
-                <div className="text-[11.5px] text-[#646567]">
+              <div className="rounded-[12px] border border-[#efebef] bg-[#fcfafc] px-4 py-2 text-right">
+                <div className="text-[11.5px] text-[#696969]">
                   Net savings vs. baseline
                 </div>
-                <div className="font-sora text-[18px] text-[#151515]">
+                <div className="font-sora text-[18px] text-[#1d1d1d]">
                   {formatCentsExact(run.proposal.savingsCents)}
                 </div>
               </div>
@@ -334,19 +334,19 @@ export function RunDetailView({ runId }: { runId: string }) {
 
             <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
               <div className="lg:col-span-7 space-y-4">
-                <p className="text-[14.5px] leading-[1.65] text-[#3a3b3c]">
+                <p className="text-[14px] leading-[1.65] text-[#454245]">
                   {run.proposal.report.rationale}
                 </p>
                 <ul className="space-y-2">
                   {run.proposal.report.evidence.map((ev, idx) => (
                     <li
                       key={idx}
-                      className="flex items-start gap-2.5 rounded-[12px] border border-[#f0f0f0] bg-[#fbfbfb] px-3.5 py-2.5 text-[13px]"
+                      className="flex items-start gap-2.5 rounded-[12px] border border-[#efebef] bg-[#fcfafc] px-3.5 py-2.5 text-[13px]"
                     >
-                      <code className="shrink-0 rounded-md border border-[#e5e5e5] bg-white px-1.5 py-0.5 font-mono text-[11.5px] font-semibold text-[#151515]">
+                      <code className="shrink-0 rounded-md border border-[#e6e6e6] bg-white px-1.5 py-0.5 font-mono text-[11.5px] font-semibold text-[#1d1d1d]">
                         {ev.tool}
                       </code>
-                      <span className="text-[#3a3b3c]">{ev.fact}</span>
+                      <span className="text-[#454245]">{ev.fact}</span>
                     </li>
                   ))}
                 </ul>
@@ -354,20 +354,20 @@ export function RunDetailView({ runId }: { runId: string }) {
 
               <div className="lg:col-span-5 space-y-4">
                 {run.proposal.report.customerNoticeDraft && (
-                  <div className="rounded-[14px] border border-[#f0f0f0] bg-[#f4f7f7] p-4">
-                    <div className="flex items-center gap-2 text-[12.5px] font-semibold text-[#151515]">
-                      <FileText className="size-4 text-[#006772]" aria-hidden="true" />
+                  <div className="rounded-[12px] border border-[#efebef] bg-[#f7f3f8] p-4">
+                    <div className="flex items-center gap-2 text-[13px] font-semibold text-[#1d1d1d]">
+                      <FileText className="size-4 text-[#4a154b]" aria-hidden="true" />
                       Customer notice draft
                     </div>
-                    <p className="mt-2 whitespace-pre-wrap text-[13px] leading-[1.6] text-[#3a3b3c]">
+                    <p className="mt-2 whitespace-pre-wrap text-[13px] leading-[1.6] text-[#454245]">
                       {run.proposal.report.customerNoticeDraft}
                     </p>
                   </div>
                 )}
 
                 {run.proposal.report.risks.length > 0 && (
-                  <div className="rounded-[14px] border border-[#eaa700]/40 bg-[#fff7e0] p-4 text-[13px] text-[#7a4200]">
-                    <div className="font-semibold text-[#151515]">Risks</div>
+                  <div className="rounded-[12px] border border-[#bba7bc]/40 bg-[#f4ede4] p-4 text-[13px] text-[#696969]">
+                    <div className="font-semibold text-[#1d1d1d]">Risks</div>
                     <ul className="mt-1.5 list-disc pl-4 space-y-1">
                       {run.proposal.report.risks.map((risk, idx) => (
                         <li key={idx}>{risk}</li>
@@ -396,19 +396,19 @@ export function RunDetailView({ runId }: { runId: string }) {
           />
         </div>
       ) : (
-        <div className="rounded-[18px] border border-[#e5e5e5] bg-[#fbfbfb] p-6 text-[14px] text-[#646567]">
+        <div className="rounded-[16px] border border-[#e6e6e6] bg-[#fcfafc] p-6 text-[14px] text-[#696969]">
           No structured proposal was persisted for this run.
         </div>
       )}
 
       {/* Reject Dialog */}
       <Dialog open={rejectOpen} onOpenChange={setRejectOpen}>
-        <DialogContent className="sm:max-w-[480px] rounded-[18px] border-[#e5e5e5] bg-white p-6">
+        <DialogContent className="sm:max-w-[480px] rounded-[16px] border-[#e6e6e6] bg-white p-6">
           <DialogHeader>
-            <DialogTitle className="font-sora text-[20px] text-[#151515]">
+            <DialogTitle className="font-sora text-[20px] text-[#1d1d1d]">
               Reject reroute proposal
             </DialogTitle>
-            <DialogDescription className="text-[13.5px] text-[#646567]">
+            <DialogDescription className="text-[14px] text-[#696969]">
               Decline this live proposal without booking.
             </DialogDescription>
           </DialogHeader>
@@ -416,7 +416,7 @@ export function RunDetailView({ runId }: { runId: string }) {
             {rejectError && (
               <div
                 role="alert"
-                className="rounded-[12px] border border-[#f34a60]/40 bg-[#ffeeee] p-3 text-[13px] text-[#8e0b29]"
+                className="rounded-[12px] border border-[#cc4117]/40 bg-[#fff1ec] p-3 text-[13px] text-[#a93210]"
               >
                 {rejectError}
               </div>
@@ -424,7 +424,7 @@ export function RunDetailView({ runId }: { runId: string }) {
             <div>
               <label
                 htmlFor="run-reject-reason"
-                className="mb-1.5 block text-[13px] font-semibold text-[#151515]"
+                className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]"
               >
                 Rejection reason
               </label>
@@ -436,7 +436,7 @@ export function RunDetailView({ runId }: { runId: string }) {
                 maxLength={500}
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
-                className="w-full rounded-[12px] border border-[#dbdbdb] bg-white p-3 text-[13.5px] text-[#151515] focus:border-[#151515] focus:outline-none"
+                className="w-full rounded-[12px] border border-[#d8d0d9] bg-white p-3 text-[14px] text-[#1d1d1d] focus:border-[#1d1d1d] focus:outline-none"
               />
             </div>
             <DialogFooter className="gap-2">
@@ -444,14 +444,14 @@ export function RunDetailView({ runId }: { runId: string }) {
                 type="button"
                 variant="outline"
                 onClick={() => setRejectOpen(false)}
-                className="h-10 rounded-full border-[#dbdbdb] px-5"
+                className="h-10 rounded-full border-[#d8d0d9] px-5"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 disabled={rejecting}
-                className="h-10 rounded-full bg-[#8e0b29] px-5 text-white hover:bg-[#700920]"
+                className="h-10 rounded-full bg-[#a93210] px-5 text-white hover:bg-[#700920]"
               >
                 {rejecting ? (
                   <>

@@ -1,6 +1,7 @@
 "use client";
 import { Input } from "@/components/ui/input";
 
+import { MobileShipmentList } from "./MobileShipmentList";
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -161,12 +162,12 @@ export function ShipmentsListView() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#f0f0f0] pb-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#efebef] pb-5">
         <div>
-          <h1 className="font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#151515] sm:text-[32px]">
+          <h1 className="font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#1d1d1d] sm:text-[32px]">
             Shipments
           </h1>
-          <p className="mt-1.5 text-[14.5px] text-[#646567]">
+          <p className="mt-1.5 text-[14px] text-[#696969]">
             {isDemo
               ? "Six seeded example scenarios available to inspect and run in the console."
               : "Manage private shipment recovery cases, candidate routes, and SLA exposure."}
@@ -183,14 +184,14 @@ export function ShipmentsListView() {
                   setSampleError(null);
                   setSampleDialogOpen(true);
                 }}
-                className="h-10 rounded-full border-[#dbdbdb] bg-white px-4 text-[13.5px] font-medium text-[#151515] hover:bg-[#f4f7f7]"
+                className="h-10 rounded-full border-[#d8d0d9] bg-white px-4 text-[14px] font-medium text-[#1d1d1d] hover:bg-[#f7f3f8]"
               >
                 <Sparkles className="size-4" aria-hidden="true" />
                 Add sample shipment
               </Button>
               <Link
                 href="/shipments/new"
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#000000] px-5 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#151515]"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#4a154b]"
               >
                 <Plus className="size-4" aria-hidden="true" />
                 New shipment
@@ -204,15 +205,15 @@ export function ShipmentsListView() {
       {isDemo && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-[#eaa700]/40 bg-[#fff7e0] p-4 sm:px-5"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[#bba7bc]/40 bg-[#f4ede4] p-4 sm:px-5"
         >
           <div className="flex items-start gap-3">
             <AlertTriangle
-              className="mt-0.5 size-4 shrink-0 text-[#7a4200]"
+              className="mt-0.5 size-4 shrink-0 text-[#696969]"
               aria-hidden="true"
             />
-            <p className="text-[13.5px] text-[#7a4200]">
-              <strong className="font-semibold text-[#151515]">
+            <p className="text-[14px] text-[#696969]">
+              <strong className="font-semibold text-[#1d1d1d]">
                 Demo mode:
               </strong>{" "}
               Seeded examples are read-only. Sign in to create, edit, or archive
@@ -221,7 +222,7 @@ export function ShipmentsListView() {
           </div>
           <Link
             href="/login"
-            className="inline-flex h-9 items-center rounded-full bg-[#151515] px-4 text-[12.5px] font-semibold text-white hover:bg-black"
+            className="inline-flex h-9 items-center rounded-full bg-[#4a154b] px-4 text-[13px] font-semibold text-white hover:bg-black"
           >
             Sign in
           </Link>
@@ -229,13 +230,13 @@ export function ShipmentsListView() {
       )}
 
       {/* Search & Filter Toolbar */}
-      <div className="grid grid-cols-1 gap-3 rounded-[18px] border border-[#e5e5e5] bg-[#fbfbfb] p-4 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
+      <div className="grid grid-cols-1 gap-3 rounded-[16px] border border-[#e6e6e6] bg-[#fcfafc] p-4 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
         <div className="relative">
           <label htmlFor="shipments-search" className="sr-only">
             Search shipments
           </label>
           <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#646567]"
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#696969]"
             aria-hidden="true"
           />
           <Input
@@ -244,18 +245,18 @@ export function ShipmentsListView() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search reference, customer, origin, destination…"
-            className="h-10 w-full rounded-[12px] border border-[#dbdbdb] bg-white pr-3.5 pl-10 text-[13.5px] text-[#151515] placeholder:text-[#999] focus:border-[#151515] focus:outline-none"
+            className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white pr-3.5 pl-10 text-[14px] text-[#1d1d1d] placeholder:text-[#999] focus:border-[#1d1d1d] focus:outline-none"
           />
         </div>
 
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger
             aria-label="Filter by status"
-            className="h-10 w-full rounded-[12px] border-[#dbdbdb] bg-white text-[13.5px] text-[#151515]"
+            className="h-10 w-full rounded-[12px] border-[#d8d0d9] bg-white text-[14px] text-[#1d1d1d]"
           >
             <SelectValue placeholder="Status" />
           </SelectTrigger>
-          <SelectContent className="bg-white border-[#e5e5e5]">
+          <SelectContent className="bg-white border-[#e6e6e6]">
             <SelectItem value="active">Active (non-archived)</SelectItem>
             <SelectItem value="all">All statuses</SelectItem>
             <SelectItem value="at_risk">At risk</SelectItem>
@@ -269,11 +270,11 @@ export function ShipmentsListView() {
         <Select value={tierFilter} onValueChange={setTierFilter}>
           <SelectTrigger
             aria-label="Filter by customer tier"
-            className="h-10 w-full rounded-[12px] border-[#dbdbdb] bg-white text-[13.5px] text-[#151515]"
+            className="h-10 w-full rounded-[12px] border-[#d8d0d9] bg-white text-[14px] text-[#1d1d1d]"
           >
             <SelectValue placeholder="Tier" />
           </SelectTrigger>
-          <SelectContent className="bg-white border-[#e5e5e5]">
+          <SelectContent className="bg-white border-[#e6e6e6]">
             <SelectItem value="all">All tiers</SelectItem>
             <SelectItem value="priority">Priority tier</SelectItem>
             <SelectItem value="standard">Standard tier</SelectItem>
@@ -283,11 +284,11 @@ export function ShipmentsListView() {
         <Select value={sourceFilter} onValueChange={setSourceFilter}>
           <SelectTrigger
             aria-label="Filter by record source"
-            className="h-10 w-full rounded-[12px] border-[#dbdbdb] bg-white text-[13.5px] text-[#151515]"
+            className="h-10 w-full rounded-[12px] border-[#d8d0d9] bg-white text-[14px] text-[#1d1d1d]"
           >
             <SelectValue placeholder="Source" />
           </SelectTrigger>
-          <SelectContent className="bg-white border-[#e5e5e5]">
+          <SelectContent className="bg-white border-[#e6e6e6]">
             <SelectItem value="all">All sources</SelectItem>
             <SelectItem value="workspace">Private records</SelectItem>
             <SelectItem value="example">Seeded examples</SelectItem>
@@ -297,34 +298,34 @@ export function ShipmentsListView() {
 
       {/* Loading / Error / Empty / Table */}
       {loading && list.length === 0 ? (
-        <div className="flex min-h-[220px] items-center justify-center rounded-[18px] border border-[#f0f0f0] bg-white text-[14px] text-[#646567]">
+        <div className="flex min-h-[220px] items-center justify-center rounded-[16px] border border-[#efebef] bg-white text-[14px] text-[#696969]">
           <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
           Loading shipments…
         </div>
       ) : error && list.length === 0 ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-[#f34a60]/40 bg-[#ffeeee] p-5 text-[14px] text-[#8e0b29]"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[#cc4117]/40 bg-[#fff1ec] p-5 text-[14px] text-[#a93210]"
         >
           <span>{error}</span>
           <Button
             type="button"
             variant="outline"
             onClick={() => void loadShipments()}
-            className="h-9 rounded-full border-[#8e0b29]/30 bg-white px-4 text-[#8e0b29]"
+            className="h-9 rounded-full border-[#a93210]/30 bg-white px-4 text-[#a93210]"
           >
             <RefreshCw className="size-3.5" aria-hidden="true" />
             Retry
           </Button>
         </div>
       ) : list.length === 0 ? (
-        <div className="rounded-[18px] border border-[#e5e5e5] bg-[#f4f7f7] p-6 sm:p-8">
+        <div className="rounded-[16px] border border-[#e6e6e6] bg-[#f7f3f8] p-6 sm:p-8">
           <div className="max-w-[560px] space-y-3">
-            <Package className="size-6 text-[#006772]" aria-hidden="true" />
-            <h2 className="font-sora text-[20px] text-[#151515]">
+            <Package className="size-6 text-[#4a154b]" aria-hidden="true" />
+            <h2 className="font-sora text-[20px] text-[#1d1d1d]">
               No shipments in your workspace yet
             </h2>
-            <p className="text-[14px] leading-[1.6] text-[#646567]">
+            <p className="text-[14px] leading-[1.6] text-[#696969]">
               Create a shipment with your lane, SLA penalty, budget cap, and
               candidate carrier quotes, or copy a sample scenario to try
               recovery analysis.
@@ -333,7 +334,7 @@ export function ShipmentsListView() {
               <div className="flex flex-wrap gap-3 pt-1">
                 <Link
                   href="/shipments/new"
-                  className="inline-flex h-10 items-center gap-2 rounded-full bg-[#000000] px-5 text-[13.5px] font-semibold text-white hover:bg-[#151515]"
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white hover:bg-[#4a154b]"
                 >
                   <Plus className="size-4" aria-hidden="true" />
                   Create shipment
@@ -342,7 +343,7 @@ export function ShipmentsListView() {
                   type="button"
                   variant="outline"
                   onClick={() => setSampleDialogOpen(true)}
-                  className="h-10 rounded-full border-[#dbdbdb] bg-white px-4 text-[13.5px] font-medium text-[#151515]"
+                  className="h-10 rounded-full border-[#d8d0d9] bg-white px-4 text-[14px] font-medium text-[#1d1d1d]"
                 >
                   <Sparkles className="size-4" aria-hidden="true" />
                   Add sample shipment
@@ -352,8 +353,8 @@ export function ShipmentsListView() {
           </div>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-[18px] border border-[#f0f0f0] bg-[#fbfbfb] p-6 text-center">
-          <p className="text-[14px] font-medium text-[#151515]">
+        <div className="rounded-[16px] border border-[#efebef] bg-[#fcfafc] p-6 text-center">
+          <p className="text-[14px] font-medium text-[#1d1d1d]">
             No shipments match your current search or filters.
           </p>
           <button
@@ -364,39 +365,40 @@ export function ShipmentsListView() {
               setTierFilter("all");
               setSourceFilter("all");
             }}
-            className="mt-2 text-[13px] font-semibold text-[#151515] underline underline-offset-4"
+            className="mt-2 text-[13px] font-semibold text-[#1d1d1d] underline underline-offset-4"
           >
             Reset filters
           </button>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-[18px] border border-[#e5e5e5] bg-white">
-          <div className="overflow-x-auto">
+        <div className="overflow-hidden rounded-[16px] border border-[#e6e6e6] bg-white">
+          <MobileShipmentList shipments={filtered} canAnalyze={!isViewer} />
+          <div className="hidden overflow-x-auto md:block">
             <Table className="min-w-[880px]">
               <TableHeader>
-                <TableRow className="border-b border-[#f0f0f0] bg-[#fbfbfb] hover:bg-[#fbfbfb]">
-                  <TableHead className="px-5 py-3 text-[12px] font-semibold text-[#646567]">
+                <TableRow className="border-b border-[#efebef] bg-[#fcfafc] hover:bg-[#fcfafc]">
+                  <TableHead className="px-5 py-3 text-[12px] font-semibold text-[#696969]">
                     Reference &amp; Customer
                   </TableHead>
-                  <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#646567]">
+                  <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#696969]">
                     Lane
                   </TableHead>
-                  <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#646567]">
+                  <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#696969]">
                     Status
                   </TableHead>
-                  <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#646567]">
+                  <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#696969]">
                     ETA / Deadline
                   </TableHead>
-                  <TableHead className="px-4 py-3 text-right text-[12px] font-semibold text-[#646567]">
+                  <TableHead className="px-4 py-3 text-right text-[12px] font-semibold text-[#696969]">
                     Hold Exposure
                   </TableHead>
-                  <TableHead className="px-4 py-3 text-right text-[12px] font-semibold text-[#646567]">
+                  <TableHead className="px-4 py-3 text-right text-[12px] font-semibold text-[#696969]">
                     Budget Cap
                   </TableHead>
-                  <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#646567]">
+                  <TableHead className="px-4 py-3 text-[12px] font-semibold text-[#696969]">
                     Updated
                   </TableHead>
-                  <TableHead className="px-5 py-3 text-right text-[12px] font-semibold text-[#646567]">
+                  <TableHead className="px-5 py-3 text-right text-[12px] font-semibold text-[#696969]">
                     Actions
                   </TableHead>
                 </TableRow>
@@ -416,25 +418,25 @@ export function ShipmentsListView() {
                   return (
                     <TableRow
                       key={shipment.id}
-                      className="border-b border-[#f0f0f0] last:border-b-0 hover:bg-[#fbfbfb]"
+                      className="border-b border-[#efebef] last:border-b-0 hover:bg-[#fcfafc]"
                     >
                       <TableCell className="px-5 py-3.5">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <Link
                             href={`/shipments/${encodeURIComponent(shipment.id)}`}
-                            className="font-mono text-[13px] font-semibold text-[#151515] hover:underline"
+                            className="font-mono text-[13px] font-semibold text-[#1d1d1d] hover:underline"
                           >
                             {shipment.reference}
                           </Link>
                           <TierBadge tier={shipment.customerTier} />
                           <SourceBadge source={shipment.source} />
                         </div>
-                        <div className="mt-0.5 text-[12.5px] text-[#646567]">
+                        <div className="mt-0.5 text-[13px] text-[#696969]">
                           {shipment.customerName}
                         </div>
                       </TableCell>
 
-                      <TableCell className="px-4 py-3.5 text-[13px] text-[#151515]">
+                      <TableCell className="px-4 py-3.5 text-[13px] text-[#1d1d1d]">
                         {shipment.origin} → {shipment.destination}
                       </TableCell>
 
@@ -443,28 +445,28 @@ export function ShipmentsListView() {
                       </TableCell>
 
                       <TableCell className="px-4 py-3.5">
-                        <div className="text-[13px] font-medium text-[#151515]">
+                        <div className="text-[13px] font-medium text-[#1d1d1d]">
                           {formatDay(shipment.currentEtaDays)} /{" "}
                           {formatDay(shipment.deadlineDays)}
                         </div>
                         <div
                           className={`text-[12px] ${
-                            lateDays > 0 ? "text-[#8e0b29]" : "text-[#006772]"
+                            lateDays > 0 ? "text-[#a93210]" : "text-[#4a154b]"
                           }`}
                         >
                           {formatDaysDelta(lateDays)}
                         </div>
                       </TableCell>
 
-                      <TableCell className="px-4 py-3.5 text-right font-mono text-[13px] font-semibold text-[#151515] tabular-nums">
+                      <TableCell className="px-4 py-3.5 text-right font-mono text-[13px] font-semibold text-[#1d1d1d] tabular-nums">
                         {formatCentsExact(holdCents)}
                       </TableCell>
 
-                      <TableCell className="px-4 py-3.5 text-right font-mono text-[13px] text-[#3a3b3c] tabular-nums">
+                      <TableCell className="px-4 py-3.5 text-right font-mono text-[13px] text-[#454245] tabular-nums">
                         {formatCentsExact(shipment.budgetCapCents)}
                       </TableCell>
 
-                      <TableCell className="px-4 py-3.5 text-[12px] text-[#646567]">
+                      <TableCell className="px-4 py-3.5 text-[12px] text-[#696969]">
                         {formatDateTime(shipment.updatedAt, timeZone)}
                       </TableCell>
 
@@ -472,14 +474,14 @@ export function ShipmentsListView() {
                         <div className="inline-flex items-center justify-end gap-2">
                           <Link
                             href={`/shipments/${encodeURIComponent(shipment.id)}`}
-                            className="inline-flex h-8 items-center rounded-full border border-[#e5e5e5] bg-white px-3 text-[12px] font-medium text-[#151515] hover:bg-[#f4f7f7]"
+                            className="inline-flex h-8 items-center rounded-full border border-[#e6e6e6] bg-white px-3 text-[12px] font-medium text-[#1d1d1d] hover:bg-[#f7f3f8]"
                           >
                             Open
                           </Link>
                           {!isViewer && shipment.status !== "archived" && (
                             <Link
                               href={`/console?scenario=${encodeURIComponent(shipment.id)}`}
-                              className="inline-flex h-8 items-center rounded-full bg-[#151515] px-3 text-[12px] font-semibold text-white hover:bg-black"
+                              className="inline-flex h-8 items-center rounded-full bg-[#4a154b] px-3 text-[12px] font-semibold text-white hover:bg-black"
                             >
                               Analyze
                             </Link>
@@ -497,12 +499,12 @@ export function ShipmentsListView() {
 
       {/* Add Sample Shipment Dialog */}
       <Dialog open={sampleDialogOpen} onOpenChange={setSampleDialogOpen}>
-        <DialogContent className="sm:max-w-[540px] rounded-[18px] border-[#e5e5e5] bg-white p-6">
+        <DialogContent className="sm:max-w-[540px] rounded-[16px] border-[#e6e6e6] bg-white p-6">
           <DialogHeader>
-            <DialogTitle className="font-sora text-[20px] text-[#151515]">
+            <DialogTitle className="font-sora text-[20px] text-[#1d1d1d]">
               Add sample shipment to workspace
             </DialogTitle>
-            <DialogDescription className="text-[13.5px] text-[#646567]">
+            <DialogDescription className="text-[14px] text-[#696969]">
               Select one of the six reference scenarios to copy into your
               private workspace.
             </DialogDescription>
@@ -510,7 +512,7 @@ export function ShipmentsListView() {
           {sampleError && (
             <div
               role="alert"
-              className="rounded-[12px] border border-[#f34a60]/40 bg-[#ffeeee] px-4 py-2.5 text-[13px] text-[#8e0b29]"
+              className="rounded-[12px] border border-[#cc4117]/40 bg-[#fff1ec] px-4 py-2.5 text-[13px] text-[#a93210]"
             >
               {sampleError}
             </div>
@@ -524,24 +526,24 @@ export function ShipmentsListView() {
                   type="button"
                   disabled={addingExampleId !== null}
                   onClick={() => void handleAddSample(example.id)}
-                  className="flex w-full items-center justify-between gap-3 rounded-[14px] border border-[#e5e5e5] bg-[#fbfbfb] px-4 py-3 text-left transition-colors hover:border-[#151515] hover:bg-white disabled:opacity-60"
+                  className="flex w-full items-center justify-between gap-3 rounded-[12px] border border-[#e6e6e6] bg-[#fcfafc] px-4 py-3 text-left transition-colors hover:border-[#1d1d1d] hover:bg-white disabled:opacity-60"
                 >
                   <div>
-                    <div className="text-[14px] font-semibold text-[#151515]">
+                    <div className="text-[14px] font-semibold text-[#1d1d1d]">
                       {example.label}
                     </div>
-                    <div className="text-[12.5px] text-[#646567]">
+                    <div className="text-[13px] text-[#696969]">
                       {example.summary}
                     </div>
                   </div>
                   {busy ? (
                     <Loader2
-                      className="size-4 shrink-0 animate-spin text-[#151515]"
+                      className="size-4 shrink-0 animate-spin text-[#1d1d1d]"
                       aria-hidden="true"
                     />
                   ) : (
                     <Plus
-                      className="size-4 shrink-0 text-[#646567]"
+                      className="size-4 shrink-0 text-[#696969]"
                       aria-hidden="true"
                     />
                   )}

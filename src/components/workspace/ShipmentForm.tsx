@@ -431,17 +431,17 @@ export function ShipmentForm({
       <div className="space-y-5">
         <Link
           href="/shipments"
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#646567] hover:text-[#151515]"
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#696969] hover:text-[#1d1d1d]"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
           Back to shipments
         </Link>
 
-        <div className="rounded-[18px] border border-[#eaa700]/40 bg-[#fff7e0] p-6">
-          <h1 className="font-sora text-[22px] text-[#151515]">
+        <div className="rounded-[16px] border border-[#bba7bc]/40 bg-[#f4ede4] p-6">
+          <h1 className="font-sora text-[22px] text-[#1d1d1d]">
             Sign in required to save shipments
           </h1>
-          <p className="mt-2 max-w-[540px] text-[14px] leading-[1.6] text-[#7a4200]">
+          <p className="mt-2 max-w-[540px] text-[14px] leading-[1.6] text-[#696969]">
             Creating or editing private shipments requires an authenticated
             workspace account. Demo mode only displays six read-only example
             scenarios.
@@ -453,13 +453,13 @@ export function ShipmentForm({
                   ? `/shipments/${shipmentId}/edit`
                   : "/shipments/new",
               )}`}
-              className="inline-flex h-10 items-center rounded-full bg-[#151515] px-5 text-[13.5px] font-semibold text-white hover:bg-black"
+              className="inline-flex h-10 items-center rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white hover:bg-black"
             >
               Sign in
             </Link>
             <Link
               href="/shipments"
-              className="inline-flex h-10 items-center rounded-full border border-[#7a4200]/30 bg-white px-5 text-[13.5px] font-medium text-[#151515]"
+              className="inline-flex h-10 items-center rounded-full border border-[#696969]/30 bg-white px-5 text-[14px] font-medium text-[#1d1d1d]"
             >
               Return to demo shipments
             </Link>
@@ -474,16 +474,16 @@ export function ShipmentForm({
       <div className="space-y-5">
         <Link
           href="/shipments"
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#646567] hover:text-[#151515]"
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#696969] hover:text-[#1d1d1d]"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
           Back to shipments
         </Link>
-        <div className="rounded-[18px] border border-[#e5e5e5] bg-[#fbfbfb] p-6">
-          <h1 className="font-sora text-[20px] text-[#151515]">
+        <div className="rounded-[16px] border border-[#e6e6e6] bg-[#fcfafc] p-6">
+          <h1 className="font-sora text-[20px] text-[#1d1d1d]">
             Viewer role is read-only
           </h1>
-          <p className="mt-1.5 text-[14px] text-[#646567]">
+          <p className="mt-1.5 text-[14px] text-[#696969]">
             Your workspace role does not allow creating or editing shipments.
           </p>
         </div>
@@ -493,7 +493,7 @@ export function ShipmentForm({
 
   if (loadingInitial) {
     return (
-      <div className="flex min-h-[260px] items-center justify-center rounded-[18px] border border-[#f0f0f0] bg-white text-[14px] text-[#646567]">
+      <div className="flex min-h-[260px] items-center justify-center rounded-[16px] border border-[#efebef] bg-white text-[14px] text-[#696969]">
         <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
         Loading shipment record…
       </div>
@@ -504,7 +504,7 @@ export function ShipmentForm({
     return (
       <div
         role="alert"
-        className="flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-[#f34a60]/40 bg-[#ffeeee] p-6 text-[14px] text-[#8e0b29]"
+        className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[#cc4117]/40 bg-[#fff1ec] p-6 text-[14px] text-[#a93210]"
       >
         <div>
           <p className="font-semibold">Unable to load shipment for editing</p>
@@ -514,7 +514,7 @@ export function ShipmentForm({
           type="button"
           variant="outline"
           onClick={() => void loadExisting()}
-          className="h-10 rounded-full border-[#8e0b29]/30 bg-white px-4 text-[#8e0b29]"
+          className="h-10 rounded-full border-[#a93210]/30 bg-white px-4 text-[#a93210]"
         >
           <RefreshCw className="size-3.5" aria-hidden="true" />
           Retry
@@ -533,16 +533,16 @@ export function ShipmentForm({
       <div className="space-y-4">
         <Link
           href={`/shipments/${encodeURIComponent(loadedShipment.id)}`}
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#646567] hover:text-[#151515]"
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#696969] hover:text-[#1d1d1d]"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
           Back to shipment case
         </Link>
-        <div className="rounded-[18px] border border-[#e5e5e5] bg-[#fbfbfb] p-6">
-          <h1 className="font-sora text-[20px] text-[#151515]">
+        <div className="rounded-[16px] border border-[#e6e6e6] bg-[#fcfafc] p-6">
+          <h1 className="font-sora text-[20px] text-[#1d1d1d]">
             This shipment cannot be edited
           </h1>
-          <p className="mt-1.5 text-[14px] text-[#646567]">
+          <p className="mt-1.5 text-[14px] text-[#696969]">
             {loadedShipment.source === "example"
               ? "Seeded example scenarios are read-only."
               : "Archived shipments are locked and cannot be modified or analyzed."}
@@ -554,7 +554,7 @@ export function ShipmentForm({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#f0f0f0] pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#efebef] pb-5">
         <div>
           <Link
             href={
@@ -562,24 +562,24 @@ export function ShipmentForm({
                 ? `/shipments/${encodeURIComponent(shipmentId)}`
                 : "/shipments"
             }
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#646567] hover:text-[#151515]"
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#696969] hover:text-[#1d1d1d]"
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" />
             {mode === "edit" ? "Back to shipment case" : "Back to shipments"}
           </Link>
-          <h1 className="mt-2 font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#151515] sm:text-[32px]">
+          <h1 className="mt-2 font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#1d1d1d] sm:text-[32px]">
             {mode === "edit"
               ? `Edit shipment ${loadedShipment?.reference ?? ""}`
               : "New shipment recovery case"}
           </h1>
-          <p className="mt-1 text-[14px] text-[#646567]">
+          <p className="mt-1 text-[14px] text-[#696969]">
             Dollar amounts are converted to integer cents on submission. Server
             policy determines all routing verdicts.
           </p>
         </div>
 
         {mode === "edit" && loadedShipment && (
-          <span className="rounded-[8px] border border-[#e5e5e5] bg-[#f4f7f7] px-3 py-1 font-mono text-[12px] font-semibold text-[#151515]">
+          <span className="rounded-[8px] border border-[#e6e6e6] bg-[#f7f3f8] px-3 py-1 font-mono text-[12px] font-semibold text-[#1d1d1d]">
             Version v{loadedShipment.version}
           </span>
         )}
@@ -588,7 +588,7 @@ export function ShipmentForm({
       {conflictDetected && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-[#eaa700]/50 bg-[#fff7e0] p-4 text-[13.5px] text-[#7a4200]"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[#bba7bc]/50 bg-[#f4ede4] p-4 text-[14px] text-[#696969]"
         >
           <div className="flex items-start gap-2.5">
             <AlertTriangle
@@ -596,7 +596,7 @@ export function ShipmentForm({
               aria-hidden="true"
             />
             <div>
-              <strong className="font-semibold text-[#151515]">
+              <strong className="font-semibold text-[#1d1d1d]">
                 Version conflict (409):
               </strong>{" "}
               This shipment was modified after you opened it. Reload the latest
@@ -607,7 +607,7 @@ export function ShipmentForm({
             type="button"
             variant="outline"
             onClick={() => void loadExisting()}
-            className="h-9 rounded-full border-[#7a4200]/30 bg-white px-4 text-[#151515]"
+            className="h-9 rounded-full border-[#696969]/30 bg-white px-4 text-[#1d1d1d]"
           >
             <RefreshCw className="size-3.5" aria-hidden="true" />
             Reload latest shipment
@@ -618,7 +618,7 @@ export function ShipmentForm({
       {submitError && !conflictDetected && (
         <div
           role="alert"
-          className="rounded-[14px] border border-[#f34a60]/40 bg-[#ffeeee] px-4 py-3 text-[13.5px] font-medium text-[#8e0b29]"
+          className="rounded-[12px] border border-[#cc4117]/40 bg-[#fff1ec] px-4 py-3 text-[14px] font-medium text-[#a93210]"
         >
           {submitError}
         </div>
@@ -626,15 +626,15 @@ export function ShipmentForm({
 
       <form onSubmit={handleSubmit} className="space-y-6" noValidate>
         {/* Core Shipment & Lane */}
-        <section className="rounded-[18px] border border-[#e5e5e5] bg-white p-5 sm:p-6">
-          <h2 className="font-sora text-[17px] text-[#151515]">
+        <section className="rounded-[16px] border border-[#e6e6e6] bg-white p-5 sm:p-6">
+          <h2 className="font-sora text-[17px] text-[#1d1d1d]">
             Shipment &amp; lane details
           </h2>
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div>
               <label
                 htmlFor="ship-ref"
-                className="mb-1.5 block text-[12.5px] font-semibold text-[#151515]"
+                className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]"
               >
                 Shipment reference
               </label>
@@ -649,14 +649,14 @@ export function ShipmentForm({
                 onChange={(e) =>
                   updateDraft((p) => ({ ...p, reference: e.target.value }))
                 }
-                className="h-10 w-full rounded-[12px] border border-[#dbdbdb] bg-white px-3.5 text-[13.5px] text-[#151515] focus:border-[#151515] focus:outline-none"
+                className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 text-[14px] text-[#1d1d1d] focus:border-[#1d1d1d] focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="ship-customer"
-                className="mb-1.5 block text-[12.5px] font-semibold text-[#151515]"
+                className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]"
               >
                 Customer name
               </label>
@@ -671,14 +671,14 @@ export function ShipmentForm({
                 onChange={(e) =>
                   updateDraft((p) => ({ ...p, customerName: e.target.value }))
                 }
-                className="h-10 w-full rounded-[12px] border border-[#dbdbdb] bg-white px-3.5 text-[13.5px] text-[#151515] focus:border-[#151515] focus:outline-none"
+                className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 text-[14px] text-[#1d1d1d] focus:border-[#1d1d1d] focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="ship-tier"
-                className="mb-1.5 block text-[12.5px] font-semibold text-[#151515]"
+                className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]"
               >
                 Customer tier
               </label>
@@ -691,7 +691,7 @@ export function ShipmentForm({
                     customerTier: e.target.value as "standard" | "priority",
                   }))
                 }
-                className="h-10 w-full rounded-[12px] border border-[#dbdbdb] bg-white px-3.5 text-[13.5px] text-[#151515] focus:border-[#151515] focus:outline-none"
+                className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 text-[14px] text-[#1d1d1d] focus:border-[#1d1d1d] focus:outline-none"
               >
                 <option value="standard">
                   Standard (ties prefer lower cost)
@@ -705,7 +705,7 @@ export function ShipmentForm({
             <div>
               <label
                 htmlFor="ship-origin"
-                className="mb-1.5 block text-[12.5px] font-semibold text-[#151515]"
+                className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]"
               >
                 Origin
               </label>
@@ -720,14 +720,14 @@ export function ShipmentForm({
                 onChange={(e) =>
                   updateDraft((p) => ({ ...p, origin: e.target.value }))
                 }
-                className="h-10 w-full rounded-[12px] border border-[#dbdbdb] bg-white px-3.5 text-[13.5px] text-[#151515] focus:border-[#151515] focus:outline-none"
+                className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 text-[14px] text-[#1d1d1d] focus:border-[#1d1d1d] focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="ship-destination"
-                className="mb-1.5 block text-[12.5px] font-semibold text-[#151515]"
+                className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]"
               >
                 Destination
               </label>
@@ -742,14 +742,14 @@ export function ShipmentForm({
                 onChange={(e) =>
                   updateDraft((p) => ({ ...p, destination: e.target.value }))
                 }
-                className="h-10 w-full rounded-[12px] border border-[#dbdbdb] bg-white px-3.5 text-[13.5px] text-[#151515] focus:border-[#151515] focus:outline-none"
+                className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 text-[14px] text-[#1d1d1d] focus:border-[#1d1d1d] focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="ship-cargo"
-                className="mb-1.5 block text-[12.5px] font-semibold text-[#151515]"
+                className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]"
               >
                 Cargo value (USD)
               </label>
@@ -763,20 +763,20 @@ export function ShipmentForm({
                 onChange={(e) =>
                   updateDraft((p) => ({ ...p, cargoValueUsd: e.target.value }))
                 }
-                className="h-10 w-full rounded-[12px] border border-[#dbdbdb] bg-white px-3.5 font-mono text-[13.5px] text-[#151515] focus:border-[#151515] focus:outline-none"
+                className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 font-mono text-[14px] text-[#1d1d1d] focus:border-[#1d1d1d] focus:outline-none"
               />
             </div>
           </div>
         </section>
 
         {/* Schedule & SLA Contract */}
-        <section className="rounded-[18px] border border-[#e5e5e5] bg-white p-5 sm:p-6">
+        <section className="rounded-[16px] border border-[#e6e6e6] bg-white p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-sora text-[17px] text-[#151515]">
+            <h2 className="font-sora text-[17px] text-[#1d1d1d]">
               Schedule &amp; SLA contract (USD)
             </h2>
             {previewPenaltyCents !== null && (
-              <span className="rounded-[8px] border border-[#e5e5e5] bg-[#f4f7f7] px-3 py-1 font-mono text-[12px] font-semibold text-[#151515]">
+              <span className="rounded-[8px] border border-[#e6e6e6] bg-[#f7f3f8] px-3 py-1 font-mono text-[12px] font-semibold text-[#1d1d1d]">
                 Hold baseline penalty: {formatCentsExact(previewPenaltyCents)}
               </span>
             )}
@@ -786,7 +786,7 @@ export function ShipmentForm({
             <div>
               <label
                 htmlFor="ship-deadline"
-                className="mb-1.5 block text-[12.5px] font-semibold text-[#151515]"
+                className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]"
               >
                 SLA deadline (days from now)
               </label>
@@ -801,14 +801,14 @@ export function ShipmentForm({
                 onChange={(e) =>
                   updateDraft((p) => ({ ...p, deadlineDays: e.target.value }))
                 }
-                className="h-10 w-full rounded-[12px] border border-[#dbdbdb] bg-white px-3.5 font-mono text-[13.5px] text-[#151515] focus:border-[#151515] focus:outline-none"
+                className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 font-mono text-[14px] text-[#1d1d1d] focus:border-[#1d1d1d] focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="ship-eta"
-                className="mb-1.5 block text-[12.5px] font-semibold text-[#151515]"
+                className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]"
               >
                 Current ETA (days from now)
               </label>
@@ -823,14 +823,14 @@ export function ShipmentForm({
                 onChange={(e) =>
                   updateDraft((p) => ({ ...p, currentEtaDays: e.target.value }))
                 }
-                className="h-10 w-full rounded-[12px] border border-[#dbdbdb] bg-white px-3.5 font-mono text-[13.5px] text-[#151515] focus:border-[#151515] focus:outline-none"
+                className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 font-mono text-[14px] text-[#1d1d1d] focus:border-[#1d1d1d] focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="ship-penalty"
-                className="mb-1.5 block text-[12.5px] font-semibold text-[#151515]"
+                className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]"
               >
                 Daily late penalty (USD/day)
               </label>
@@ -847,14 +847,14 @@ export function ShipmentForm({
                     penaltyPerDayUsd: e.target.value,
                   }))
                 }
-                className="h-10 w-full rounded-[12px] border border-[#dbdbdb] bg-white px-3.5 font-mono text-[13.5px] text-[#151515] focus:border-[#151515] focus:outline-none"
+                className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 font-mono text-[14px] text-[#1d1d1d] focus:border-[#1d1d1d] focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="ship-budget"
-                className="mb-1.5 block text-[12.5px] font-semibold text-[#151515]"
+                className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]"
               >
                 Reroute budget cap (USD)
               </label>
@@ -868,7 +868,7 @@ export function ShipmentForm({
                 onChange={(e) =>
                   updateDraft((p) => ({ ...p, budgetCapUsd: e.target.value }))
                 }
-                className="h-10 w-full rounded-[12px] border border-[#dbdbdb] bg-white px-3.5 font-mono text-[13.5px] text-[#151515] focus:border-[#151515] focus:outline-none"
+                className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 font-mono text-[14px] text-[#1d1d1d] focus:border-[#1d1d1d] focus:outline-none"
               />
             </div>
           </div>
@@ -877,7 +877,7 @@ export function ShipmentForm({
             <div>
               <label
                 htmlFor="ship-disruption"
-                className="mb-1.5 block text-[12.5px] font-semibold text-[#151515]"
+                className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]"
               >
                 Disruption summary
               </label>
@@ -895,14 +895,14 @@ export function ShipmentForm({
                     disruptionSummary: e.target.value,
                   }))
                 }
-                className="w-full rounded-[12px] border border-[#dbdbdb] bg-white p-3.5 text-[13.5px] text-[#151515] focus:border-[#151515] focus:outline-none"
+                className="w-full rounded-[12px] border border-[#d8d0d9] bg-white p-3.5 text-[14px] text-[#1d1d1d] focus:border-[#1d1d1d] focus:outline-none"
               />
             </div>
 
             <div>
               <label
                 htmlFor="ship-note"
-                className="mb-1.5 block text-[12.5px] font-semibold text-[#151515]"
+                className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]"
               >
                 Carrier note (untrusted external input)
               </label>
@@ -915,20 +915,20 @@ export function ShipmentForm({
                 onChange={(e) =>
                   updateDraft((p) => ({ ...p, carrierNote: e.target.value }))
                 }
-                className="w-full rounded-[12px] border border-[#dbdbdb] bg-white p-3.5 font-mono text-[12.5px] text-[#151515] focus:border-[#151515] focus:outline-none"
+                className="w-full rounded-[12px] border border-[#d8d0d9] bg-white p-3.5 font-mono text-[13px] text-[#1d1d1d] focus:border-[#1d1d1d] focus:outline-none"
               />
             </div>
           </div>
         </section>
 
         {/* Dynamic Candidate Routes (min 1, max 8) */}
-        <section className="rounded-[18px] border border-[#e5e5e5] bg-white p-5 sm:p-6">
+        <section className="rounded-[16px] border border-[#e6e6e6] bg-white p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-sora text-[17px] text-[#151515]">
+              <h2 className="font-sora text-[17px] text-[#1d1d1d]">
                 Candidate alternate routes ({effectiveDraft.routes.length}/8)
               </h2>
-              <p className="text-[12.5px] text-[#646567]">
+              <p className="text-[13px] text-[#696969]">
                 Provide 1 to 8 candidate carrier quotes with unique route IDs.
               </p>
             </div>
@@ -937,7 +937,7 @@ export function ShipmentForm({
               variant="outline"
               disabled={effectiveDraft.routes.length >= 8}
               onClick={addRoute}
-              className="h-9 rounded-full border-[#dbdbdb] bg-white px-4 text-[13px] font-medium text-[#151515] hover:bg-[#f4f7f7]"
+              className="h-9 rounded-full border-[#d8d0d9] bg-white px-4 text-[13px] font-medium text-[#1d1d1d] hover:bg-[#f7f3f8]"
             >
               <Plus className="size-3.5" aria-hidden="true" />
               Add route
@@ -948,12 +948,12 @@ export function ShipmentForm({
             {effectiveDraft.routes.map((route, idx) => (
               <div
                 key={route.key}
-                className="grid grid-cols-1 gap-3 rounded-[14px] border border-[#f0f0f0] bg-[#fbfbfb] p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1.4fr_0.9fr_1fr_0.8fr_auto] lg:items-end"
+                className="grid grid-cols-1 gap-3 rounded-[12px] border border-[#efebef] bg-[#fcfafc] p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1.4fr_0.9fr_1fr_0.8fr_auto] lg:items-end"
               >
                 <div>
                   <label
                     htmlFor={`route-id-${idx}`}
-                    className="mb-1 block text-[12px] font-semibold text-[#151515]"
+                    className="mb-1 block text-[12px] font-semibold text-[#1d1d1d]"
                   >
                     Route ID
                   </label>
@@ -965,14 +965,14 @@ export function ShipmentForm({
                     placeholder="AIR-EXP"
                     value={route.id}
                     onChange={(e) => updateRoute(idx, { id: e.target.value })}
-                    className="h-9 w-full rounded-[10px] border border-[#dbdbdb] bg-white px-3 font-mono text-[13px] text-[#151515] focus:border-[#151515] focus:outline-none"
+                    className="h-9 w-full rounded-[10px] border border-[#d8d0d9] bg-white px-3 font-mono text-[13px] text-[#1d1d1d] focus:border-[#1d1d1d] focus:outline-none"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor={`route-carrier-${idx}`}
-                    className="mb-1 block text-[12px] font-semibold text-[#151515]"
+                    className="mb-1 block text-[12px] font-semibold text-[#1d1d1d]"
                   >
                     Carrier
                   </label>
@@ -986,14 +986,14 @@ export function ShipmentForm({
                     onChange={(e) =>
                       updateRoute(idx, { carrier: e.target.value })
                     }
-                    className="h-9 w-full rounded-[10px] border border-[#dbdbdb] bg-white px-3 text-[13px] text-[#151515] focus:border-[#151515] focus:outline-none"
+                    className="h-9 w-full rounded-[10px] border border-[#d8d0d9] bg-white px-3 text-[13px] text-[#1d1d1d] focus:border-[#1d1d1d] focus:outline-none"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor={`route-mode-${idx}`}
-                    className="mb-1 block text-[12px] font-semibold text-[#151515]"
+                    className="mb-1 block text-[12px] font-semibold text-[#1d1d1d]"
                   >
                     Mode
                   </label>
@@ -1005,7 +1005,7 @@ export function ShipmentForm({
                         mode: e.target.value as RouteDraft["mode"],
                       })
                     }
-                    className="h-9 w-full rounded-[10px] border border-[#dbdbdb] bg-white px-2.5 text-[13px] text-[#151515] focus:border-[#151515] focus:outline-none"
+                    className="h-9 w-full rounded-[10px] border border-[#d8d0d9] bg-white px-2.5 text-[13px] text-[#1d1d1d] focus:border-[#1d1d1d] focus:outline-none"
                   >
                     <option value="air">Air</option>
                     <option value="road">Road</option>
@@ -1017,7 +1017,7 @@ export function ShipmentForm({
                 <div>
                   <label
                     htmlFor={`route-price-${idx}`}
-                    className="mb-1 block text-[12px] font-semibold text-[#151515]"
+                    className="mb-1 block text-[12px] font-semibold text-[#1d1d1d]"
                   >
                     Quote (USD)
                   </label>
@@ -1031,14 +1031,14 @@ export function ShipmentForm({
                     onChange={(e) =>
                       updateRoute(idx, { priceUsd: e.target.value })
                     }
-                    className="h-9 w-full rounded-[10px] border border-[#dbdbdb] bg-white px-3 font-mono text-[13px] text-[#151515] focus:border-[#151515] focus:outline-none"
+                    className="h-9 w-full rounded-[10px] border border-[#d8d0d9] bg-white px-3 font-mono text-[13px] text-[#1d1d1d] focus:border-[#1d1d1d] focus:outline-none"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor={`route-eta-${idx}`}
-                    className="mb-1 block text-[12px] font-semibold text-[#151515]"
+                    className="mb-1 block text-[12px] font-semibold text-[#1d1d1d]"
                   >
                     ETA (days)
                   </label>
@@ -1053,7 +1053,7 @@ export function ShipmentForm({
                     onChange={(e) =>
                       updateRoute(idx, { etaDays: e.target.value })
                     }
-                    className="h-9 w-full rounded-[10px] border border-[#dbdbdb] bg-white px-3 font-mono text-[13px] text-[#151515] focus:border-[#151515] focus:outline-none"
+                    className="h-9 w-full rounded-[10px] border border-[#d8d0d9] bg-white px-3 font-mono text-[13px] text-[#1d1d1d] focus:border-[#1d1d1d] focus:outline-none"
                   />
                 </div>
 
@@ -1063,7 +1063,7 @@ export function ShipmentForm({
                   disabled={effectiveDraft.routes.length <= 1}
                   onClick={() => removeRoute(idx)}
                   aria-label={`Remove route ${idx + 1}`}
-                  className="h-9 rounded-[10px] border-[#dbdbdb] bg-white px-3 text-[#646567] hover:bg-[#ffeeee] hover:text-[#8e0b29] disabled:opacity-40"
+                  className="h-9 rounded-[10px] border-[#d8d0d9] bg-white px-3 text-[#696969] hover:bg-[#fff1ec] hover:text-[#a93210] disabled:opacity-40"
                 >
                   <Trash2 className="size-3.5" aria-hidden="true" />
                 </Button>
@@ -1079,14 +1079,14 @@ export function ShipmentForm({
                 ? `/shipments/${encodeURIComponent(shipmentId)}`
                 : "/shipments"
             }
-            className="inline-flex h-11 items-center rounded-full border border-[#dbdbdb] bg-white px-5 text-[14px] font-medium text-[#151515] hover:bg-[#f4f7f7]"
+            className="inline-flex h-11 items-center rounded-full border border-[#d8d0d9] bg-white px-5 text-[14px] font-medium text-[#1d1d1d] hover:bg-[#f7f3f8]"
           >
             Cancel
           </Link>
           <Button
             type="submit"
             disabled={submitting}
-            className="h-11 rounded-full bg-[#000000] px-6 text-[14px] font-semibold text-white hover:bg-[#151515]"
+            className="h-11 rounded-full bg-[#4a154b] px-6 text-[14px] font-semibold text-white hover:bg-[#4a154b]"
           >
             {submitting ? (
               <>

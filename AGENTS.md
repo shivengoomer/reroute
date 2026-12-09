@@ -1,3 +1,6 @@
+## Current visual specification — 9 Dec 2026
+The owner replaced the earlier Prisma design with the Slack-inspired `design.md`. Use Inter, aubergine primary actions, lavender secondary controls, warm neutrals, 16px cards and 4px form fields. Keep the app operational and uncluttered; old prism/Sora/black-button instructions are superseded.
+
 ## Current owner override — 9 Dec 2026
 The owner explicitly requested a full operational SaaS product, stopped landing-page work, and authorized a separate `reroute` MongoDB database using the Mentora connection. Work only in this repository at `/Users/shivengoomer/Documents/Shiven/Coding/Internship/nebula9/reroute`; preserve existing work. Auth and durable storage are now in scope for native accounts/sessions, private workspace shipments, run history, approvals and audit events. Earlier no-auth/no-database defaults below are superseded for these purposes. Do not read or modify Mentora records. Open directly to the application, not a marketing landing page. Use the existing shadcn design system. The explicit owner-requested agy frontend worker may run in parallel; the product still uses one agent.
 

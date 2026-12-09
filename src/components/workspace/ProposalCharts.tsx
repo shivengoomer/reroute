@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import * as React from 'react';
-import type { RouteCost } from '@/lib/contracts';
-import { formatCentsExact } from '@/frontend/format';
+import * as React from "react";
+import type { RouteCost } from "@/lib/contracts";
+import { formatCentsExact } from "@/frontend/format";
 
 interface ProposalChartsProps {
   baseline: RouteCost;
@@ -21,7 +21,7 @@ export function ProposalCharts({
 }: ProposalChartsProps) {
   const rows = [
     {
-      label: 'Hold baseline',
+      label: "Hold baseline",
       routeId: baseline.routeId,
       bookingCents: baseline.bookingCostCents,
       penaltyCents: baseline.penaltyCents,
@@ -49,30 +49,34 @@ export function ProposalCharts({
     baseline.totalCents,
     ...rows.map((r) => r.totalCents),
   );
-  const baselinePct = Math.min(100, (baseline.totalCents / maxTotalCents) * 100);
+  const baselinePct = Math.min(
+    100,
+    (baseline.totalCents / maxTotalCents) * 100,
+  );
   const maxEta = Math.max(deadlineDay + 1, ...rows.map((r) => r.etaDays));
   const deadlinePct = Math.min(100, (deadlineDay / maxEta) * 100);
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       {/* Stacked Cost Breakdown (inline CSS bars) */}
-      <div className="min-w-0 rounded-[18px] border border-[#f0f0f0] bg-white p-5 sm:p-6">
+      <div className="min-w-0 rounded-[16px] border border-[#efebef] bg-white p-5 sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h4 className="font-sora text-[17px] text-[#151515]">
-              Cost breakdown (from integer cents)
+            <h4 className="font-sora text-[17px] text-[#1d1d1d]">
+              Cost breakdown
             </h4>
-            <p className="text-[13px] text-[#646567]">
-              Booking charge + SLA penalty · Budget cap {formatCentsExact(budgetCapCents)}
+            <p className="text-[13px] text-[#696969]">
+              Booking charge + SLA penalty · Budget cap{" "}
+              {formatCentsExact(budgetCapCents)}
             </p>
           </div>
-          <div className="flex items-center gap-4 text-[12px] text-[#646567]">
+          <div className="flex items-center gap-4 text-[12px] text-[#696969]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="size-2.5 rounded-xs bg-[#151515]" />
+              <span className="size-2.5 rounded-xs bg-[#4a154b]" />
               Booking
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="size-2.5 rounded-xs bg-[#f34a60]" />
+              <span className="size-2.5 rounded-xs bg-[#c5a1ca]" />
               Penalty
             </span>
           </div>
@@ -82,7 +86,7 @@ export function ProposalCharts({
           {/* Baseline marker line */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 bottom-0 z-10 border-l border-dashed border-[#646567]"
+            className="pointer-events-none absolute top-0 bottom-0 z-10 border-l border-dashed border-[#696969]"
             style={{ left: `calc(${baselinePct.toFixed(1)}% * 0.62 + 38%)` }}
           />
           {rows.map((row) => {
@@ -95,49 +99,50 @@ export function ProposalCharts({
               >
                 <span
                   className={`truncate font-medium ${
-                    row.isChosen ? 'text-[#006772]' : 'text-[#151515]'
+                    row.isChosen ? "text-[#4a154b]" : "text-[#1d1d1d]"
                   }`}
                 >
                   {row.label}
                 </span>
-                <div className="h-6 w-full overflow-hidden rounded-md bg-[#f5f5f5]">
+                <div className="h-6 w-full overflow-hidden rounded-md bg-[#f7f4f8]">
                   <div className="flex h-full w-full">
                     <div
                       style={{ width: `${bookingPct.toFixed(2)}%` }}
-                      className="h-full bg-[#151515] transition-[width] duration-300"
+                      className="h-full bg-[#4a154b] transition-[width] duration-300"
                       title={`Booking: ${formatCentsExact(row.bookingCents)}`}
                     />
                     <div
                       style={{ width: `${penaltyPct.toFixed(2)}%` }}
-                      className="h-full bg-[#f34a60] transition-[width] duration-300"
+                      className="h-full bg-[#c5a1ca] transition-[width] duration-300"
                       title={`Penalty: ${formatCentsExact(row.penaltyCents)}`}
                     />
                   </div>
                 </div>
-                <span className="text-right font-mono text-[12px] font-semibold text-[#151515]">
+                <span className="text-right font-mono text-[12px] font-semibold text-[#1d1d1d]">
                   {formatCentsExact(row.totalCents)}
                 </span>
               </div>
             );
           })}
         </div>
-        <p className="mt-3 text-[11px] text-[#646567]">
-          Dashed line marks the hold baseline ({formatCentsExact(baseline.totalCents)}).
+        <p className="mt-3 text-[11px] text-[#696969]">
+          Dashed line marks the hold baseline (
+          {formatCentsExact(baseline.totalCents)}).
         </p>
       </div>
 
       {/* ETA vs Deadline Chart (inline CSS bars) */}
-      <div className="min-w-0 rounded-[18px] border border-[#f0f0f0] bg-white p-5 sm:p-6">
+      <div className="min-w-0 rounded-[16px] border border-[#efebef] bg-white p-5 sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h4 className="font-sora text-[17px] text-[#151515]">
+            <h4 className="font-sora text-[17px] text-[#1d1d1d]">
               Arrival ETA vs. SLA deadline
             </h4>
-            <p className="text-[13px] text-[#646567]">
+            <p className="text-[13px] text-[#696969]">
               Whole days from now · Deadline Day {deadlineDay}
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fff7e0] px-2.5 py-1 text-[11px] font-semibold text-[#7a4200]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f4ede4] px-2.5 py-1 text-[11px] font-semibold text-[#696969]">
             Deadline Day {deadlineDay}
           </span>
         </div>
@@ -145,7 +150,7 @@ export function ProposalCharts({
         <div className="relative space-y-3.5 pt-2">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 bottom-0 z-10 border-l-2 border-dashed border-[#eaa700]"
+            className="pointer-events-none absolute top-0 bottom-0 z-10 border-l-2 border-dashed border-[#bba7bc]"
             style={{ left: `calc(${deadlinePct.toFixed(1)}% * 0.62 + 38%)` }}
           />
           {rows.map((row) => {
@@ -158,32 +163,32 @@ export function ProposalCharts({
               >
                 <span
                   className={`truncate font-medium ${
-                    row.isChosen ? 'text-[#006772]' : 'text-[#151515]'
+                    row.isChosen ? "text-[#4a154b]" : "text-[#1d1d1d]"
                   }`}
                 >
                   {row.label}
                 </span>
-                <div className="h-6 w-full overflow-hidden rounded-md bg-[#f5f5f5]">
+                <div className="h-6 w-full overflow-hidden rounded-md bg-[#f7f4f8]">
                   <div
                     style={{ width: `${widthPct.toFixed(2)}%` }}
                     className={`h-full rounded-md transition-[width] duration-300 ${
                       row.isChosen
-                        ? 'bg-[#00bbcb]'
+                        ? "bg-[#4a154b]"
                         : onTime
-                          ? 'bg-[#151515]'
-                          : 'bg-[#f34a60]'
+                          ? "bg-[#4a154b]"
+                          : "bg-[#c5a1ca]"
                     }`}
                   />
                 </div>
-                <span className="text-right font-mono text-[12px] font-semibold text-[#151515]">
+                <span className="text-right font-mono text-[12px] font-semibold text-[#1d1d1d]">
                   Day {row.etaDays}
                 </span>
               </div>
             );
           })}
         </div>
-        <p className="mt-3 text-[11px] text-[#646567]">
-          Amber dashed line marks the SLA deadline (Day {deadlineDay}).
+        <p className="mt-3 text-[11px] text-[#696969]">
+          Dashed line marks the SLA deadline (Day {deadlineDay}).
         </p>
       </div>
     </div>

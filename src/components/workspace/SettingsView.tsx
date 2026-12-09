@@ -167,11 +167,11 @@ export function SettingsView() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[#f0f0f0] pb-5">
-        <h1 className="font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#151515] sm:text-[32px]">
+      <div className="border-b border-[#efebef] pb-5">
+        <h1 className="font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#1d1d1d] sm:text-[32px]">
           Workspace Settings
         </h1>
-        <p className="mt-1.5 text-[14.5px] text-[#646567]">
+        <p className="mt-1.5 text-[14px] text-[#696969]">
           Configure workspace identity, display timezone, and default SLA terms
           for new shipments. Currency is fixed to USD.
         </p>
@@ -180,15 +180,15 @@ export function SettingsView() {
       {isDemo && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-[#eaa700]/40 bg-[#fff7e0] p-4 sm:px-5"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[#bba7bc]/40 bg-[#f4ede4] p-4 sm:px-5"
         >
           <div className="flex items-start gap-3">
             <AlertTriangle
-              className="mt-0.5 size-4 shrink-0 text-[#7a4200]"
+              className="mt-0.5 size-4 shrink-0 text-[#696969]"
               aria-hidden="true"
             />
-            <p className="text-[13.5px] text-[#7a4200]">
-              <strong className="font-semibold text-[#151515]">
+            <p className="text-[14px] text-[#696969]">
+              <strong className="font-semibold text-[#1d1d1d]">
                 Demo mode:
               </strong>{" "}
               Settings below reflect demo defaults and cannot be persisted
@@ -198,7 +198,7 @@ export function SettingsView() {
           </div>
           <Link
             href="/login?next=/settings"
-            className="inline-flex h-9 items-center rounded-full bg-[#151515] px-4 text-[12.5px] font-semibold text-white hover:bg-black"
+            className="inline-flex h-9 items-center rounded-full bg-[#4a154b] px-4 text-[13px] font-semibold text-white hover:bg-black"
           >
             Sign in
           </Link>
@@ -208,29 +208,29 @@ export function SettingsView() {
       {isViewer && (
         <div
           role="status"
-          className="rounded-[16px] border border-[#e5e5e5] bg-[#fbfbfb] p-4 text-[13.5px] text-[#646567]"
+          className="rounded-[16px] border border-[#e6e6e6] bg-[#fcfafc] p-4 text-[14px] text-[#696969]"
         >
-          Your role is <strong className="text-[#151515]">Viewer</strong>.
+          Your role is <strong className="text-[#1d1d1d]">Viewer</strong>.
           Settings are read-only.
         </div>
       )}
 
       {loading && !workspaceName ? (
-        <div className="flex min-h-[220px] items-center justify-center rounded-[18px] border border-[#f0f0f0] bg-white text-[14px] text-[#646567]">
+        <div className="flex min-h-[220px] items-center justify-center rounded-[16px] border border-[#efebef] bg-white text-[14px] text-[#696969]">
           <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
           Loading workspace settings…
         </div>
       ) : error && !workspaceName ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-[#f34a60]/40 bg-[#ffeeee] p-5 text-[14px] text-[#8e0b29]"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[#cc4117]/40 bg-[#fff1ec] p-5 text-[14px] text-[#a93210]"
         >
           <span>{error}</span>
           <Button
             type="button"
             variant="outline"
             onClick={() => void loadSettings()}
-            className="h-9 rounded-full border-[#8e0b29]/30 bg-white px-4 text-[#8e0b29]"
+            className="h-9 rounded-full border-[#a93210]/30 bg-white px-4 text-[#a93210]"
           >
             <RefreshCw className="size-3.5" aria-hidden="true" />
             Retry
@@ -240,17 +240,17 @@ export function SettingsView() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <form
             onSubmit={handleSubmit}
-            className="lg:col-span-7 space-y-5 rounded-[18px] border border-[#e5e5e5] bg-white p-5 sm:p-6"
+            className="lg:col-span-7 space-y-5 rounded-[16px] border border-[#e6e6e6] bg-white p-5 sm:p-6"
             noValidate
           >
-            <h2 className="font-sora text-[17px] text-[#151515]">
+            <h2 className="font-sora text-[17px] text-[#1d1d1d]">
               General &amp; SLA defaults
             </h2>
 
             {saveError && (
               <div
                 role="alert"
-                className="rounded-[12px] border border-[#f34a60]/40 bg-[#ffeeee] px-4 py-3 text-[13px] font-medium text-[#8e0b29]"
+                className="rounded-[12px] border border-[#cc4117]/40 bg-[#fff1ec] px-4 py-3 text-[13px] font-medium text-[#a93210]"
               >
                 {saveError}
               </div>
@@ -259,7 +259,7 @@ export function SettingsView() {
             {saveSuccess && (
               <div
                 role="status"
-                className="flex items-center gap-2 rounded-[12px] border border-[#00bbcb]/40 bg-[#eeffff] px-4 py-3 text-[13px] font-medium text-[#006772]"
+                className="flex items-center gap-2 rounded-[12px] border border-[#4a154b]/40 bg-[#f9f0ff] px-4 py-3 text-[13px] font-medium text-[#4a154b]"
               >
                 <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
                 Workspace settings saved.
@@ -270,7 +270,7 @@ export function SettingsView() {
               <div>
                 <label
                   htmlFor="set-workspace"
-                  className="mb-1.5 block text-[12.5px] font-semibold text-[#151515]"
+                  className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]"
                 >
                   Workspace name
                 </label>
@@ -283,14 +283,14 @@ export function SettingsView() {
                   disabled={!canMutate}
                   value={workspaceName}
                   onChange={(e) => setWorkspaceName(e.target.value)}
-                  className="h-10 w-full rounded-[12px] border border-[#dbdbdb] bg-white px-3.5 text-[13.5px] text-[#151515] disabled:bg-[#f5f5f5] disabled:text-[#646567] focus:border-[#151515] focus:outline-none"
+                  className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 text-[14px] text-[#1d1d1d] disabled:bg-[#f7f4f8] disabled:text-[#696969] focus:border-[#1d1d1d] focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="set-operator"
-                  className="mb-1.5 block text-[12.5px] font-semibold text-[#151515]"
+                  className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]"
                 >
                   Primary operator label
                 </label>
@@ -303,14 +303,14 @@ export function SettingsView() {
                   disabled={!canMutate}
                   value={operatorName}
                   onChange={(e) => setOperatorName(e.target.value)}
-                  className="h-10 w-full rounded-[12px] border border-[#dbdbdb] bg-white px-3.5 text-[13.5px] text-[#151515] disabled:bg-[#f5f5f5] disabled:text-[#646567] focus:border-[#151515] focus:outline-none"
+                  className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 text-[14px] text-[#1d1d1d] disabled:bg-[#f7f4f8] disabled:text-[#696969] focus:border-[#1d1d1d] focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="set-timezone"
-                  className="mb-1.5 block text-[12.5px] font-semibold text-[#151515]"
+                  className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]"
                 >
                   Display timezone
                 </label>
@@ -321,7 +321,7 @@ export function SettingsView() {
                   onChange={(e) =>
                     setTimezone(e.target.value as WorkspaceSettings["timezone"])
                   }
-                  className="h-10 w-full rounded-[12px] border border-[#dbdbdb] bg-white px-3.5 text-[13.5px] text-[#151515] disabled:bg-[#f5f5f5] disabled:text-[#646567] focus:border-[#151515] focus:outline-none"
+                  className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 text-[14px] text-[#1d1d1d] disabled:bg-[#f7f4f8] disabled:text-[#696969] focus:border-[#1d1d1d] focus:outline-none"
                 >
                   {TIMEZONE_OPTIONS.map((tz) => (
                     <option key={tz} value={tz}>
@@ -332,14 +332,14 @@ export function SettingsView() {
               </div>
 
               <div>
-                <span className="mb-1.5 block text-[12.5px] font-semibold text-[#151515]">
+                <span className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]">
                   Settlement currency
                 </span>
-                <div className="flex h-10 items-center justify-between rounded-[12px] border border-[#e5e5e5] bg-[#fbfbfb] px-3.5 text-[13.5px] text-[#3a3b3c]">
-                  <span className="font-mono font-semibold text-[#151515]">
+                <div className="flex h-10 items-center justify-between rounded-[12px] border border-[#e6e6e6] bg-[#fcfafc] px-3.5 text-[14px] text-[#454245]">
+                  <span className="font-mono font-semibold text-[#1d1d1d]">
                     USD
                   </span>
-                  <span className="text-[12px] text-[#646567]">
+                  <span className="text-[12px] text-[#696969]">
                     Fixed (integer cents)
                   </span>
                 </div>
@@ -348,7 +348,7 @@ export function SettingsView() {
               <div>
                 <label
                   htmlFor="set-budget"
-                  className="mb-1.5 block text-[12.5px] font-semibold text-[#151515]"
+                  className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]"
                 >
                   Default reroute budget cap (USD)
                 </label>
@@ -360,14 +360,14 @@ export function SettingsView() {
                   disabled={!canMutate}
                   value={defaultBudgetUsd}
                   onChange={(e) => setDefaultBudgetUsd(e.target.value)}
-                  className="h-10 w-full rounded-[12px] border border-[#dbdbdb] bg-white px-3.5 font-mono text-[13.5px] text-[#151515] disabled:bg-[#f5f5f5] disabled:text-[#646567] focus:border-[#151515] focus:outline-none"
+                  className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 font-mono text-[14px] text-[#1d1d1d] disabled:bg-[#f7f4f8] disabled:text-[#696969] focus:border-[#1d1d1d] focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="set-penalty"
-                  className="mb-1.5 block text-[12.5px] font-semibold text-[#151515]"
+                  className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]"
                 >
                   Default daily SLA penalty (USD/day)
                 </label>
@@ -379,7 +379,7 @@ export function SettingsView() {
                   disabled={!canMutate}
                   value={defaultPenaltyUsd}
                   onChange={(e) => setDefaultPenaltyUsd(e.target.value)}
-                  className="h-10 w-full rounded-[12px] border border-[#dbdbdb] bg-white px-3.5 font-mono text-[13.5px] text-[#151515] disabled:bg-[#f5f5f5] disabled:text-[#646567] focus:border-[#151515] focus:outline-none"
+                  className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 font-mono text-[14px] text-[#1d1d1d] disabled:bg-[#f7f4f8] disabled:text-[#696969] focus:border-[#1d1d1d] focus:outline-none"
                 />
               </div>
             </div>
@@ -389,7 +389,7 @@ export function SettingsView() {
                 <Button
                   type="submit"
                   disabled={saving}
-                  className="h-10 rounded-full bg-[#000000] px-6 text-[13.5px] font-semibold text-white hover:bg-[#151515]"
+                  className="h-10 rounded-full bg-[#4a154b] px-6 text-[14px] font-semibold text-white hover:bg-[#4a154b]"
                 >
                   {saving ? (
                     <>
@@ -411,7 +411,7 @@ export function SettingsView() {
               <div className="flex justify-end pt-2">
                 <Link
                   href="/login?next=/settings"
-                  className="inline-flex h-10 items-center rounded-full bg-[#151515] px-5 text-[13.5px] font-semibold text-white hover:bg-black"
+                  className="inline-flex h-10 items-center rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white hover:bg-black"
                 >
                   Sign in to save settings
                 </Link>
@@ -420,34 +420,34 @@ export function SettingsView() {
           </form>
 
           {/* Server-Side Integration Status (no secret inputs or rendering) */}
-          <section className="lg:col-span-5 space-y-4 rounded-[18px] border border-[#e5e5e5] bg-[#fbfbfb] p-5 sm:p-6">
+          <section className="lg:col-span-5 space-y-4 rounded-[16px] border border-[#e6e6e6] bg-[#fcfafc] p-5 sm:p-6">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <ShieldCheck
-                  className="size-4 text-[#006772]"
+                  className="size-4 text-[#4a154b]"
                   aria-hidden="true"
                 />
-                <h2 className="font-sora text-[17px] text-[#151515]">
+                <h2 className="font-sora text-[17px] text-[#1d1d1d]">
                   Server integrations
                 </h2>
               </div>
               <Link
                 href="/checks"
-                className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#151515] hover:underline"
+                className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#1d1d1d] hover:underline"
               >
                 Checks
                 <ArrowRight className="size-3.5" aria-hidden="true" />
               </Link>
             </div>
 
-            <p className="text-[13px] leading-[1.55] text-[#646567]">
+            <p className="text-[13px] leading-[1.55] text-[#696969]">
               Credentials for MongoDB, Groq, HMAC signing, and Langfuse are
               managed exclusively through server environment variables and never
               rendered or edited in the browser.
             </p>
 
             {checks.length === 0 ? (
-              <p className="text-[13px] text-[#646567]">
+              <p className="text-[13px] text-[#696969]">
                 Check statuses are available on the Checks page.
               </p>
             ) : (
@@ -455,13 +455,13 @@ export function SettingsView() {
                 {checks.map((check) => (
                   <li
                     key={check.id}
-                    className="flex items-center justify-between gap-3 rounded-[12px] border border-[#e5e5e5] bg-white px-3.5 py-2.5"
+                    className="flex items-center justify-between gap-3 rounded-[12px] border border-[#e6e6e6] bg-white px-3.5 py-2.5"
                   >
                     <div className="min-w-0">
-                      <div className="truncate text-[13px] font-semibold text-[#151515]">
+                      <div className="truncate text-[13px] font-semibold text-[#1d1d1d]">
                         {check.name}
                       </div>
-                      <div className="truncate text-[11.5px] text-[#646567]">
+                      <div className="truncate text-[11.5px] text-[#696969]">
                         {check.detail}
                       </div>
                     </div>

@@ -283,6 +283,11 @@ export function Workspace({
     (scenarioId: string) => {
       if (phase === "loading" || phase === "running") return;
       setSelectedScenarioId(scenarioId);
+      window.history.replaceState(
+        null,
+        "",
+        `/console?scenario=${encodeURIComponent(scenarioId)}`,
+      );
       setPhase("initial");
       resetRunState();
     },
@@ -566,12 +571,12 @@ export function Workspace({
   return (
     <div className="space-y-6">
       {/* Operational Console Header */}
-      <div className="flex flex-col gap-4 border-b border-[#f0f0f0] pb-5 md:flex-row md:items-end md:justify-between">
+      <div className="flex flex-col gap-4 border-b border-[#efebef] pb-5 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#151515] sm:text-[32px]">
+          <h1 className="font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#1d1d1d] sm:text-[32px]">
             AI Recovery
           </h1>
-          <p className="mt-1.5 max-w-[680px] text-[14.5px] leading-[1.55] text-[#646567]">
+          <p className="mt-1.5 max-w-[680px] text-[14px] leading-[1.55] text-[#696969]">
             {isDemo
               ? "Choose an example shipment, compare its delivery options, and review the recommendation. Carrier quotes and bookings are simulated."
               : "Compare routes against your delivery deadline and budget. Review the recommendation before approving a simulated booking."}
@@ -584,15 +589,15 @@ export function Workspace({
             <Tooltip>
               <TooltipTrigger asChild>
                 <div
-                  className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium ${
+                  className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13px] font-medium ${
                     liveReady
-                      ? "border-[#00bbcb]/35 bg-[#eeffff] text-[#006772]"
-                      : "border-[#eaa700]/45 bg-[#fff7e0] text-[#7a4200]"
+                      ? "border-[#4a154b]/35 bg-[#f9f0ff] text-[#4a154b]"
+                      : "border-[#bba7bc]/45 bg-[#f4ede4] text-[#696969]"
                   }`}
                 >
                   <span
                     className={`size-2 rounded-full ${
-                      liveReady ? "bg-[#00bbcb]" : "bg-[#eaa700]"
+                      liveReady ? "bg-[#4a154b]" : "bg-[#bba7bc]"
                     }`}
                     aria-hidden="true"
                   />
@@ -604,7 +609,7 @@ export function Workspace({
                   <Info className="size-3.5 opacity-75" aria-hidden="true" />
                 </div>
               </TooltipTrigger>
-              <TooltipContent className="max-w-[260px] bg-[#151515] text-white">
+              <TooltipContent className="max-w-[260px] bg-[#4a154b] text-white">
                 <p>
                   Model configured: {String(health.modelConfigured)} · Tracing:{" "}
                   {String(health.tracingConfigured)} · Public demo:{" "}
@@ -620,14 +625,14 @@ export function Workspace({
           ) : healthError ? (
             <Badge
               variant="outline"
-              className="rounded-full border-[#f34a60]/40 bg-[#ffeeee] px-3 py-1 text-[12px] text-[#8e0b29]"
+              className="rounded-full border-[#cc4117]/40 bg-[#fff1ec] px-3 py-1 text-[12px] text-[#a93210]"
             >
               Health check unavailable
             </Badge>
           ) : (
             <Badge
               variant="outline"
-              className="rounded-full border-[#e5e5e5] bg-[#f5f5f5] px-3 py-1 text-[12px] text-[#646567]"
+              className="rounded-full border-[#e6e6e6] bg-[#f7f4f8] px-3 py-1 text-[12px] text-[#696969]"
             >
               Checking runtime…
             </Badge>
@@ -644,7 +649,7 @@ export function Workspace({
 
       {/* Restoring Saved Run Status / Error */}
       {restoringRun && (
-        <div className="flex items-center gap-3 rounded-[18px] border border-[#e5e5e5] bg-[#fbfbfb] p-4 text-[14px] text-[#646567]">
+        <div className="flex items-center gap-3 rounded-[16px] border border-[#e6e6e6] bg-[#fcfafc] p-4 text-[14px] text-[#696969]">
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />
           Restoring saved run <code className="font-mono">{initialRunId}</code>…
         </div>
@@ -653,7 +658,7 @@ export function Workspace({
       {restoreError && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-[#f34a60]/40 bg-[#ffeeee] p-4 text-[13.5px] text-[#8e0b29]"
+          className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[#cc4117]/40 bg-[#fff1ec] p-4 text-[14px] text-[#a93210]"
         >
           <span>{restoreError}</span>
           {initialRunId && (
@@ -661,7 +666,7 @@ export function Workspace({
               type="button"
               variant="outline"
               onClick={() => void loadSavedRun(initialRunId)}
-              className="h-9 rounded-full border-[#8e0b29]/30 bg-white px-4 text-[#8e0b29]"
+              className="h-9 rounded-full border-[#a93210]/30 bg-white px-4 text-[#a93210]"
             >
               <RefreshCw className="size-3.5" aria-hidden="true" />
               Retry restore
@@ -673,16 +678,16 @@ export function Workspace({
       {restoredRun && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-[#e5e5e5] bg-[#f4f7f7] p-4"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[#e6e6e6] bg-[#f7f3f8] p-4"
         >
-          <div className="flex flex-wrap items-center gap-2 text-[13.5px] text-[#151515]">
-            <History className="size-4 text-[#006772]" aria-hidden="true" />
+          <div className="flex flex-wrap items-center gap-2 text-[14px] text-[#1d1d1d]">
+            <History className="size-4 text-[#4a154b]" aria-hidden="true" />
             <span>
               Restored {restoredRun.mode} run{" "}
               <code className="font-mono font-semibold">{restoredRun.id}</code>
             </span>
             <RunStatusBadge status={restoredRun.status} />
-            <span className="text-[12.5px] text-[#646567]">
+            <span className="text-[13px] text-[#696969]">
               ·{" "}
               {formatDateTime(
                 restoredRun.createdAt,
@@ -692,7 +697,7 @@ export function Workspace({
           </div>
           <Link
             href={`/runs/${encodeURIComponent(restoredRun.id)}`}
-            className="text-[13px] font-semibold text-[#151515] hover:underline"
+            className="text-[13px] font-semibold text-[#1d1d1d] hover:underline"
           >
             View run detail
           </Link>
@@ -703,7 +708,7 @@ export function Workspace({
       {health && !liveReady && (
         <div
           role="status"
-          className="flex items-start gap-3 rounded-[18px] border border-[#eaa700]/40 bg-[#fff7e0] p-4 text-[14px] text-[#7a4200]"
+          className="flex items-start gap-3 rounded-[16px] border border-[#bba7bc]/40 bg-[#f4ede4] p-4 text-[14px] text-[#696969]"
         >
           <AlertTriangle
             className="mt-0.5 size-4 shrink-0"
@@ -725,9 +730,9 @@ export function Workspace({
       {isViewer && (
         <div
           role="status"
-          className="rounded-[18px] border border-[#e5e5e5] bg-[#fbfbfb] p-4 text-[13.5px] text-[#646567]"
+          className="rounded-[16px] border border-[#e6e6e6] bg-[#fcfafc] p-4 text-[14px] text-[#696969]"
         >
-          Your account has <strong className="text-[#151515]">Viewer</strong>{" "}
+          Your account has <strong className="text-[#1d1d1d]">Viewer</strong>{" "}
           access. You can inspect scenarios and saved runs, while live analysis
           and approval actions require Operator or Manager permissions.
         </div>
@@ -736,30 +741,30 @@ export function Workspace({
       {/* Scenario loading / error / selector */}
       <div>
         {scenariosLoading ? (
-          <div className="flex items-center gap-3 rounded-[18px] border border-[#f0f0f0] bg-white p-6 text-[14px] text-[#646567]">
+          <div className="flex items-center gap-3 rounded-[16px] border border-[#efebef] bg-white p-6 text-[14px] text-[#696969]">
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
             Loading operational scenarios…
           </div>
         ) : scenariosError ? (
           <div
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-[#f34a60]/40 bg-[#ffeeee] p-5 text-[14px] text-[#8e0b29]"
+            className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[#cc4117]/40 bg-[#fff1ec] p-5 text-[14px] text-[#a93210]"
           >
             <div>{scenariosError}</div>
             <Button
               type="button"
               variant="outline"
               onClick={() => void loadWorkspaceMetadata()}
-              className="h-10 rounded-full border-[#8e0b29]/30 bg-white px-4 text-[#8e0b29] hover:bg-white/90"
+              className="h-10 rounded-full border-[#a93210]/30 bg-white px-4 text-[#a93210] hover:bg-white/90"
             >
               <RefreshCw className="size-3.5" aria-hidden="true" />
               Reload scenarios
             </Button>
           </div>
         ) : scenarios.length === 0 ? (
-          <div className="rounded-[18px] border border-[#f0f0f0] bg-[#fbfbfb] p-6 text-[14px] text-[#646567]">
-            No scenarios were returned by{" "}
-            <code className="font-mono">/api/scenarios</code>.
+          <div className="rounded-[16px] border border-[#efebef] bg-[#fcfafc] p-6 text-[14px] text-[#696969]">
+            No shipments are available yet. Refresh or add a shipment to get
+            started.
           </div>
         ) : (
           <ScenarioSelector
@@ -775,7 +780,7 @@ export function Workspace({
       {isSelectedArchived && (
         <div
           role="status"
-          className="rounded-[18px] border border-[#e5e5e5] bg-[#f5f5f5] p-4 text-[13.5px] text-[#3a3b3c]"
+          className="rounded-[16px] border border-[#e6e6e6] bg-[#f7f4f8] p-4 text-[14px] text-[#454245]"
         >
           This shipment is archived. Archived shipments cannot be analyzed or
           booked.
@@ -784,11 +789,11 @@ export function Workspace({
 
       {/* Action Bar: Preview / Run / Stop / Retry */}
       {selectedScenario && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-[#e5e5e5] bg-[#fbfbfb] p-4 sm:px-6">
-          <div className="text-[13.5px] text-[#3a3b3c]">
-            <span className="font-semibold text-[#151515]">Active case:</span>{" "}
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#e6e6e6] bg-white p-4 sm:px-6">
+          <div className="text-[14px] text-[#454245]">
+            <span className="font-semibold text-[#1d1d1d]">Active case:</span>{" "}
             {selectedScenario.title}{" "}
-            <span className="text-[#646567]">
+            <span className="text-[#696969]">
               ({selectedScenario.shipment.origin} →{" "}
               {selectedScenario.shipment.destination})
             </span>
@@ -797,10 +802,10 @@ export function Workspace({
           <div className="flex flex-wrap items-center gap-3">
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               disabled={isRunning || isSelectedArchived}
               onClick={() => void handlePreview()}
-              className="h-11 rounded-full border-[#dbdbdb] bg-white px-5 text-[14px] font-semibold"
+              className="h-11 rounded-full border-0 bg-[#f9f0ff] px-6 text-[14px] font-semibold text-[#4a154b]"
             >
               Preview comparison
             </Button>
@@ -844,7 +849,7 @@ export function Workspace({
                   variant="outline"
                   disabled={!isRunning}
                   onClick={handleStop}
-                  className="h-11 rounded-full border-[#dbdbdb] bg-white px-5 text-[14px] font-semibold text-[#151515] hover:bg-[#f5f5f5] disabled:opacity-45"
+                  className="h-11 rounded-full border-[#d8d0d9] bg-white px-5 text-[14px] font-semibold text-[#1d1d1d] hover:bg-[#f7f4f8] disabled:opacity-45"
                 >
                   <Square
                     className="size-3.5 fill-current"
@@ -864,7 +869,7 @@ export function Workspace({
           {proposal?.runId.startsWith("preview-") ? (
             <p
               role="status"
-              className="rounded-[18px] border border-[#e5e5e5] bg-[#f4f7f7] p-5 text-sm"
+              className="rounded-[16px] border border-[#e6e6e6] bg-[#f7f3f8] p-5 text-sm"
             >
               Sample comparison · calculated from deterministic policy math. No
               AI or MCP run occurred. Booking is disabled in preview runs.
@@ -888,10 +893,10 @@ export function Workspace({
             proposal.report.risks.length > 0) && (
             <div
               role="alert"
-              className={`rounded-[18px] border p-5 ${
+              className={`rounded-[16px] border p-5 ${
                 proposal.report.injectionFlagged
-                  ? "border-[#f34a60]/45 bg-[#ffeeee] text-[#8e0b29]"
-                  : "border-[#eaa700]/45 bg-[#fff7e0] text-[#7a4200]"
+                  ? "border-[#cc4117]/45 bg-[#fff1ec] text-[#a93210]"
+                  : "border-[#bba7bc]/45 bg-[#f4ede4] text-[#696969]"
               }`}
             >
               <div className="flex items-start gap-3">
@@ -918,38 +923,38 @@ export function Workspace({
           )}
 
           {/* Decision Verdict Card */}
-          <div className="rounded-[18px] border border-[#e5e5e5] bg-white p-6 sm:p-8">
+          <div className="rounded-[16px] border border-[#e6e6e6] bg-white p-6 sm:p-8">
             <div className="prism-rim-bar -mx-6 -mt-6 mb-6 h-1 rounded-t-[18px] sm:-mx-8 sm:-mt-8" />
 
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#f0f0f0] pb-5">
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#efebef] pb-5">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge
                     className={
                       proposal.report.decision === "recommend_reroute"
-                        ? "rounded-[8px] border border-[#00bbcb]/40 bg-[#eeffff] text-[12px] font-semibold text-[#006772]"
+                        ? "rounded-[8px] border border-[#4a154b]/40 bg-[#f9f0ff] text-[12px] font-semibold text-[#4a154b]"
                         : proposal.report.decision === "hold"
-                          ? "rounded-[8px] border border-[#dbdbdb] bg-[#f5f5f5] text-[12px] font-semibold text-[#151515]"
-                          : "rounded-[8px] border border-[#eaa700]/40 bg-[#fff7e0] text-[12px] font-semibold text-[#7a4200]"
+                          ? "rounded-[8px] border border-[#d8d0d9] bg-[#f7f4f8] text-[12px] font-semibold text-[#1d1d1d]"
+                          : "rounded-[8px] border border-[#bba7bc]/40 bg-[#f4ede4] text-[12px] font-semibold text-[#696969]"
                     }
                   >
                     {formatDecisionLabel(proposal.report.decision)}
                   </Badge>
 
                   {proposal.report.chosenRouteId && (
-                    <span className="font-mono text-[12.5px] font-semibold text-[#151515]">
+                    <span className="font-mono text-[13px] font-semibold text-[#1d1d1d]">
                       Selected lane: {proposal.report.chosenRouteId}
                     </span>
                   )}
 
                   {booking ? (
-                    <Badge className="rounded-[8px] bg-[#151515] text-[12px] text-white">
+                    <Badge className="rounded-[8px] bg-[#4a154b] text-[12px] text-white">
                       Simulated booking confirmed
                     </Badge>
                   ) : proposal.report.decision === "recommend_reroute" ? (
                     <Badge
                       variant="outline"
-                      className="rounded-[8px] border-[#eaa700]/50 bg-[#fff7e0] text-[12px] text-[#7a4200]"
+                      className="rounded-[8px] border-[#bba7bc]/50 bg-[#f4ede4] text-[12px] text-[#696969]"
                     >
                       {proposal.runId.startsWith("preview-") ||
                       restoredRun?.mode === "preview"
@@ -961,7 +966,7 @@ export function Workspace({
                   ) : null}
                 </div>
 
-                <h3 className="mt-3 font-sora text-[24px] leading-[1.25] text-[#151515] sm:text-[28px]">
+                <h3 className="mt-3 font-sora text-[24px] leading-[1.25] text-[#1d1d1d] sm:text-[28px]">
                   {proposal.report.decision === "recommend_reroute" &&
                   chosenOption
                     ? `Reroute via ${chosenOption.carrier} (${chosenOption.routeId})`
@@ -973,11 +978,11 @@ export function Workspace({
 
               {/* Savings & Approve Trigger */}
               <div className="flex flex-wrap items-center gap-4">
-                <div className="rounded-[14px] border border-[#f0f0f0] bg-[#fbfbfb] px-4 py-2.5 text-right">
-                  <div className="text-[11.5px] font-medium text-[#646567]">
+                <div className="rounded-[12px] border border-[#efebef] bg-[#fcfafc] px-4 py-2.5 text-right">
+                  <div className="text-[11.5px] font-medium text-[#696969]">
                     Net savings vs. baseline
                   </div>
-                  <div className="font-sora text-[20px] text-[#151515]">
+                  <div className="font-sora text-[20px] text-[#1d1d1d]">
                     {formatCentsExact(proposal.savingsCents)}
                   </div>
                 </div>
@@ -999,7 +1004,7 @@ export function Workspace({
             {booking && (
               <div
                 role="status"
-                className="mt-5 rounded-[16px] border border-[#00bbcb]/45 bg-[#eeffff] p-5 text-[#006772]"
+                className="mt-5 rounded-[16px] border border-[#4a154b]/45 bg-[#f9f0ff] p-5 text-[#4a154b]"
               >
                 <div className="flex items-start gap-3">
                   <CheckCircle2
@@ -1008,14 +1013,14 @@ export function Workspace({
                   />
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-sora text-[17px] text-[#151515]">
+                      <span className="font-sora text-[17px] text-[#1d1d1d]">
                         Simulated booking confirmed
                       </span>
-                      <Badge className="rounded-[8px] bg-[#151515] text-[11.5px] text-white">
+                      <Badge className="rounded-[8px] bg-[#4a154b] text-[11.5px] text-white">
                         Simulated booking
                       </Badge>
                     </div>
-                    <p className="mt-1 text-[14px] text-[#006772]">
+                    <p className="mt-1 text-[14px] text-[#4a154b]">
                       Confirmation ID{" "}
                       <code className="font-mono font-semibold">
                         {booking.bookingId}
@@ -1036,16 +1041,16 @@ export function Workspace({
             <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
               <div className="space-y-5 lg:col-span-7">
                 <div>
-                  <h4 className="font-sora text-[16px] text-[#151515]">
+                  <h4 className="font-sora text-[16px] text-[#1d1d1d]">
                     Decision rationale
                   </h4>
-                  <p className="mt-2 text-[15px] leading-[1.65] text-[#3a3b3c]">
+                  <p className="mt-2 text-[15px] leading-[1.65] text-[#454245]">
                     {proposal.report.rationale}
                   </p>
                 </div>
 
                 <div>
-                  <h4 className="font-sora text-[16px] text-[#151515]">
+                  <h4 className="font-sora text-[16px] text-[#1d1d1d]">
                     {proposal.runId.startsWith("preview-")
                       ? "Sample evidence"
                       : "Verified tool evidence"}
@@ -1054,12 +1059,12 @@ export function Workspace({
                     {proposal.report.evidence.map((ev, idx) => (
                       <li
                         key={idx}
-                        className="flex items-start gap-2.5 rounded-[12px] border border-[#f0f0f0] bg-[#fbfbfb] px-3.5 py-2.5 text-[13.5px]"
+                        className="flex items-start gap-2.5 rounded-[12px] border border-[#efebef] bg-[#fcfafc] px-3.5 py-2.5 text-[14px]"
                       >
-                        <code className="mt-0.5 shrink-0 rounded-md border border-[#e5e5e5] bg-white px-1.5 py-0.5 font-mono text-[11.5px] font-semibold text-[#151515]">
+                        <code className="mt-0.5 shrink-0 rounded-md border border-[#e6e6e6] bg-white px-1.5 py-0.5 font-mono text-[11.5px] font-semibold text-[#1d1d1d]">
                           {ev.tool}
                         </code>
-                        <span className="leading-[1.5] text-[#3a3b3c]">
+                        <span className="leading-[1.5] text-[#454245]">
                           {ev.fact}
                         </span>
                       </li>
@@ -1070,41 +1075,41 @@ export function Workspace({
 
               <div className="space-y-4 lg:col-span-5">
                 {proposal.report.customerNoticeDraft && (
-                  <div className="rounded-[16px] border border-[#f0f0f0] bg-[#f4f7f7] p-4 sm:p-5">
-                    <div className="flex items-center gap-2 text-[13px] font-semibold text-[#151515]">
+                  <div className="rounded-[16px] border border-[#efebef] bg-[#f7f3f8] p-4 sm:p-5">
+                    <div className="flex items-center gap-2 text-[13px] font-semibold text-[#1d1d1d]">
                       <FileText
-                        className="size-4 text-[#006772]"
+                        className="size-4 text-[#4a154b]"
                         aria-hidden="true"
                       />
                       Customer notice draft
                     </div>
-                    <p className="mt-2.5 whitespace-pre-wrap text-[13.5px] leading-[1.6] text-[#3a3b3c]">
+                    <p className="mt-2.5 whitespace-pre-wrap text-[14px] leading-[1.6] text-[#454245]">
                       {proposal.report.customerNoticeDraft}
                     </p>
                   </div>
                 )}
 
                 {!proposal.runId.startsWith("preview-") && (
-                  <div className="rounded-[16px] border border-[#f0f0f0] bg-[#fbfbfb] p-4 text-[12.5px] text-[#646567]">
-                    <div className="mb-2 font-semibold text-[#151515]">
+                  <div className="rounded-[16px] border border-[#efebef] bg-[#fcfafc] p-4 text-[13px] text-[#696969]">
+                    <div className="mb-2 font-semibold text-[#1d1d1d]">
                       Run telemetry
                     </div>
                     <dl className="grid grid-cols-2 gap-y-1.5">
                       <dt>Run ID</dt>
-                      <dd className="truncate text-right font-mono text-[#151515]">
+                      <dd className="truncate text-right font-mono text-[#1d1d1d]">
                         {proposal.runId}
                       </dd>
                       <dt>Latency</dt>
-                      <dd className="text-right font-mono text-[#151515]">
+                      <dd className="text-right font-mono text-[#1d1d1d]">
                         {formatDurationMs(proposal.durationMs)}
                       </dd>
                       <dt>Token usage</dt>
-                      <dd className="text-right font-mono text-[#151515]">
+                      <dd className="text-right font-mono text-[#1d1d1d]">
                         {proposal.usage.inputTokens.toLocaleString()} in /{" "}
                         {proposal.usage.outputTokens.toLocaleString()} out
                       </dd>
                       <dt>Langfuse trace</dt>
-                      <dd className="truncate text-right font-mono text-[#151515]">
+                      <dd className="truncate text-right font-mono text-[#1d1d1d]">
                         {proposal.traceId ?? "Disabled / none"}
                       </dd>
                     </dl>

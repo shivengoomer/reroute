@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import '@fontsource-variable/inter';
-import '@fontsource-variable/sora';
 import './globals.css';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
@@ -17,7 +16,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-white text-[#3a3b3c] antialiased selection:bg-[#eeffff] selection:text-[#151515]">
+      <body className="min-h-screen bg-white text-[#454245] antialiased selection:bg-[#f9f0ff] selection:text-[#1d1d1d]">
         <TooltipProvider delayDuration={180}>{children}</TooltipProvider>
       </body>
     </html>
