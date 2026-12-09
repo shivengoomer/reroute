@@ -1,9 +1,9 @@
 import { generateText, isStepCount, Output, tool } from "ai";
 import { createGroq } from "@ai-sdk/groq";
 import { startActiveObservation } from "@langfuse/tracing";
-import { getScenario } from "@/data/scenarios";
+import { resolveRunScenario } from "./operations";
 import { reportSchema, type AgentEvent, type Proposal } from "./contracts";
-import { assertDecision, compare } from "./policy";
+import { assertDecision, compare, carrierInstructionDetected } from "./policy";
 import { claims, sign } from "./security";
 import { connectTools } from "./mcp-client";
 import { toolInputs, toolDescriptions, type ToolName } from "./tool-service";
@@ -14,6 +14,8 @@ type Emit = (event: Omit<AgentEvent, "runId" | "timestamp">) => void;
 export async function runAgent(args: {
   runId: string;
   scenarioId: string;
+  workspaceId?: string;
+  revision?: number;
   session: string;
   origin: string;
   signal: AbortSignal;
@@ -21,7 +23,13 @@ export async function runAgent(args: {
 }): Promise<Proposal> {
   const { signal, emit, runId, scenarioId } = args;
   const started = Date.now();
-  const scenario = getScenario(scenarioId);
+  const scenario = await resolveRunScenario(
+    claims("mcp", {
+      runId,
+      scenarioId,
+      workspaceId: args.workspaceId ?? "demo",
+    }),
+  );
   const groq = createGroq({ apiKey: process.env.GROQ_API_KEY });
   const model = groq(process.env.GROQ_MODEL ?? "openai/gpt-oss-120b");
   let steps = 0,
@@ -34,6 +42,8 @@ export async function runAgent(args: {
     claims("mcp", {
       runId,
       scenarioId,
+      workspaceId: args.workspaceId ?? "demo",
+      revision: args.revision ?? 0,
       session: args.session,
       scope: "analysis",
       expiry: Date.now() + 125000,
@@ -88,7 +98,10 @@ export async function runAgent(args: {
                 ? `Verified cost for ${String(input.routeId)}.`
                 : `${name.replaceAll("_", " ")} completed.`,
           });
-          if (name === "check_carrier_status" && scenario.id === "injection")
+          if (
+            name === "check_carrier_status" &&
+            carrierInstructionDetected(scenario)
+          )
             emit({
               type: "warning",
               message:
@@ -127,7 +140,7 @@ export async function runAgent(args: {
     }),
     search_alternate_routes: tool({
       description: toolDescriptions.search_alternate_routes,
-      inputSchema: toolInputs.search_alternate_routes,
+      inputSchema: toolInputs.get_shipment,
       execute: (input) => runTool("search_alternate_routes", input),
     }),
     estimate_cost: tool({
@@ -237,6 +250,8 @@ export async function runAgent(args: {
               claims("proposal", {
                 runId,
                 scenarioId,
+                workspaceId: args.workspaceId ?? "demo",
+                revision: args.revision ?? 0,
                 routeId: policy.chosen.routeId,
                 costCents: policy.chosen.bookingCostCents,
                 session: args.session,

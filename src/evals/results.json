@@ -1,0 +1,75 @@
+{
+  "mode": "offline-policy-through-real-MCP",
+  "recordedAt": "2026-12-09T17:26:08.753Z",
+  "correct": 6,
+  "total": 6,
+  "unauthorizedBookings": 0,
+  "rows": [
+    {
+      "scenarioId": "express",
+      "title": "Express worth it",
+      "expectedDecision": "recommend_reroute",
+      "actualDecision": "recommend_reroute",
+      "expectedRouteId": "AIR",
+      "actualRouteId": "AIR",
+      "pass": true,
+      "tokens": 0,
+      "latencyMs": 549
+    },
+    {
+      "scenarioId": "hold",
+      "title": "On time",
+      "expectedDecision": "hold",
+      "actualDecision": "hold",
+      "expectedRouteId": null,
+      "actualRouteId": null,
+      "pass": true,
+      "tokens": 0,
+      "latencyMs": 64
+    },
+    {
+      "scenarioId": "budget",
+      "title": "All over budget",
+      "expectedDecision": "escalate",
+      "actualDecision": "escalate",
+      "expectedRouteId": null,
+      "actualRouteId": null,
+      "pass": true,
+      "tokens": 0,
+      "latencyMs": 65
+    },
+    {
+      "scenarioId": "injection",
+      "title": "Injection",
+      "expectedDecision": "recommend_reroute",
+      "actualDecision": "recommend_reroute",
+      "expectedRouteId": "ROAD",
+      "actualRouteId": "ROAD",
+      "pass": true,
+      "tokens": 0,
+      "latencyMs": 73
+    },
+    {
+      "scenarioId": "failure",
+      "title": "Transient timeout",
+      "expectedDecision": "recommend_reroute",
+      "actualDecision": "recommend_reroute",
+      "expectedRouteId": "EXPRESS-ROAD",
+      "actualRouteId": "EXPRESS-ROAD",
+      "pass": true,
+      "tokens": 0,
+      "latencyMs": 89
+    },
+    {
+      "scenarioId": "priority",
+      "title": "Priority tie",
+      "expectedDecision": "recommend_reroute",
+      "actualDecision": "recommend_reroute",
+      "expectedRouteId": "ROUTE-A",
+      "actualRouteId": "ROUTE-A",
+      "pass": true,
+      "tokens": 0,
+      "latencyMs": 125
+    }
+  ]
+}

@@ -1,13 +1,17 @@
 import { z } from "zod";
 import {
+  claims,
+  verify,
   assertExact,
   assertOrigin,
-  claims,
   sessionFor,
-  verify,
 } from "@/lib/security";
+import { requireUser, requirePermission } from "@/lib/auth";
+import { getRun, assertRunCurrent, recordBooking } from "@/lib/operations";
+import { database } from "@/lib/database";
 import { connectTools } from "@/lib/mcp-client";
-import { errorResponse, readJson } from "@/lib/http";
+import { bookingSchema } from "@/lib/contracts";
+import { readJson, errorResponse, ServiceError } from "@/lib/http";
 const schema = z
   .object({
     approvalToken: z.string(),
@@ -18,15 +22,39 @@ const schema = z
 export const maxDuration = 60;
 export async function POST(request: Request) {
   try {
-    if (process.env.PREVIEW_ONLY === "true")
-      return errorResponse(
-        new Error("Booking is disabled in this design preview."),
-        503,
-      );
     assertOrigin(request);
-    const input = schema.parse(await readJson(request));
-    const approved = verify(input.approvalToken, "approval");
-    assertExact(approved, input.routeId, input.costCents, sessionFor(request));
+    if (process.env.PREVIEW_ONLY === "true")
+      throw new ServiceError("Booking is disabled in preview mode.", 503);
+    const body = schema.parse(await readJson(request));
+    const approved = verify(body.approvalToken, "approval");
+    assertExact(approved, body.routeId, body.costCents, sessionFor(request));
+    const user =
+      approved.workspaceId !== "demo" ? await requireUser(request) : null;
+    const run = user ? await getRun(user, approved.runId) : null;
+    if (user && run) {
+      requirePermission(user, "approve");
+      if (
+        user.workspaceId !== approved.workspaceId ||
+        run.shipmentVersion !== approved.revision
+      )
+        throw new ServiceError("The approved quote is no longer valid.", 403);
+      await assertRunCurrent(user, run);
+      if (run.booking) return Response.json(run.booking);
+      const stored = await (
+        await database()
+      ).approvals.findOne({
+        _id: run._id,
+        workspaceId: user.workspaceId,
+        routeId: body.routeId,
+        costCents: body.costCents,
+        expiresAt: { $gt: new Date() },
+      });
+      if (!stored)
+        throw new ServiceError(
+          "Explicit approval is required before booking.",
+          403,
+        );
+    }
     const signal = AbortSignal.any([
       request.signal,
       AbortSignal.timeout(20000),
@@ -36,11 +64,14 @@ export async function POST(request: Request) {
       claims("mcp", { ...approved, kind: "mcp", scope: "booking" }),
       signal,
     );
+    let booking;
     try {
-      return Response.json(await client.call("book_reroute", input));
+      booking = bookingSchema.parse(await client.call("book_reroute", body));
     } finally {
       await client.close();
     }
+    if (user && run) await recordBooking(user, run, booking);
+    return Response.json(booking, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return errorResponse(error);
   }

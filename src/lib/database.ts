@@ -1,0 +1,164 @@
+import { MongoClient } from "mongodb";
+import type {
+  AppUser,
+  ShipmentInput,
+  WorkspaceSettings,
+  RunSummary,
+} from "./saas-contracts";
+import type {
+  PublicScenario,
+  Proposal,
+  AgentEvent,
+  Booking,
+} from "./contracts";
+import { ServiceError } from "./http";
+export type UserDoc = AppUser & {
+  _id: string;
+  passwordHash: string;
+  salt: string;
+  createdAt: string;
+};
+export type SessionDoc = {
+  _id: string;
+  userId: string;
+  expiresAt: Date;
+  createdAt: Date;
+};
+export type WorkspaceDoc = {
+  _id: string;
+  settings: WorkspaceSettings;
+  ownerId: string;
+  createdAt: string;
+};
+export type ShipmentDoc = {
+  _id: string;
+  workspaceId: string;
+  version: number;
+  input: ShipmentInput;
+  source: "example" | "workspace";
+  status: "at_risk" | "on_time" | "booked" | "escalated" | "archived";
+  createdAt: string;
+  updatedAt: string;
+  latestRunId: string | null;
+  bookedRunId?: string;
+};
+export type RunDoc = Omit<RunSummary, "id"> & {
+  _id: string;
+  workspaceId: string;
+  shipmentVersion: number;
+  snapshot: PublicScenario;
+  events: AgentEvent[];
+  proposal: Proposal | null;
+  booking: Booking | null;
+  rejectionReason?: string;
+};
+export type ActivityDoc = {
+  _id: string;
+  workspaceId: string;
+  kind: string;
+  message: string;
+  entityId: string | null;
+  actor: string;
+  createdAt: string;
+};
+export type ApprovalDoc = {
+  _id: string;
+  workspaceId: string;
+  routeId: string;
+  costCents: number;
+  shipmentVersion: number;
+  approverId: string;
+  approvedAt: string;
+  expiresAt: Date;
+};
+export type BookingDoc = Booking & {
+  _id: string;
+  workspaceId: string;
+  createdAt: string;
+};
+export type RateDoc = { _id: string; count: number; expiresAt: Date };
+const state = globalThis as typeof globalThis & {
+  rerouteMongo?: Promise<MongoClient>;
+  rerouteIndexes?: Promise<void>;
+};
+export function storageConfigured() {
+  return Boolean(process.env.MONGODB_URI?.trim());
+}
+export async function database() {
+  const uri = process.env.MONGODB_URI?.trim();
+  if (!uri)
+    throw new ServiceError(
+      "Database is not configured. Add MONGODB_URI to .env.local; the demo workspace is still available.",
+      503,
+    );
+  // Never select the database from a request. This connection accesses Reroute only.
+  if (process.env.MONGODB_DB && process.env.MONGODB_DB !== "reroute")
+    throw new ServiceError(
+      "MONGODB_DB must be reroute for this application.",
+      503,
+    );
+  if (!state.rerouteMongo)
+    state.rerouteMongo = new MongoClient(uri, {
+      maxPoolSize: 8,
+      serverSelectionTimeoutMS: 7000,
+      connectTimeoutMS: 7000,
+      socketTimeoutMS: 8000,
+      appName: "reroute",
+    })
+      .connect()
+      .catch(() => {
+        state.rerouteMongo = undefined;
+        throw new ServiceError(
+          "Cannot connect to the Reroute database. Check the connection and network access.",
+          503,
+        );
+      });
+  const client = await state.rerouteMongo;
+  const db = client.db("reroute");
+  const collections = {
+    users: db.collection<UserDoc>("users"),
+    sessions: db.collection<SessionDoc>("sessions"),
+    workspaces: db.collection<WorkspaceDoc>("workspaces"),
+    shipments: db.collection<ShipmentDoc>("shipments"),
+    runs: db.collection<RunDoc>("runs"),
+    activity: db.collection<ActivityDoc>("activity"),
+    approvals: db.collection<ApprovalDoc>("approvals"),
+    bookings: db.collection<BookingDoc>("bookings"),
+    rates: db.collection<RateDoc>("rate_limits"),
+  };
+  if (!state.rerouteIndexes)
+    state.rerouteIndexes = (async () => {
+      await Promise.all([
+        collections.users.createIndex({ email: 1 }, { unique: true }),
+        collections.sessions.createIndex(
+          { expiresAt: 1 },
+          { expireAfterSeconds: 0 },
+        ),
+        collections.sessions.createIndex({ userId: 1 }),
+        collections.shipments.createIndex(
+          { workspaceId: 1, "input.reference": 1 },
+          { unique: true },
+        ),
+        collections.runs.createIndex({ workspaceId: 1, createdAt: -1 }),
+        collections.activity.createIndex({ workspaceId: 1, createdAt: -1 }),
+        collections.bookings.createIndex(
+          { workspaceId: 1, runId: 1 },
+          { unique: true },
+        ),
+        collections.rates.createIndex(
+          { expiresAt: 1 },
+          { expireAfterSeconds: 0 },
+        ),
+      ]);
+    })().catch((error) => {
+      state.rerouteIndexes = undefined;
+      throw error;
+    });
+  await state.rerouteIndexes;
+  return { client, db, ...collections };
+}
+export async function closeDatabase() {
+  if (state.rerouteMongo) await (await state.rerouteMongo).close();
+  state.rerouteMongo = undefined;
+  state.rerouteIndexes = undefined;
+}

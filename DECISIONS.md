@@ -54,3 +54,21 @@ Chosen: one coherent full-screen truck/port scene with a single scrubbed timelin
 Alternatives: the earlier small truck following a document-wide curved route between feature cards.
 Why: owner feedback and direct review of OTTO and Autopilot showed that scale, composition and pacing mattered more than covering the entire page with a moving object.
 Trade-off: this is layered original raster artwork, not a live3D model; depth comes from scale and parallax. A skip link and static reduced-motion/short-landscape layout preserve access to the actual application.
+
+## Operator authentication & scroll-driven route indicator
+Chosen: stateless HMAC-signed `HttpOnly` cookie sessions (`/login`, `/auth`, `/api/auth/*`) with seeded demo operator/manager accounts and registration, plus a fixed left-edge CSS `animation-timeline: scroll(root)` inline SVG truck and dashed road (`ScrollTruckTrack`) with a GSAP `ScrollTrigger` fallback under `@supports not (animation-timeline: scroll())`.
+Alternatives: external database/OAuth provider, or pinned full-screen scroll-jacked hero sections.
+Why: requested by the owner while keeping the deployment database-free and preserving normal document scroll, reduced-motion accessibility, and mobile gutter clearance.
+Trade-off: registered accounts live in process memory per serverless instance (while the signed session cookie remains valid across requests).
+
+## Operational SaaS and component hierarchy — 9 Dec 2026
+Chosen: the app opens on a task-oriented dashboard with shadcn Card, Tabs, Table, Button, Dialog and form primitives, Radix interactions, Recharts, and Lucide icons. Sidebar groups separate daily operations, history, and configuration.
+Alternatives: continue the decorative scroll landing, or add another visual component framework.
+Why: the owner stopped landing work and asked for a complete SaaS that makes the shipment recovery workflow understandable. Existing libraries provide a consistent interaction system without another dependency.
+Trade-off: the dashboard shows honest current-state exposure, not invented historical trends; live provider/trace checks remain separately configured.
+
+## Durable workspace state and transactional approval
+Chosen: separate reroute MongoDB database, native opaque sessions, workspace-scoped queries and transactions for booking plus its audit record.
+Alternatives: in-memory accounts/stateless preview only; a separate auth provider.
+Why: the owner explicitly requested native accounts and durable SaaS records. Native session revocation and immutable shipment revisions prevent stale or cross-workspace approvals.
+Trade-off: replica-set transaction support is required. Password recovery and email verification are not implemented.

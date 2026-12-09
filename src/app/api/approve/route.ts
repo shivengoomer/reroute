@@ -1,14 +1,23 @@
 import { z } from "zod";
-import { getScenario } from "@/data/scenarios";
-import { compare } from "@/lib/policy";
 import {
+  claims,
+  sign,
+  verify,
   assertExact,
   assertOrigin,
   sessionFor,
-  sign,
-  verify,
 } from "@/lib/security";
-import { errorResponse, readJson } from "@/lib/http";
+import { requireUser, requirePermission } from "@/lib/auth";
+import {
+  getRun,
+  assertRunCurrent,
+  resolveRunScenario,
+  audit,
+} from "@/lib/operations";
+import { database } from "@/lib/database";
+import { compare } from "@/lib/policy";
+import { getScenario } from "@/data/scenarios";
+import { readJson, errorResponse, ServiceError } from "@/lib/http";
 const schema = z
   .object({
     proposalToken: z.string(),
@@ -18,33 +27,72 @@ const schema = z
   .strict();
 export async function POST(request: Request) {
   try {
-    if (process.env.PREVIEW_ONLY === "true")
-      return errorResponse(
-        new Error("Booking is disabled in this design preview."),
-        503,
-      );
     assertOrigin(request);
+    if (process.env.PREVIEW_ONLY === "true")
+      throw new ServiceError("Booking is disabled in preview mode.", 503);
     const body = schema.parse(await readJson(request));
-    const session = sessionFor(request);
     const proposal = verify(body.proposalToken, "proposal");
-    assertExact(proposal, body.routeId, body.costCents, session);
-    const chosen = compare(getScenario(proposal.scenarioId)).chosen;
+    assertExact(proposal, body.routeId, body.costCents, sessionFor(request));
+    const user =
+      proposal.workspaceId !== "demo" ? await requireUser(request) : null;
+    let scenario;
+    if (user) {
+      requirePermission(user, "approve");
+      if (user.workspaceId !== proposal.workspaceId)
+        throw new ServiceError("Proposal not found.", 404);
+      const run = await getRun(user, proposal.runId);
+      await assertRunCurrent(user, run);
+      if (run.shipmentVersion !== proposal.revision)
+        throw new ServiceError(
+          "The quote version changed. Run a new analysis.",
+          409,
+        );
+      scenario = await resolveRunScenario(
+        claims("mcp", { ...proposal, kind: "mcp" }),
+      );
+    } else scenario = getScenario(proposal.scenarioId);
+    const chosen = compare(scenario).chosen;
     if (
       !chosen ||
       chosen.routeId !== body.routeId ||
       chosen.bookingCostCents !== body.costCents
     )
-      throw new Error("Proposal is no longer eligible.");
+      throw new ServiceError("This quote is not eligible for booking.", 409);
     const expiry = Math.min(proposal.expiry, Date.now() + 120000);
-    return Response.json({
-      approvalToken: sign({
-        ...proposal,
-        kind: "approval",
-        scope: "booking",
-        expiry,
-      }),
-      expiresAt: new Date(expiry).toISOString(),
+    const approvalToken = sign({
+      ...proposal,
+      kind: "approval",
+      scope: "booking",
+      expiry,
     });
+    if (user) {
+      const db = await database();
+      await db.approvals.updateOne(
+        { _id: proposal.runId, workspaceId: user.workspaceId },
+        {
+          $set: {
+            routeId: chosen.routeId,
+            costCents: chosen.bookingCostCents,
+            shipmentVersion: proposal.revision,
+            approverId: user.id,
+            approvedAt: new Date().toISOString(),
+            expiresAt: new Date(expiry),
+          },
+        },
+        { upsert: true },
+      );
+      await audit(
+        user,
+        "proposal_approved",
+        `Exact quote approved for ${chosen.carrier}.`,
+        proposal.runId,
+        `approval:${proposal.runId}`,
+      );
+    }
+    return Response.json(
+      { approvalToken, expiresAt: new Date(expiry).toISOString() },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     return errorResponse(error);
   }

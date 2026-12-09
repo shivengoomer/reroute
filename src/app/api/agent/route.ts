@@ -1,65 +1,61 @@
-import { startActiveObservation } from "@langfuse/tracing";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { checkRateLimit } from "@vercel/firewall";
+import { startActiveObservation } from "@langfuse/tracing";
 import { runAgent } from "@/lib/agent";
 import { assertOrigin, sessionFor } from "@/lib/security";
-import { errorResponse, readJson } from "@/lib/http";
+import { getAuthUserFromRequest, requirePermission } from "@/lib/auth";
+import { beginRun, finishRun } from "@/lib/operations";
 import { getScenario } from "@/data/scenarios";
+import { errorResponse, readJson, ServiceError } from "@/lib/http";
 import type { AgentEvent } from "@/lib/contracts";
 export const runtime = "nodejs";
 export const maxDuration = 240;
 export async function POST(request: Request) {
   try {
     assertOrigin(request);
-    if (process.env.PREVIEW_ONLY === "true")
-      return errorResponse(
-        new Error(
-          "This link is a design preview. Live analysis is not configured yet.",
-        ),
-        503,
-      );
     const { scenarioId } = z
-      .object({ scenarioId: z.string() })
+      .object({ scenarioId: z.string().min(1).max(100) })
       .strict()
       .parse(await readJson(request));
-    getScenario(scenarioId);
-    const session = sessionFor(request);
+    if (
+      process.env.PREVIEW_ONLY === "true" ||
+      (process.env.LIVE_RUNS_ENABLED ?? process.env.PUBLIC_DEMO_ENABLED) !==
+        "true"
+    )
+      throw new ServiceError(
+        "Live AI analysis is paused. You can still use deterministic comparisons.",
+        503,
+      );
     if (!process.env.GROQ_API_KEY)
-      return errorResponse(
-        new Error(
-          "Live analysis needs a Groq API key. Seeded scenario previews are available below.",
-        ),
+      throw new ServiceError(
+        "Configure GROQ_API_KEY before running live analysis.",
         503,
       );
     if (process.env.VERCEL) {
-      if (process.env.PUBLIC_DEMO_ENABLED !== "true")
-        return errorResponse(
-          new Error(
-            "Live analysis is being configured. Scenario previews remain available.",
-          ),
-          503,
-        );
       const limit = await checkRateLimit("reroute-analysis", {
         request,
         timeout: 3000,
       });
       if (limit.error)
-        return errorResponse(
-          new Error(
-            "The demo protection service is unavailable. Please try later.",
-          ),
+        throw new ServiceError(
+          "Public rate protection is unavailable. Live runs are paused.",
           503,
         );
       if (limit.rateLimited)
-        return errorResponse(
-          new Error(
-            "This demo has reached its request limit. Please try again later.",
-          ),
+        throw new ServiceError(
+          "Request limit reached. Please try again later.",
           429,
         );
     }
-    const runId = randomUUID();
+    const user = await getAuthUserFromRequest(request);
+    if (user) requirePermission(user, "write");
+    else getScenario(scenarioId);
+    const session = sessionFor(request),
+      runId = randomUUID();
+    const record = user
+      ? await beginRun(user, scenarioId, runId, "live")
+      : null;
     const local = new AbortController();
     const signal = AbortSignal.any([
       request.signal,
@@ -70,17 +66,16 @@ export async function POST(request: Request) {
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
         let open = true;
+        const events: AgentEvent[] = [];
         const emit = (event: Omit<AgentEvent, "runId" | "timestamp">) => {
+          const full: AgentEvent = {
+            ...event,
+            runId,
+            timestamp: new Date().toISOString(),
+          };
+          if (event.type !== "result" && events.length < 80) events.push(full);
           if (open && !signal.aborted)
-            controller.enqueue(
-              encoder.encode(
-                JSON.stringify({
-                  ...event,
-                  runId,
-                  timestamp: new Date().toISOString(),
-                }) + "\n",
-              ),
-            );
+            controller.enqueue(encoder.encode(JSON.stringify(full) + "\n"));
         };
         try {
           const proposal = await startActiveObservation(
@@ -90,6 +85,8 @@ export async function POST(request: Request) {
               return runAgent({
                 runId,
                 scenarioId,
+                workspaceId: user?.workspaceId,
+                revision: record?.shipmentVersion,
                 session,
                 origin: new URL(request.url).origin,
                 signal,
@@ -98,34 +95,44 @@ export async function POST(request: Request) {
             },
           );
           signal.throwIfAborted();
+          if (user) await finishRun(user, runId, { proposal, events });
           emit({ type: "result", proposal });
         } catch (error) {
-          if (!request.signal.aborted && !local.signal.aborted) {
-            const message = signal.aborted
-              ? "The analysis timed out safely. No booking was made."
-              : error instanceof Error
-                ? error.message
-                : "Analysis failed. Please retry.";
-            if (open)
-              controller.enqueue(
-                encoder.encode(
-                  JSON.stringify({
-                    type: "error",
-                    runId,
-                    timestamp: new Date().toISOString(),
-                    message,
-                  }) + "\n",
-                ),
-              );
-          }
-        } finally {
-          if (open) {
-            open = false;
+          const cancelled = request.signal.aborted || local.signal.aborted;
+          const message = signal.aborted
+            ? cancelled
+              ? "Analysis cancelled. No booking was made."
+              : "Analysis timed out safely. No booking was made."
+            : error instanceof Error
+              ? error.message
+              : "Analysis failed. No booking was made.";
+          if (user)
             try {
-              controller.close();
+              await finishRun(user, runId, {
+                events,
+                error: cancelled ? undefined : message,
+                cancelled,
+              });
             } catch {
-              /* Reader already disconnected. */
+              /* Do not fabricate saved history after storage failure. */
             }
+          if (open && !cancelled)
+            controller.enqueue(
+              encoder.encode(
+                JSON.stringify({
+                  type: "error",
+                  runId,
+                  timestamp: new Date().toISOString(),
+                  message,
+                }) + "\n",
+              ),
+            );
+        } finally {
+          open = false;
+          try {
+            controller.close();
+          } catch {
+            /* Reader disconnected. */
           }
         }
       },

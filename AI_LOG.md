@@ -39,3 +39,32 @@ Fix: start scrubbing when the hero dock reaches58% of the viewport and map the d
 Generated: new pinned scene initialized xPercent without clearing the previous responsive X translation and scale.
 Problem: changing breakpoint and returning to the opening chapter left half the truck offscreen on mobile.
 Fix: explicitly reset x/y/scale/rotation before constructing each responsive timeline. Also softened the truck shadow and placed chapter navigation targets after their visual transitions.
+
+## 2026-12-09 Operator auth & CSS scroll-driven truck track
+Generated: initial auth routes, `/login` and `/auth` pages, and a pinned/MotionPath truck animation, followed by a simplified fixed left-edge CSS scroll-driven inline SVG truck (`ScrollTruckTrack`).
+Problem: parallel file writes left `ScrollTruckTrack.tsx` and `scroll-truck-track.css` empty on the first pass and missed the `page.tsx` import.
+Fix: rewrote `ScrollTruckTrack.tsx` and `scroll-truck-track.css`, wired `<ScrollTruckTrack />` in `src/app/page.tsx`, added `tests/auth.test.ts`, and verified `typecheck`, `lint`, `test`, and `next build`.
+
+## 2026-12-09 Durable SaaS and concurrency
+Generated: temporary sign-up stored users in a process-local Map and accepted a client-selected role; the app contained two different sets of scenario values.
+Problem: accounts disappeared on restart, role selection was untrusted, and eval expectations could diverge from runtime decisions.
+Fix: added isolated MongoDB workspaces, opaque revocable sessions, server-assigned ownership, role checks and canonical scenarios/policy with expected outcomes only in eval code.
+
+Generated: booking transactions initially retried transient conflicts immediately with only one retry.
+Problem: the real three-concurrent-request integration test returned a MongoDB write conflict before the first transaction committed.
+Fix: detect write-conflict code112 as well as driver error labels, and allow two bounded retries with short jittered delay. Retest must confirm one persisted booking and one audit event.
+
+## 2026-12-09 Concurrent booking transaction
+Generated: a MongoDB transaction wrapper for booking, shipment and audit updates.
+Problem: a real three-request concurrency verification exposed MongoDB write-conflict code 112; one request could fail instead of returning the existing confirmation.
+Fix: bounded three-attempt transactions recognize transient conflicts, retry with short jitter, and return the existing booking idempotently. Repeated HTTP/MCP verification produced one booking and one audit event.
+
+## 2026-12-09 Dashboard evidence and form boundaries
+Generated: a sparse operational dashboard and an evaluation results file with outdated route IDs.
+Problem: equal visual weight obscured the next recovery action; the recorded eval file did not match the current canonical scenario IDs. CSV quoting alone also allowed spreadsheet formulas, and post-login redirects needed backslash/control-character checks.
+Fix: composed a clearer dashboard from shadcn cards/tabs/table/chart with actual shipment exposure and a visible review/compare/approve workflow; regenerated evaluation evidence from six real MCP runs; added formula neutralization, local redirect validation and targeted boundary tests.
+
+## 2026-12-09 Public preview origin
+Generated: same-origin action verification compared Origin only with the internal request URL.
+Problem: the public tunnel terminates HTTPS and forwards to localhost, so a legitimate Preview comparison failed the origin check.
+Fix: allow the exact configured APP_URL origin in addition to the request origin; do not trust arbitrary forwarded hosts. Added a test rejecting a spoofed forwarded host, and verified preview results through the public browser URL.

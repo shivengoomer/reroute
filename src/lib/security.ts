@@ -2,6 +2,8 @@ import { createHmac, timingSafeEqual, randomUUID } from "node:crypto";
 import { z } from "zod";
 const tokenSchema = z
   .object({
+    workspaceId: z.string().default("demo"),
+    revision: z.number().int().nonnegative().default(0),
     kind: z.enum(["session", "mcp", "proposal", "approval"]),
     runId: z.string(),
     scenarioId: z.string(),
@@ -14,10 +16,11 @@ const tokenSchema = z
   .strict();
 export type Claims = z.infer<typeof tokenSchema>;
 function secret() {
-  const value = process.env.REROUTE_SIGNING_SECRET;
+  const value =
+    process.env.APPROVAL_SECRET ?? process.env.REROUTE_SIGNING_SECRET;
   if (!value || value.length < 32)
     throw new Error(
-      "REROUTE_SIGNING_SECRET must contain at least 32 characters.",
+      "APPROVAL_SECRET (or REROUTE_SIGNING_SECRET) must contain at least 32 characters.",
     );
   return value;
 }
@@ -56,6 +59,8 @@ export function claims(
 ): Claims {
   return {
     kind,
+    workspaceId: "demo",
+    revision: 0,
     runId: randomUUID(),
     scenarioId: "",
     routeId: "",
@@ -78,7 +83,9 @@ export function sessionFor(request: Request) {
 }
 export function assertOrigin(request: Request) {
   const origin = request.headers.get("origin");
-  if (!origin || origin !== new URL(request.url).origin)
+  const allowed = new Set([new URL(request.url).origin]);
+  if (process.env.APP_URL) allowed.add(new URL(process.env.APP_URL).origin);
+  if (!origin || !allowed.has(origin))
     throw new Error("This action must come from the Reroute page.");
 }
 export function assertExact(

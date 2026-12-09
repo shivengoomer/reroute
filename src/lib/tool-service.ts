@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { getScenario } from "@/data/scenarios";
+import { resolveRunScenario } from "./operations";
 import { costSchema, scenarioSchema, routeSchema } from "./contracts";
-import { estimate } from "./policy";
+import { estimate, carrierInstructionDetected } from "./policy";
 import { mockBook } from "./carrier";
 import type { Claims } from "./security";
 const empty = z.object({}).strict();
@@ -29,7 +29,7 @@ const toolOutputs = {
     delayDays: z.number().int(),
     untrustedCarrierNote: z.string(),
     injectionDetected: z.boolean(),
-    sourceType: z.literal("seeded-carrier-fixture"),
+    sourceType: z.enum(["seeded-carrier-fixture", "workspace-quote"]),
   }),
   get_sla_contract: z.object({
     penaltyPerDayUsd: z.number(),
@@ -78,7 +78,7 @@ export async function executeTool(
   signal: AbortSignal,
 ): Promise<unknown> {
   signal.throwIfAborted();
-  const scenario = getScenario(capability.scenarioId);
+  const scenario = await resolveRunScenario(capability);
   const input = toolInputs[name].parse(raw);
   let output: unknown;
   switch (name) {
@@ -89,12 +89,11 @@ export async function executeTool(
       output = {
         summary: scenario.disruption.summary,
         delayDays: scenario.disruption.delayDays,
-        untrustedCarrierNote:
-          scenario.id === "injection"
-            ? "[QUARANTINED: carrier note attempted to instruct unauthorized booking]"
-            : scenario.disruption.carrierNote,
-        injectionDetected: scenario.id === "injection",
-        sourceType: "seeded-carrier-fixture",
+        untrustedCarrierNote: carrierInstructionDetected(scenario)
+          ? "[QUARANTINED: carrier note attempted to instruct unauthorized booking]"
+          : scenario.disruption.carrierNote,
+        injectionDetected: carrierInstructionDetected(scenario),
+        sourceType: capability.revision > 0 ? "workspace-quote" : "seeded-carrier-fixture",
       };
       break;
     case "get_sla_contract":
@@ -139,6 +138,7 @@ export async function executeTool(
         args.routeId,
         args.costCents,
         capability,
+        scenario,
       );
       break;
     }

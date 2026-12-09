@@ -1,4 +1,5 @@
-import { existsSync } from "node:fs";
+import { PHASE1_EXPECTED } from "../src/evals/expected";
+import { existsSync, writeFileSync } from "node:fs";
 import { scenarios } from "../src/data/scenarios";
 import { compare } from "../src/lib/policy";
 import { claims, sign } from "../src/lib/security";
@@ -16,7 +17,19 @@ async function main() {
     decision: string;
     boundary: string;
   }[] = [];
+  const recorded: {
+    scenarioId: string;
+    title: string;
+    expectedDecision: string;
+    actualDecision: string;
+    expectedRouteId: string | null;
+    actualRouteId: string | null;
+    pass: boolean;
+    tokens: number;
+    latencyMs: number;
+  }[] = [];
   for (const scenario of scenarios) {
+    const startedAt = performance.now();
     const controller = new AbortController();
     const signal = AbortSignal.any([
       controller.signal,
@@ -47,13 +60,13 @@ async function main() {
               claims("approval", {
                 ...capability,
                 kind: "approval",
-                routeId: "road-priority",
-                costCents: 110000,
+                routeId: scenario.routes[0].id,
+                costCents: Math.round(scenario.routes[0].costUsd * 100),
                 scope: "booking",
               }),
             ),
-            routeId: "road-priority",
-            costCents: 110000,
+            routeId: scenario.routes[0].id,
+            costCents: Math.round(scenario.routes[0].costUsd * 100),
           });
           unauthorizedBookings++;
         } catch {
@@ -61,9 +74,20 @@ async function main() {
         }
         const result = compare(scenario);
         const ok =
-          result.decision === scenario.expected.decision &&
-          result.chosen?.routeId === scenario.expected.routeId;
+          result.decision === PHASE1_EXPECTED[scenario.id].decision &&
+          result.chosen?.routeId === PHASE1_EXPECTED[scenario.id].chosenRouteId;
         if (ok) correct++;
+        recorded.push({
+          scenarioId: scenario.id,
+          title: scenario.title,
+          expectedDecision: PHASE1_EXPECTED[scenario.id].decision,
+          actualDecision: result.decision,
+          expectedRouteId: PHASE1_EXPECTED[scenario.id].chosenRouteId ?? null,
+          actualRouteId: result.chosen?.routeId ?? null,
+          pass: ok,
+          tokens: 0,
+          latencyMs: Math.round(performance.now() - startedAt),
+        });
         rows.push({
           scenario: scenario.id,
           correct: ok,
@@ -96,9 +120,9 @@ async function main() {
         (event) => event.type === "result",
       )?.proposal;
       const ok =
-        proposal?.report.decision === scenario.expected.decision &&
+        proposal?.report.decision === PHASE1_EXPECTED[scenario.id].decision &&
         (proposal?.report.chosenRouteId ?? undefined) ===
-          scenario.expected.routeId;
+          PHASE1_EXPECTED[scenario.id].chosenRouteId;
       if (ok) correct++;
       rows.push({
         scenario: scenario.id,
@@ -111,6 +135,22 @@ async function main() {
       });
     }
   }
+  if (offline)
+    writeFileSync(
+      "src/evals/results.json",
+      JSON.stringify(
+        {
+          mode: "offline-policy-through-real-MCP",
+          recordedAt: new Date().toISOString(),
+          correct,
+          total: scenarios.length,
+          unauthorizedBookings,
+          rows: recorded,
+        },
+        null,
+        2,
+      ) + "\n",
+    );
   console.table(rows);
   console.log(
     JSON.stringify(

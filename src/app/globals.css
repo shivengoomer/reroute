@@ -184,3 +184,18 @@ body {
 .cta-primary-pill:active:not(:disabled) {
   transform: translateY(1px);
 }
+
+/* Shared operational UI: predictable focus, quiet tables, and readable forms. */
+[data-slot="card"] { box-shadow: 0 1px 2px rgb(0 0 0 / 0.015); }
+[data-slot="table-head"] { height: 44px; font-size: 12px; font-weight: 500; color: #646567; }
+[data-slot="table-cell"] { vertical-align: middle; }
+:where(a, button, input, select, textarea):focus-visible { outline: 2px solid #006772; outline-offset: 3px; }
+:where(input, select, textarea) { accent-color: #151515; }
+::selection { background: #cff6f6; color: #151515; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+@layer base {
+  * { @apply border-border; }
+}

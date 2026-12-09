@@ -30,10 +30,7 @@ export const scenarioSchema = z.object({
   }),
   routes: z.array(routeSchema).min(1).max(8),
   transientFailure: z.boolean().default(false),
-  expected: z.object({
-    decision: z.enum(["recommend_reroute", "hold", "escalate"]),
-    routeId: z.string().optional(),
-  }),
+
 });
 export type Route = z.infer<typeof routeSchema>;
 export type Scenario = z.infer<typeof scenarioSchema>;
@@ -121,7 +118,7 @@ export type ApprovalRequest = {
 };
 export type ApprovalResponse = { approvalToken: string; expiresAt: string };
 
-export const publicScenarioSchema = scenarioSchema.omit({ expected: true });
+export const publicScenarioSchema = scenarioSchema;
 export const bookingSchema = z.object({
   bookingId: z.string(),
   runId: z.string(),

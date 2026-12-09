@@ -1,25 +1,8 @@
 'use client';
 
 import * as React from 'react';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ReferenceLine,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import type { RouteCost } from '@/lib/contracts';
-import { centsToUsdNumber, formatCentsExact } from '@/frontend/format';
-import {
-  ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from '@/components/ui/chart';
+import { formatCentsExact } from '@/frontend/format';
 
 interface ProposalChartsProps {
   baseline: RouteCost;
@@ -28,24 +11,6 @@ interface ProposalChartsProps {
   deadlineDay: number;
   budgetCapCents: number;
 }
-
-const costChartConfig = {
-  bookingUsd: {
-    label: 'Booking charge',
-    color: '#151515',
-  },
-  penaltyUsd: {
-    label: 'SLA late penalty',
-    color: '#f34a60',
-  },
-} satisfies ChartConfig;
-
-const etaChartConfig = {
-  etaDays: {
-    label: 'Estimated arrival (days)',
-    color: '#00bbcb',
-  },
-} satisfies ChartConfig;
 
 export function ProposalCharts({
   baseline,
@@ -56,11 +21,11 @@ export function ProposalCharts({
 }: ProposalChartsProps) {
   const rows = [
     {
-      label: 'Baseline',
+      label: 'Hold baseline',
       routeId: baseline.routeId,
-      bookingUsd: centsToUsdNumber(baseline.bookingCostCents),
-      penaltyUsd: centsToUsdNumber(baseline.penaltyCents),
-      totalUsd: centsToUsdNumber(baseline.totalCents),
+      bookingCents: baseline.bookingCostCents,
+      penaltyCents: baseline.penaltyCents,
+      totalCents: baseline.totalCents,
       etaDays: baseline.etaDays,
       isBaseline: true,
       isChosen: false,
@@ -69,9 +34,9 @@ export function ProposalCharts({
     ...options.map((opt) => ({
       label: opt.routeId,
       routeId: opt.routeId,
-      bookingUsd: centsToUsdNumber(opt.bookingCostCents),
-      penaltyUsd: centsToUsdNumber(opt.penaltyCents),
-      totalUsd: centsToUsdNumber(opt.totalCents),
+      bookingCents: opt.bookingCostCents,
+      penaltyCents: opt.penaltyCents,
+      totalCents: opt.totalCents,
       etaDays: opt.etaDays,
       isBaseline: false,
       isChosen: opt.routeId === chosenRouteId,
@@ -79,133 +44,147 @@ export function ProposalCharts({
     })),
   ];
 
+  const maxTotalCents = Math.max(
+    1,
+    baseline.totalCents,
+    ...rows.map((r) => r.totalCents),
+  );
+  const baselinePct = Math.min(100, (baseline.totalCents / maxTotalCents) * 100);
   const maxEta = Math.max(deadlineDay + 1, ...rows.map((r) => r.etaDays));
+  const deadlinePct = Math.min(100, (deadlineDay / maxEta) * 100);
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-      {/* Stacked Cost Breakdown Chart */}
+      {/* Stacked Cost Breakdown (inline CSS bars) */}
       <div className="min-w-0 rounded-[18px] border border-[#f0f0f0] bg-white p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 className="font-sora text-[17px] text-[#151515]">
-              Cost breakdown (USD from integer cents)
+              Cost breakdown (from integer cents)
             </h4>
             <p className="text-[13px] text-[#646567]">
               Booking charge + SLA penalty · Budget cap {formatCentsExact(budgetCapCents)}
             </p>
           </div>
-        </div>
-
-        <ChartContainer config={costChartConfig} className="h-[260px] w-full aspect-auto">
-          <BarChart data={rows} margin={{ top: 12, right: 12, left: 0, bottom: 4 }}>
-            <CartesianGrid vertical={false} stroke="#f0f0f0" />
-            <XAxis
-              dataKey="label"
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: '#3a3b3c', fontSize: 12 }}
-            />
-            <YAxis
-              tickLine={false}
-              axisLine={false}
-              tickFormatter={(v: number) => `$${v.toLocaleString('en-US')}`}
-              tick={{ fill: '#646567', fontSize: 12 }}
-              width={64}
-            />
-            <ChartTooltip
-              content={
-                <ChartTooltipContent
-                  formatter={(value, name) => (
-                    <span className="font-mono font-medium text-[#151515] tabular-nums">
-                      {name === 'bookingUsd' ? 'Booking: ' : 'Penalty: '}$
-                      {Number(value).toLocaleString('en-US', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
-                    </span>
-                  )}
-                />
-              }
-            />
-            <ChartLegend content={<ChartLegendContent />} />
-            <Bar dataKey="bookingUsd" stackId="cost" fill="var(--color-bookingUsd)" radius={[0, 0, 4, 4]} />
-            <Bar dataKey="penaltyUsd" stackId="cost" fill="var(--color-penaltyUsd)" radius={[4, 4, 0, 0]} />
-          </BarChart>
-        </ChartContainer>
-      </div>
-
-      {/* ETA vs SLA Deadline Chart */}
-      <div className="min-w-0 rounded-[18px] border border-[#f0f0f0] bg-white p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div>
-            <h4 className="font-sora text-[17px] text-[#151515]">
-              Estimated arrival vs. SLA deadline
-            </h4>
-            <p className="text-[13px] text-[#646567]">
-              Dashed rule marks Day {deadlineDay} contract deadline
-            </p>
+          <div className="flex items-center gap-4 text-[12px] text-[#646567]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2.5 rounded-xs bg-[#151515]" />
+              Booking
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2.5 rounded-xs bg-[#f34a60]" />
+              Penalty
+            </span>
           </div>
         </div>
 
-        <ChartContainer config={etaChartConfig} className="h-[260px] w-full aspect-auto">
-          <BarChart data={rows} margin={{ top: 16, right: 12, left: 0, bottom: 4 }}>
-            <CartesianGrid vertical={false} stroke="#f0f0f0" />
-            <XAxis
-              dataKey="label"
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: '#3a3b3c', fontSize: 12 }}
-            />
-            <YAxis
-              domain={[0, maxEta]}
-              allowDecimals={false}
-              tickLine={false}
-              axisLine={false}
-              tickFormatter={(v: number) => `D${v}`}
-              tick={{ fill: '#646567', fontSize: 12 }}
-              width={40}
-            />
-            <ChartTooltip
-              content={
-                <ChartTooltipContent
-                  formatter={(value) => (
-                    <span className="font-mono font-medium text-[#151515] tabular-nums">
-                      Day {String(value)}
-                    </span>
-                  )}
-                />
-              }
-            />
-            <ReferenceLine
-              y={deadlineDay}
-              stroke="#eaa700"
-              strokeWidth={2}
-              strokeDasharray="5 4"
-              label={{
-                value: `Deadline D${deadlineDay}`,
-                position: 'insideTopRight',
-                fill: '#7a4200',
-                fontSize: 11,
-              }}
-            />
-            <Bar dataKey="etaDays" radius={[6, 6, 0, 0]}>
-              {rows.map((entry) => (
-                <Cell
-                  key={entry.label}
-                  fill={
-                    entry.isChosen
-                      ? '#00bbcb'
-                      : entry.isBaseline
-                        ? '#f34a60'
-                        : entry.etaDays <= deadlineDay
-                          ? '#151515'
-                          : '#dbdbdb'
-                  }
-                />
-              ))}
-            </Bar>
-          </BarChart>
-        </ChartContainer>
+        <div className="relative space-y-3.5 pt-2">
+          {/* Baseline marker line */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 bottom-0 z-10 border-l border-dashed border-[#646567]"
+            style={{ left: `calc(${baselinePct.toFixed(1)}% * 0.62 + 38%)` }}
+          />
+          {rows.map((row) => {
+            const bookingPct = (row.bookingCents / maxTotalCents) * 100;
+            const penaltyPct = (row.penaltyCents / maxTotalCents) * 100;
+            return (
+              <div
+                key={row.routeId}
+                className="grid grid-cols-[110px_1fr_82px] items-center gap-3 text-[13px]"
+              >
+                <span
+                  className={`truncate font-medium ${
+                    row.isChosen ? 'text-[#006772]' : 'text-[#151515]'
+                  }`}
+                >
+                  {row.label}
+                </span>
+                <div className="h-6 w-full overflow-hidden rounded-md bg-[#f5f5f5]">
+                  <div className="flex h-full w-full">
+                    <div
+                      style={{ width: `${bookingPct.toFixed(2)}%` }}
+                      className="h-full bg-[#151515] transition-[width] duration-300"
+                      title={`Booking: ${formatCentsExact(row.bookingCents)}`}
+                    />
+                    <div
+                      style={{ width: `${penaltyPct.toFixed(2)}%` }}
+                      className="h-full bg-[#f34a60] transition-[width] duration-300"
+                      title={`Penalty: ${formatCentsExact(row.penaltyCents)}`}
+                    />
+                  </div>
+                </div>
+                <span className="text-right font-mono text-[12px] font-semibold text-[#151515]">
+                  {formatCentsExact(row.totalCents)}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <p className="mt-3 text-[11px] text-[#646567]">
+          Dashed line marks the hold baseline ({formatCentsExact(baseline.totalCents)}).
+        </p>
+      </div>
+
+      {/* ETA vs Deadline Chart (inline CSS bars) */}
+      <div className="min-w-0 rounded-[18px] border border-[#f0f0f0] bg-white p-5 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="font-sora text-[17px] text-[#151515]">
+              Arrival ETA vs. SLA deadline
+            </h4>
+            <p className="text-[13px] text-[#646567]">
+              Whole days from now · Deadline Day {deadlineDay}
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fff7e0] px-2.5 py-1 text-[11px] font-semibold text-[#7a4200]">
+            Deadline Day {deadlineDay}
+          </span>
+        </div>
+
+        <div className="relative space-y-3.5 pt-2">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 bottom-0 z-10 border-l-2 border-dashed border-[#eaa700]"
+            style={{ left: `calc(${deadlinePct.toFixed(1)}% * 0.62 + 38%)` }}
+          />
+          {rows.map((row) => {
+            const widthPct = Math.min(100, (row.etaDays / maxEta) * 100);
+            const onTime = row.etaDays <= deadlineDay;
+            return (
+              <div
+                key={row.routeId}
+                className="grid grid-cols-[110px_1fr_64px] items-center gap-3 text-[13px]"
+              >
+                <span
+                  className={`truncate font-medium ${
+                    row.isChosen ? 'text-[#006772]' : 'text-[#151515]'
+                  }`}
+                >
+                  {row.label}
+                </span>
+                <div className="h-6 w-full overflow-hidden rounded-md bg-[#f5f5f5]">
+                  <div
+                    style={{ width: `${widthPct.toFixed(2)}%` }}
+                    className={`h-full rounded-md transition-[width] duration-300 ${
+                      row.isChosen
+                        ? 'bg-[#00bbcb]'
+                        : onTime
+                          ? 'bg-[#151515]'
+                          : 'bg-[#f34a60]'
+                    }`}
+                  />
+                </div>
+                <span className="text-right font-mono text-[12px] font-semibold text-[#151515]">
+                  Day {row.etaDays}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <p className="mt-3 text-[11px] text-[#646567]">
+          Amber dashed line marks the SLA deadline (Day {deadlineDay}).
+        </p>
       </div>
     </div>
   );
