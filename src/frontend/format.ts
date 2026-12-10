@@ -1,5 +1,10 @@
 import type { DecisionReport, RouteCost } from '@/lib/contracts';
-import type { RunSummary, ShipmentView, SystemCheck } from '@/lib/saas-contracts';
+import type {
+  RunSummary,
+  ShipmentCurrency,
+  ShipmentView,
+  SystemCheck,
+} from '@/lib/saas-contracts';
 
 export const EXAMPLE_SHIPMENT_OPTIONS = [
   { id: 'express', label: 'Express air worth it', summary: 'Shanghai -> Rotterdam · 4d late' },
@@ -31,6 +36,45 @@ export function formatCentsExact(cents: number): string {
   const dollars = Math.floor(absCents / 100);
   const remainder = absCents % 100;
   return `${negative ? '-' : ''}$${dollars.toLocaleString('en-US')}.${String(remainder).padStart(2, '0')}`;
+}
+
+export function inferShipmentCurrency(shipment: {
+  currency?: ShipmentCurrency;
+  origin: string;
+  destination: string;
+}): ShipmentCurrency {
+  if (shipment.currency) return shipment.currency;
+  const text = `${shipment.origin} ${shipment.destination}`.toLowerCase();
+  if (
+    /\b(jnpt|mumbai|bengaluru|bangalore|mundra|delhi|chennai|hyderabad|pune|kolkata|india)\b/.test(
+      text,
+    )
+  ) {
+    return 'INR';
+  }
+  if (
+    /\b(rotterdam|munich|hamburg|antwerp|lyon|frankfurt|nl|de|be|fr)\b/.test(
+      text,
+    )
+  ) {
+    return 'EUR';
+  }
+  return 'USD';
+}
+
+export function formatCurrencyCents(
+  cents: number,
+  currency: ShipmentCurrency = 'USD',
+): string {
+  const major = cents / 100;
+  const hasFractional = Math.abs(Math.round(cents)) % 100 !== 0;
+  const locale = currency === 'INR' ? 'en-IN' : 'en-US';
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: hasFractional ? 2 : 0,
+    maximumFractionDigits: 2,
+  }).format(major);
 }
 
 /**

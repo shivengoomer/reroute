@@ -83,6 +83,12 @@ export function ApprovalsView() {
     return () => controller.abort();
   }, []);
 
+  React.useEffect(() => {
+    const refresh = () => { void loadRuns(); };
+    window.addEventListener('reroute:workspace-changed', refresh);
+    return () => window.removeEventListener('reroute:workspace-changed', refresh);
+  }, [loadRuns]);
+
   async function handleRejectSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!rejectTarget || rejecting) return;
@@ -109,7 +115,8 @@ export function ApprovalsView() {
     }
   }
 
-  const allRuns = data?.runs ?? runs ?? [];
+  // The queue fetch is newer than the workspace snapshot after navigation.
+  const allRuns = runs ?? data?.runs ?? [];
   // Strictly live-mode runs awaiting approval; preview runs are NEVER approveable.
   const queue = allRuns.filter(
     (run) => run.mode === 'live' && run.status === 'awaiting_approval',

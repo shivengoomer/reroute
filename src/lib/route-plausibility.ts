@@ -116,6 +116,7 @@ export interface CorridorGeometryResult {
   corridorId: string;
   coordinates: [number, number][];
   driveHours: number;
+  truckHours: number;
   distanceKm: number;
   sourceKind: "live" | "cached" | "fixture";
   cachedMinutesAgo?: number;
@@ -170,6 +171,7 @@ export async function fetchCorridorGeometry(
         corridorId,
         coordinates: [spec.origin, spec.dest],
         driveHours: spec.fallbackHours,
+        truckHours: Math.round(spec.fallbackHours * 1.3 * 10) / 10,
         distanceKm: spec.fallbackKm,
         sourceKind: "fixture",
         fetchedAt,
@@ -178,10 +180,12 @@ export async function fetchCorridorGeometry(
     const raw: unknown = await res.json();
     const parsed = osrmGeometryResponseSchema.parse(raw);
     const route = parsed.routes[0];
+    const driveHours = Math.round((route.duration / 3600) * 10) / 10;
     const result: CorridorGeometryResult = {
       corridorId,
       coordinates: route.geometry.coordinates,
-      driveHours: Math.round((route.duration / 3600) * 10) / 10,
+      driveHours,
+      truckHours: Math.round(driveHours * 1.3 * 10) / 10,
       distanceKm: Math.round(route.distance / 1000),
       sourceKind: "live",
       fetchedAt,
@@ -196,6 +200,7 @@ export async function fetchCorridorGeometry(
       corridorId,
       coordinates: [spec.origin, spec.dest],
       driveHours: spec.fallbackHours,
+      truckHours: Math.round(spec.fallbackHours * 1.3 * 10) / 10,
       distanceKm: spec.fallbackKm,
       sourceKind: "fixture",
       fetchedAt,

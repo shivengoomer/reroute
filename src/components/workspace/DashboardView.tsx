@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -16,7 +16,12 @@ import {
   ShieldCheck,
   Terminal,
 } from "lucide-react";
-import { formatCentsExact, formatDateTime } from "@/frontend/format";
+import {
+  formatCurrencyCents,
+  formatDateTime,
+  inferShipmentCurrency,
+} from "@/frontend/format";
+import type { ShipmentCurrency } from "@/lib/saas-contracts";
 import { workflowStage } from "@/lib/workflow-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -144,23 +149,31 @@ function getCostExposure(shipment: ShipmentItem): {
   value: string;
   isPenalty: boolean;
 } {
+  const currency = inferShipmentCurrency(shipment);
   const delayDays = Math.max(0, shipment.currentEtaDays - shipment.deadlineDays);
   const exposureCents = getExposureCents(shipment);
   if (exposureCents > 0) {
     return {
       label: `${delayDays}d delay exposure`,
-      value: formatCentsExact(exposureCents),
+      value: formatCurrencyCents(exposureCents, currency),
       isPenalty: true,
     };
   }
   return {
     label: "Budget cap",
-    value: formatCentsExact(shipment.budgetCapCents),
+    value: formatCurrencyCents(shipment.budgetCapCents, currency),
     isPenalty: false,
   };
 }
 
+const emptySubscribe = () => () => {};
+
 export function DashboardView() {
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
   const {
     data,
     loading,
@@ -196,7 +209,11 @@ export function DashboardView() {
     let waitingCount = 0;
     let closedCount = 0;
     let awaitingStageCount = 0;
-    let totalExposureCents = 0;
+    const exposureByCurrency: Record<ShipmentCurrency, number> = {
+      INR: 0,
+      EUR: 0,
+      USD: 0,
+    };
     let verifyStageCount = 0;
     let quoteStageCount = 0;
     let outcomeStageCount = 0;
@@ -208,7 +225,8 @@ export function DashboardView() {
 
       if (!isClosedOrArchived) {
         openCount += 1;
-        totalExposureCents += getExposureCents(item.shipment);
+        const curr = inferShipmentCurrency(item.shipment);
+        exposureByCurrency[curr] += getExposureCents(item.shipment);
       }
       if (WAITING_STAGES.has(item.stage)) {
         waitingCount += 1;
@@ -236,13 +254,20 @@ export function DashboardView() {
       }
     }
 
+    const formattedExposureParts = (["INR", "EUR", "USD"] as const)
+      .filter((c) => exposureByCurrency[c] > 0)
+      .map((c) => formatCurrencyCents(exposureByCurrency[c], c));
+
     return {
       openCount,
       waitingCount,
       awaitingApprovalCount:
         pendingApprovalCount > 0 ? pendingApprovalCount : awaitingStageCount,
       closedCount,
-      totalExposureCents,
+      exposureSummary:
+        formattedExposureParts.length > 0
+          ? formattedExposureParts.join(" · ")
+          : "$0",
       verifyStageCount,
       aiStageCount,
       quoteStageCount,
@@ -579,11 +604,11 @@ export function DashboardView() {
               </span>
             </CardHeader>
             <CardContent>
-              <div className="flex items-baseline justify-between">
-                <span className="font-mono text-[26px] font-semibold tracking-tight text-[#111111]">
-                  {formatCentsExact(metrics.totalExposureCents)}
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-mono text-[22px] font-semibold tracking-tight text-[#111111]">
+                  {metrics.exposureSummary}
                 </span>
-                <span className="font-mono text-[12px] text-[#185A66]">
+                <span className="shrink-0 font-mono text-[12px] text-[#185A66]">
                   {metrics.closedCount} closed
                 </span>
               </div>
@@ -630,29 +655,33 @@ export function DashboardView() {
           </div>
 
           <div className="mt-4 h-36 w-full">
-            <ChartContainer
-              config={
-                {
-                  count: { label: "Shipments", color: "#3AA6B9" },
-                } satisfies ChartConfig
-              }
-              className="h-full w-full"
-            >
-              <BarChart data={pipelineSegments} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-                <XAxis
-                  dataKey="label"
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 12, fill: "#555555" }}
-                />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar dataKey="count" radius={[8, 8, 8, 8]} maxBarSize={56}>
-                  {pipelineSegments.map((seg) => (
-                    <Cell key={seg.label} fill={seg.color} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ChartContainer>
+            {mounted ? (
+              <ChartContainer
+                config={
+                  {
+                    count: { label: "Shipments", color: "#3AA6B9" },
+                  } satisfies ChartConfig
+                }
+                className="h-full w-full"
+              >
+                <BarChart data={pipelineSegments} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
+                  <XAxis
+                    dataKey="label"
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fontSize: 12, fill: "#555555" }}
+                  />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Bar dataKey="count" radius={[8, 8, 8, 8]} maxBarSize={56}>
+                    {pipelineSegments.map((seg) => (
+                      <Cell key={seg.label} fill={seg.color} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ChartContainer>
+            ) : (
+              <Skeleton className="h-full w-full rounded-[14px]" />
+            )}
           </div>
         </CardContent>
       </Card>
@@ -693,8 +722,65 @@ export function DashboardView() {
       ) : null}
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        <div className="min-w-0 lg:col-span-7">
+        <div className="min-w-0 space-y-6 lg:col-span-7">
           <RecoveryQueue />
+
+          {/* Flattened Three Human Checkpoints Rail (balanced in left column) */}
+          <Card className="overflow-hidden rounded-[20px] border-black/[0.08] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
+            <CardHeader className="border-b border-black/[0.06] pb-4">
+              <div className="flex items-center gap-2">
+                <Layers className="h-4 w-4 text-[#185A66]" aria-hidden="true" />
+                <CardTitle className="text-base font-semibold text-[#111111]">
+                  Human-in-the-loop gates
+                </CardTitle>
+              </div>
+              <CardDescription className="text-[12px] text-[#555555]">
+                AI investigates via read-only MCP tools; server policy computes
+                every cent.
+              </CardDescription>
+            </CardHeader>
+            <div className="divide-y divide-black/[0.06]">
+              <div className="flex items-start justify-between gap-3 px-5 py-3.5">
+                <div>
+                  <p className="text-[13px] font-semibold text-[#111111]">
+                    1. Verify facts
+                  </p>
+                  <p className="text-[12px] text-[#555555]">
+                    Confirm shipment ETA, SLA, and carrier quotes before analysis.
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-full bg-[#F7F5F2] px-2.5 py-0.5 font-mono text-[12px] font-medium text-[#111111]">
+                  {metrics.verifyStageCount}
+                </span>
+              </div>
+              <div className="flex items-start justify-between gap-3 px-5 py-3.5">
+                <div>
+                  <p className="text-[13px] font-semibold text-[#111111]">
+                    2. Exact-quote approval
+                  </p>
+                  <p className="text-[12px] text-[#555555]">
+                    Carrier booking stays locked until explicit operator sign-off.
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-full bg-[#F7F5F2] px-2.5 py-0.5 font-mono text-[12px] font-medium text-[#111111]">
+                  {metrics.quoteStageCount}
+                </span>
+              </div>
+              <div className="flex items-start justify-between gap-3 px-5 py-3.5">
+                <div>
+                  <p className="text-[13px] font-semibold text-[#111111]">
+                    3. Outcome closure
+                  </p>
+                  <p className="text-[12px] text-[#555555]">
+                    Confirm booking receipt or hold decision to close the case.
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-full bg-[#F7F5F2] px-2.5 py-0.5 font-mono text-[12px] font-medium text-[#111111]">
+                  {metrics.outcomeStageCount}
+                </span>
+              </div>
+            </div>
+          </Card>
         </div>
 
         <div className="min-w-0 space-y-6 lg:col-span-5">
@@ -796,63 +882,6 @@ export function DashboardView() {
                 })}
               </div>
             )}
-          </Card>
-
-          {/* Flattened Three Human Checkpoints Rail */}
-          <Card className="overflow-hidden rounded-[20px] border-black/[0.08] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
-            <CardHeader className="border-b border-black/[0.06] pb-4">
-              <div className="flex items-center gap-2">
-                <Layers className="h-4 w-4 text-[#185A66]" aria-hidden="true" />
-                <CardTitle className="text-base font-semibold text-[#111111]">
-                  Human-in-the-loop gates
-                </CardTitle>
-              </div>
-              <CardDescription className="text-[12px] text-[#555555]">
-                AI investigates via read-only MCP tools; server policy computes
-                every cent.
-              </CardDescription>
-            </CardHeader>
-            <div className="divide-y divide-black/[0.06]">
-              <div className="flex items-start justify-between gap-3 px-5 py-3.5">
-                <div>
-                  <p className="text-[13px] font-semibold text-[#111111]">
-                    1. Verify facts
-                  </p>
-                  <p className="text-[12px] text-[#555555]">
-                    Confirm shipment ETA, SLA, and carrier quotes before analysis.
-                  </p>
-                </div>
-                <span className="shrink-0 rounded-full bg-[#F7F5F2] px-2.5 py-0.5 font-mono text-[12px] font-medium text-[#111111]">
-                  {metrics.verifyStageCount}
-                </span>
-              </div>
-              <div className="flex items-start justify-between gap-3 px-5 py-3.5">
-                <div>
-                  <p className="text-[13px] font-semibold text-[#111111]">
-                    2. Exact-quote approval
-                  </p>
-                  <p className="text-[12px] text-[#555555]">
-                    Carrier booking stays locked until explicit operator sign-off.
-                  </p>
-                </div>
-                <span className="shrink-0 rounded-full bg-[#F7F5F2] px-2.5 py-0.5 font-mono text-[12px] font-medium text-[#111111]">
-                  {metrics.quoteStageCount}
-                </span>
-              </div>
-              <div className="flex items-start justify-between gap-3 px-5 py-3.5">
-                <div>
-                  <p className="text-[13px] font-semibold text-[#111111]">
-                    3. Outcome closure
-                  </p>
-                  <p className="text-[12px] text-[#555555]">
-                    Confirm booking receipt or hold decision to close the case.
-                  </p>
-                </div>
-                <span className="shrink-0 rounded-full bg-[#F7F5F2] px-2.5 py-0.5 font-mono text-[12px] font-medium text-[#111111]">
-                  {metrics.outcomeStageCount}
-                </span>
-              </div>
-            </div>
           </Card>
 
           {/* Flattened Recent Outcomes */}

@@ -1,21 +1,5 @@
-import { fetchRouteWeather, type CorridorKey } from "@/lib/route-weather";
-
-export const runtime = "nodejs";
-
-const VALID_CORRIDORS = new Set<CorridorKey>([
-  "rtm-muc",
-  "jnpt-blr",
-  "mundra-ncr",
-  "chennai-hyd",
-]);
-
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const rawCorridor = searchParams.get("corridor") as CorridorKey | null;
-  const corridor: CorridorKey =
-    rawCorridor && VALID_CORRIDORS.has(rawCorridor) ? rawCorridor : "rtm-muc";
-  const weather = await fetchRouteWeather(request.signal, fetch, corridor);
-  return Response.json(weather, {
-    headers: { "Cache-Control": "no-store" },
-  });
-}
+import {liveRouteWeather,parseCorridor} from "@/lib/live-route-signals";
+import {requireUser} from "@/lib/auth";
+import {errorResponse} from "@/lib/http";
+export const runtime="nodejs";
+export async function GET(request:Request){try{await requireUser(request);const corridor=parseCorridor(new URL(request.url).searchParams.get("corridor"));return Response.json(await liveRouteWeather(corridor,request.signal),{headers:{"Cache-Control":"no-store"}});}catch(error){return errorResponse(error);}}

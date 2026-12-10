@@ -84,3 +84,24 @@ Fix: changed closure copy to verifying a decision/mock receipt, added h1/edit an
 Generated: a direct state-setting refresh effect and a scripted wrapper edit for embedded views.
 Problem: React lint rejected the refresh effect; one wrapper script stopped at a missing marker. Restored investigations could also lose their case context, and an automatic query intent could repeat on refresh.
 Fix: refresh through abortable async fetch callbacks, complete the missing wrapper, verify matching shipment IDs, preserve the latest saved run and consume the auto intent once. Lint/types/build and local case checks passed. Hold/escalation approval is explicitly labeled not needed rather than displayed as completed.
+
+
+## 2026-12-10 Data provenance and corridor verification
+Generated: corridor map presets with simulated savings/recommendations, default Rotterdam–Munich weather, and fixture fallbacks for failed road/weather requests.
+Problem: these could be mistaken for evidence about the user's saved shipment. An invented baseline line and a fixed truck multiplier also appeared as route information.
+Fix: bind weather to supported shipment endpoints; explicitly report unavailable for unsupported/failed provider data; require sessions and validated corridor IDs; remove preset commercial figures and the false baseline line; show provider driving estimates with their actual profile. Added a targeted no-substitution/corridor regression test and checked actual OSRM/Open-Meteo sources.
+
+## 10 December 2026 — Approval queue refresh
+Generated: the approval view fetched current runs but selected the workspace snapshot first.
+Problem: a previously loaded empty workspace list could hide newly fetched pending proposals.
+Fix: prefer the page's current run response and refresh it on workspace-change events. Preserve the live/awaiting-approval filter; failed and preview runs cannot be approved.
+
+## 10 December 2026 — Hero video hydration
+Generated: the hero zoom animation style depended on the device reduced-motion hook during render.
+Problem: the server rendered no animation while the client rendered the zoom, causing a hydration warning.
+Fix: keep the class and initial inline style identical across server and client; define zoom and reduced-motion overrides in CSS. Playback preference remains enforced in the effect.
+
+## 10 December 2026 — Footer icon export
+Generated: Antigravity's footer used a Github icon export from lucide-react.
+Problem: the installed Lucide version does not export that brand icon, so the page failed compilation.
+Fix: use the existing ArrowUpRight icon for the external repository link and validate against the installed package.

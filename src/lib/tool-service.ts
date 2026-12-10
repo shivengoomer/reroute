@@ -3,7 +3,8 @@ import { resolveRunScenario } from "./operations";
 import { costSchema, scenarioSchema, routeSchema } from "./contracts";
 import { estimate, carrierInstructionDetected } from "./policy";
 import { mockBook } from "./carrier";
-import { fetchRouteWeather, routeWeatherSchema } from "./route-weather";
+import { routeWeatherSchema } from "./route-weather";
+import {liveRouteWeather,shipmentCorridor} from "./live-route-signals";
 import type { Claims } from "./security";
 const empty = z.object({}).strict();
 export const toolInputs = {
@@ -39,7 +40,7 @@ const toolOutputs = {
     budgetCapUsd: z.number(),
     policy: z.string(),
   }),
-  get_route_weather: routeWeatherSchema,
+  get_route_weather: z.union([routeWeatherSchema,z.object({available:z.literal(false),reason:z.string()})]),
   search_alternate_routes: z.array(routeSchema).max(8),
   estimate_cost: costSchema,
   draft_customer_notice: z.object({
@@ -68,9 +69,9 @@ export const toolDescriptions: Record<ToolName, string> = {
   get_sla_contract:
     "Read daily late penalty, booking budget, and decision policy.",
   get_route_weather:
-    "Read normalized corridor weather signals (Rotterdam, Frankfurt, Munich). Evidence only; never use in cost or policy math.",
+    "Read live or timestamped cached weather for the selected shipment corridor. If unsupported/unavailable, report unavailable rather than inventing weather. Evidence only; never use in cost or policy math.",
   search_alternate_routes:
-    "Read seeded carrier options. attempt=2 is permitted only after a transient first-attempt failure.",
+    "Read carrier quotes supplied in this case. attempt=2 is permitted only after a transient first-attempt failure.",
   estimate_cost:
     "Compute exact integer-cent booking cost, late penalty and total. routeId=current compares staying put. Never do money math yourself.",
   draft_customer_notice:
@@ -111,9 +112,13 @@ export async function executeTool(
           "If current route is on time, hold. Budget caps new booking cost. If all alternatives exceed it, escalate. Otherwise minimize booking cost plus late penalty; reroute only when lower than staying. Priority ties prefer faster arrival; standard ties prefer lower booking cost, then faster arrival, then route ID.",
       };
       break;
-    case "get_route_weather":
-      output = await fetchRouteWeather(signal);
+    case "get_route_weather": {
+      const corridor=shipmentCorridor(scenario.shipment.origin,scenario.shipment.destination);
+      if(!corridor)output={available:false,reason:"Weather coverage is not configured for this shipment lane."};
+      else try{output={...await liveRouteWeather(corridor,signal),corridor:`${scenario.shipment.origin} -> ${scenario.shipment.destination}`};}
+      catch(error){signal.throwIfAborted();output={available:false,reason:error instanceof Error?error.message:"Weather provider unavailable."};}
       break;
+    }
     case "search_alternate_routes": {
       const args = toolInputs.search_alternate_routes.parse(input);
       if (scenario.transientFailure && args.attempt === 1)

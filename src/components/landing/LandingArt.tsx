@@ -60,6 +60,9 @@ export function CompanionFigure({
       {/* Soft ground shadow */}
       <ellipse cx="40" cy="91" rx="22" ry="4" fill="#151515" fillOpacity="0.08" />
 
+      <path d="M24 59Q14 61 12 73" stroke={primary} strokeWidth="7" strokeLinecap="round" />
+      <path className="companion-arm-right" d="M56 59Q66 61 68 73" stroke={primary} strokeWidth="7" strokeLinecap="round" />
+
       {/* Torso */}
       <path
         d="M22 64C22 55 30 50 40 50C50 50 58 55 58 64V84C58 87.3 55.3 90 52 90H28C24.7 90 22 87.3 22 84V64Z"
@@ -94,11 +97,14 @@ export function CompanionFigure({
         fillOpacity="0.45"
       />
 
-      {/* Eyes */}
+      {/* Eyes move only inside the scoped interactive landing scene. */}
+      <g className="companion-eyes">
       <circle cx="32" cy="33" r="3" fill="#151515" />
       <circle cx="48" cy="33" r="3" fill="#151515" />
       <circle cx="31" cy="32" r="1" fill="#ffffff" />
       <circle cx="47" cy="32" r="1" fill="#ffffff" />
+
+      </g>
 
       {/* Smile */}
       <path

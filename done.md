@@ -2,6 +2,10 @@
 
 Updated: 10 December 2026. Records actual implementation and verification. This is not a submission-readiness claim.
 
+## Latest verification — 10 December 2026
+
+See [WORKFLOW_VERIFICATION.md](WORKFLOW_VERIFICATION.md) for current evidence. The app has a public landing page, native auth and a private workspace; public demo/seeded scenario access is removed. Google/email delivery are deferred at the owner's request. The current suite has 58 passing tests, real HTTP/Mongo approval/closure checks, successful Langfuse tool-trace readback, live OSRM and correctly labeled cached Open-Meteo data. Groq still rejects the configured key with HTTP 401 `invalid_api_key`; successful LLM generation and live-model Stop remain unverified. Road/weather application paths now return unavailable rather than fixtures, and map preset prices/savings were removed. Earlier entries below describe historical implementation stages where they differ.
+
 ## Product and approved flow
 
 A case-centered shipment recovery SaaS for an operations coordinator:
@@ -109,3 +113,19 @@ PRODUCT_PLAN.md, PLAN.md, AGENTS.md, README.md, REQUIREMENTS.md, DECISIONS.md, A
 5. Owner records the 2–5 minute face-cam demo, sets Drive link to Anyone with the link — Viewer, verifies links, and submits the form.
 
 Deadline: 15 December 2026, 10:00 PM IST. The live deployment and face-cam video are mandatory; submission is not complete.
+
+## Approval queue check — 10 December 2026
+- Fixed stale workspace data overriding the fresh approval queue response; workspace changes refresh the queue.
+- Actual database check: one case, eight completed preview runs, three failed live runs, zero awaiting approvals. No owner records modified.
+- Updated Groq credential still returns HTTP 401 `invalid_api_key`; a successful live recommendation remains blocked.
+
+## Landing films, sound and LineSpiral — 10 December 2026
+- Integrated all three owner-generated films: hero recovery team, route comparison and human approval. Optimized silent desktop/mobile copies and local poster frames; originals preserved.
+- Visible films autoplay and loop; offscreen/hidden pages pause playback. Added a gentle hero zoom and retained reduced-motion stills. Removed every decorative video Play/Pause overlay as requested.
+- Added optional quiet original Web Audio music and interaction tones. Starts only after Sound on, stops when disabled and suspends in hidden tabs.
+- Integrated the supplied React Bits LineSpiral with sand/sage/clay colors, light mode, slow motion, edge fading, one-times pixel ratio, cursor response, no click bursts and reduced-motion support. No dependency added.
+- Browser verified all three video sources and loop flags, source selection for 390px mobile, zero horizontal overflow, zero pause controls, real sound-toggle state changes and no console errors in the corrected preview. Verified the example budget escalation interaction.
+- Strict TypeScript and changed-file lint passed; 58 regression tests passed before the final background-only change. Production build verification recorded in the session.
+- Preview: http://localhost:3000/ . No reverse proxy or form submission.
+
+- Hero headline: italic serif emphasis on “clear” with a warm ochre hand-drawn SVG underline; no new dependency or font download.

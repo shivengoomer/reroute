@@ -37,3 +37,11 @@ test("route weather normalizes Open-Meteo response without raw API text", async 
   assert.equal(result.waypoints[2].waypoint, "Munich");
   assert.equal(result.waypoints[2].condition, "Clear");
 });
+
+test("application weather never substitutes fixtures or another shipment corridor",async()=>{
+ const {liveRouteWeather,shipmentCorridor,parseCorridor}=await import("../src/lib/live-route-signals");
+ assert.equal(shipmentCorridor("Chennai Port","Hyderabad ICD"),"chennai-hyd");
+ assert.equal(shipmentCorridor("Tokyo","Osaka"),null);
+ assert.throws(()=>parseCorridor("unknown"));
+ await assert.rejects(()=>liveRouteWeather("chennai-hyd",undefined,async()=>{throw new Error("offline");}),/unavailable/);
+});

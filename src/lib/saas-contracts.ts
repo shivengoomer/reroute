@@ -15,12 +15,15 @@ export const userSchema = z.object({
 });
 export type AppUser = z.infer<typeof userSchema>;
 const cents = z.number().int().min(0).max(100000000);
+export const currencyEnum = z.enum(["USD", "INR", "EUR"]);
+export type ShipmentCurrency = z.infer<typeof currencyEnum>;
 export const shipmentInputSchema = z
   .object({
     reference: z.string().trim().min(2).max(60),
     customerName: z.string().trim().min(2).max(100),
     origin: z.string().trim().min(2).max(120),
     destination: z.string().trim().min(2).max(120),
+    currency: currencyEnum.optional(),
     cargoValueCents: cents,
     deadlineDays: z.number().int().min(0).max(60),
     currentEtaDays: z.number().int().min(0).max(60),
@@ -67,6 +70,7 @@ export const shipmentViewSchema = z.object({
   customerName: z.string(),
   origin: z.string(),
   destination: z.string(),
+  currency: currencyEnum.default("USD"),
   status: z.enum(["at_risk", "on_time", "booked", "escalated", "archived"]),
   source: z.enum(["example", "workspace"]),
   deadlineDays: z.number(),

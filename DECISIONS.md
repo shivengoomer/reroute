@@ -97,3 +97,9 @@ Chosen: a narrow MCP clarification tool returns a question; the server transacti
 Alternatives: let the model invent missing facts, treat a report as completion, or equate a mock booking with delivery.
 Why: preserve ownership of facts and consequential actions; ensure complete workflow without false claims.
 Trade-off: deliberate human checkpoints add steps. One active investigation per case avoids contradictory approvals; superseded results cannot authorize a booking.
+
+## Landing media and background
+Chosen: local optimized MP4 films with mobile variants, CSS hero zoom, an opt-in original Web Audio phrase, and the owner's supplied React Bits LineSpiral.
+Alternatives: extracting large frame sequences, an external video host, or loading a full animation library.
+Why: the three desktop films total about 1.9 MB, the page can keep real text and interactive budget controls, and no extra service or dependency is needed. Palette and motion were reviewed with Antigravity.
+Trade-off: source clips restart at their native boundaries; looping is not claimed to be seamless. Reduced-motion users see posters. WebGL absence leaves the warm static hero atmosphere. Visible video overlays were removed at the owner's explicit request.
