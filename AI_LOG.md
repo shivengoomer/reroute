@@ -73,3 +73,14 @@ Fix: allow the exact configured APP_URL origin in addition to the request origin
 Generated: the earlier dashboard gave many bordered sections similar weight, and phone shipment tables required horizontal scrolling to reach actions.
 Problem: the owner found the visual hierarchy and component presentation inadequate and supplied a replacement design.
 Fix: rebuilt the dashboard composition and shared palette/type/control system, simplified the agent and account screens, and added mobile shipment cards. Browser checks confirmed phone search retained the correct case and exposed both View case and Compare routes.
+
+
+## 2026-12-10 Antigravity case UI review
+Generated: a new shell, Overview, case queue, case workspace and History components.
+Problem: the generated Overview said to confirm final delivery although the carrier is mocked; the case header lacked a semantic h1/Edit facts action, and generated auth/workspace event names did not match the application events.
+Fix: changed closure copy to verifying a decision/mock receipt, added h1/edit and phone metric hierarchy, and matched reroute-prefixed events. Browser verification completed a missing-budget case through escalation, human closure and History, with no phone overflow.
+
+## 2026-12-10 Checkpoint refresh and contextual navigation
+Generated: a direct state-setting refresh effect and a scripted wrapper edit for embedded views.
+Problem: React lint rejected the refresh effect; one wrapper script stopped at a missing marker. Restored investigations could also lose their case context, and an automatic query intent could repeat on refresh.
+Fix: refresh through abortable async fetch callbacks, complete the missing wrapper, verify matching shipment IDs, preserve the latest saved run and consume the auto intent once. Lint/types/build and local case checks passed. Hold/escalation approval is explicitly labeled not needed rather than displayed as completed.

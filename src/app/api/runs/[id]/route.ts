@@ -1,7 +1,7 @@
 import { requireUser } from "@/lib/auth";
 import { getRun, runSummary, assertRunCurrent } from "@/lib/operations";
 import { claims, sign, sessionFor } from "@/lib/security";
-import { errorResponse } from "@/lib/http";
+import { errorResponse, ServiceError } from "@/lib/http";
 import { runDetailSchema } from "@/lib/saas-contracts";
 export async function GET(
   request: Request,
@@ -13,15 +13,22 @@ export async function GET(
     let proposal = doc.proposal
       ? { ...doc.proposal, proposalToken: null as string | null }
       : null;
+    let eligibilityReason: string | null = null;
     if (
       proposal &&
       doc.status === "awaiting_approval" &&
       new Date(proposal.expiresAt).getTime() > Date.now()
     ) {
-      await assertRunCurrent(user, doc);
+      let eligible = true;
+      try { await assertRunCurrent(user, doc); }
+      catch(error) {
+        if (!(error instanceof ServiceError) || error.status !== 409) throw error;
+        eligible = false;
+        eligibilityReason = "This historical proposal is no longer eligible. Verify the current case and investigate again.";
+      }
       const chosenId = proposal.report.chosenRouteId;
       const route = proposal.options.find((r) => r.routeId === chosenId);
-      if (route)
+      if (route && eligible)
         proposal = {
           ...proposal,
           proposalToken: sign(
@@ -42,6 +49,8 @@ export async function GET(
       {
         run: runDetailSchema.parse({
           ...runSummary(doc),
+          events: doc.events,
+          eligibilityReason,
           proposal,
           booking: doc.booking,
         }),

@@ -1,830 +1,720 @@
 "use client";
 
-import * as React from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
   ArrowRight,
-  ArrowUpRight,
-  Check,
   CheckCircle2,
-  ClipboardCheck,
-  Bot,
-  Clock3,
-  Loader2,
-  Package,
+  Clock,
+  FolderOpen,
+  History,
+  Layers,
   Plus,
   RefreshCw,
-  Route,
   ShieldCheck,
 } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import {
-  EXAMPLE_SHIPMENT_OPTIONS,
-  computeHoldPenaltyCents,
-  formatCentsExact,
-  formatDateTime,
-  type ExampleShipmentId,
-} from "@/frontend/format";
-import { createShipment } from "@/frontend/saas-api";
-import { useWorkspace } from "./WorkspaceProvider";
-import { MobileShipmentList } from "./MobileShipmentList";
-import { RunStatusBadge, ShipmentStatusBadge, TierBadge } from "./StatusBadge";
+import { formatCentsExact, formatDateTime } from "@/frontend/format";
+import { workflowStage } from "@/lib/workflow-state";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
-  CardDescription,
 } from "@/components/ui/card";
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-} from "@/components/ui/chart";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { ShipmentView } from "@/lib/saas-contracts";
+import { Skeleton } from "@/components/ui/skeleton";
+import { RecoveryQueue } from "./RecoveryQueue";
+import { SourceBadge, TierBadge } from "./StatusBadge";
+import { useWorkspace } from "./WorkspaceProvider";
 
-const exposure = (s: ShipmentView) =>
-  computeHoldPenaltyCents(
-    s.currentEtaDays,
-    s.deadlineDays,
-    s.penaltyPerDayCents,
-  );
-const chartConfig = {
-  penalty: { label: "Cost of staying (USD)", color: "#4a154b" },
+type WorkspaceContextValue = ReturnType<typeof useWorkspace>;
+type WorkspaceDataType = NonNullable<WorkspaceContextValue["data"]>;
+type ShipmentItem = WorkspaceDataType["shipments"][number];
+type RunItem = WorkspaceDataType["runs"][number];
+type WorkflowStage = ReturnType<typeof workflowStage>;
+type TransportStatus = ShipmentItem["status"];
+
+const WAITING_STAGES = new Set<WorkflowStage>([
+  "verify_facts",
+  "needs_input",
+  "review_decision",
+  "awaiting_approval",
+  "verify_outcome",
+]);
+
+const STAGE_META: Record<
+  WorkflowStage,
+  { label: string; badgeClass: string; hint: string }
+> = {
+  verify_facts: {
+    label: "Verify facts",
+    badgeClass: "border-[#e6d4f0] bg-[#f9f0ff] text-[#4a154b]",
+    hint: "Confirm case facts before AI analysis",
+  },
+  needs_input: {
+    label: "Needs input",
+    badgeClass: "border-[#f3d4a0] bg-[#fff8eb] text-[#8a5200]",
+    hint: "Resolve missing route or shipment details",
+  },
+  ready: {
+    label: "Ready for AI",
+    badgeClass: "border-[#d6e4f5] bg-[#f3f8ff] text-[#1d4e89]",
+    hint: "Open case to run AI investigation",
+  },
+  running: {
+    label: "Analyzing",
+    badgeClass: "border-[#e6d4f0] bg-[#f9f0ff] text-[#4a154b]",
+    hint: "AI investigation in progress",
+  },
+  review_decision: {
+    label: "Review decision",
+    badgeClass: "border-[#f3d4a0] bg-[#fff8eb] text-[#8a5200]",
+    hint: "Review policy outcome inside case",
+  },
+  awaiting_approval: {
+    label: "Awaiting approval",
+    badgeClass: "border-[#e6b8d2] bg-[#fdf2f8] text-[#831843]",
+    hint: "Manager approval required before booking",
+  },
+  verify_outcome: {
+    label: "Verify outcome",
+    badgeClass: "border-[#cce3d4] bg-[#f2fbf5] text-[#146c38]",
+    hint: "Confirm delivery and close case",
+  },
+  closed: {
+    label: "Closed",
+    badgeClass: "border-[#dcd6df] bg-[#f7f4f8] text-[#4a484c]",
+    hint: "Case outcome verified",
+  },
+  archived: {
+    label: "Archived",
+    badgeClass: "border-[#e5dfe8] bg-[#f7f4f8] text-[#616061]",
+    hint: "Archived case",
+  },
 };
 
-export function DashboardView() {
-  const { data, loading, error, isDemo, canMutate, reload } = useWorkspace();
-  const [sampleDialogOpen, setSampleDialogOpen] = React.useState(false);
-  const [addingExampleId, setAddingExampleId] =
-    React.useState<ExampleShipmentId | null>(null);
-  const [actionError, setActionError] = React.useState<string | null>(null);
-  const [filter, setFilter] = React.useState("active");
+const TRANSPORT_STATUS_LABEL: Record<TransportStatus, string> = {
+  at_risk: "At risk",
+  on_time: "On time",
+  booked: "Booked",
+  escalated: "Escalated",
+  archived: "Archived",
+};
 
-  async function addExample(id: ExampleShipmentId) {
-    if (!canMutate || addingExampleId) return;
-    setAddingExampleId(id);
-    setActionError(null);
-    try {
-      await createShipment({ exampleId: id });
-      await reload();
-      setSampleDialogOpen(false);
-    } catch (e) {
-      setActionError(e instanceof Error ? e.message : "Unable to add example.");
-    } finally {
-      setAddingExampleId(null);
-    }
+interface CaseWithStage {
+  shipment: ShipmentItem;
+  latestRun: RunItem | undefined;
+  stage: WorkflowStage;
+}
+
+function getCostExposure(shipment: ShipmentItem): {
+  label: string;
+  value: string;
+  isPenalty: boolean;
+} {
+  const delayDays = Math.max(0, shipment.currentEtaDays - shipment.deadlineDays);
+  if (delayDays > 0 && shipment.penaltyPerDayCents > 0) {
+    return {
+      label: `${delayDays}d delay exposure`,
+      value: formatCentsExact(delayDays * shipment.penaltyPerDayCents),
+      isPenalty: true,
+    };
   }
+  return {
+    label: "Budget cap",
+    value: formatCentsExact(shipment.budgetCapCents),
+    isPenalty: false,
+  };
+}
 
-  if (loading && !data)
+export function DashboardView() {
+  const {
+    data,
+    loading,
+    refreshing,
+    error,
+    user,
+    isDemo,
+    canMutate,
+    pendingApprovalCount,
+    reload,
+  } = useWorkspace();
+
+  const casesWithStage = useMemo<CaseWithStage[]>(() => {
+    if (!data) return [];
+    const runById = new Map<string, RunItem>();
+    for (const run of data.runs) {
+      runById.set(run.id, run);
+    }
+    return data.shipments.map((shipment) => {
+      const latestRun = shipment.latestRunId
+        ? runById.get(shipment.latestRunId)
+        : undefined;
+      return {
+        shipment,
+        latestRun,
+        stage: workflowStage(shipment, latestRun),
+      };
+    });
+  }, [data]);
+
+  const metrics = useMemo(() => {
+    let openCount = 0;
+    let waitingCount = 0;
+    let closedCount = 0;
+    let awaitingStageCount = 0;
+
+    for (const item of casesWithStage) {
+      if (item.stage !== "closed" && item.stage !== "archived") {
+        openCount += 1;
+      }
+      if (WAITING_STAGES.has(item.stage)) {
+        waitingCount += 1;
+      }
+      if (item.stage === "awaiting_approval") {
+        awaitingStageCount += 1;
+      }
+      if (item.stage === "closed") {
+        closedCount += 1;
+      }
+    }
+
+    return {
+      openCount,
+      waitingCount,
+      awaitingApprovalCount:
+        pendingApprovalCount > 0 ? pendingApprovalCount : awaitingStageCount,
+      closedCount,
+    };
+  }, [casesWithStage, pendingApprovalCount]);
+
+  const recentActiveCases = useMemo(() => {
+    return casesWithStage
+      .filter(
+        (item) => item.stage !== "closed" && item.stage !== "archived",
+      )
+      .slice()
+      .sort(
+        (a, b) =>
+          Date.parse(b.shipment.updatedAt) - Date.parse(a.shipment.updatedAt),
+      )
+      .slice(0, 5);
+  }, [casesWithStage]);
+
+  const recentOutcomes = useMemo(() => {
+    return casesWithStage
+      .filter(
+        (item) => item.stage === "closed" || item.stage === "archived",
+      )
+      .slice()
+      .sort(
+        (a, b) =>
+          Date.parse(b.shipment.updatedAt) - Date.parse(a.shipment.updatedAt),
+      )
+      .slice(0, 3);
+  }, [casesWithStage]);
+
+  const firstExampleCase = useMemo(() => {
     return (
-      <div
-        className="space-y-6"
-        aria-busy="true"
-        aria-label="Loading dashboard"
-      >
-        <div className="h-16 w-2/3 animate-pulse rounded-xl bg-muted" />
-        <div className="grid gap-4 sm:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-32 animate-pulse rounded-2xl border bg-muted/40"
-            />
-          ))}
+      casesWithStage.find((item) => item.shipment.source === "example")
+        ?.shipment ?? casesWithStage[0]?.shipment ?? null
+    );
+  }, [casesWithStage]);
+
+  if (loading && !data) {
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-2">
+            <Skeleton className="h-8 w-40 rounded" />
+            <Skeleton className="h-4 w-72 rounded" />
+          </div>
+          <Skeleton className="h-10 w-44 rounded-full" />
         </div>
-        <div className="h-80 animate-pulse rounded-2xl border bg-muted/30" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <Skeleton className="h-28 rounded-2xl" />
+          <Skeleton className="h-28 rounded-2xl" />
+          <Skeleton className="h-28 rounded-2xl" />
+          <Skeleton className="h-28 rounded-2xl" />
+        </div>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <Skeleton className="h-96 rounded-2xl lg:col-span-7" />
+          <div className="space-y-6 lg:col-span-5">
+            <Skeleton className="h-72 rounded-2xl" />
+            <Skeleton className="h-44 rounded-2xl" />
+          </div>
+        </div>
       </div>
     );
-  if (!data)
+  }
+
+  if (error && !data) {
     return (
-      <Card role="alert">
+      <Card className="rounded-2xl border-[#e5dfe8] bg-white shadow-none">
         <CardHeader>
-          <CardTitle>We couldn’t load your workspace</CardTitle>
-          <CardDescription>{error}</CardDescription>
+          <div className="flex items-center gap-2 text-[#831843]">
+            <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+            <CardTitle className="text-lg font-semibold text-[#1d1c1d]">
+              Unable to load workspace overview
+            </CardTitle>
+          </div>
+          <CardDescription className="text-sm text-[#616061]">
+            {error}
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button variant="outline" onClick={() => void reload()}>
-            <RefreshCw />
-            Try again
+          <Button
+            type="button"
+            onClick={() => void reload()}
+            className="rounded-full bg-[#4a154b] px-5 text-white hover:bg-[#3a103b]"
+          >
+            <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
+            Retry
           </Button>
         </CardContent>
       </Card>
     );
+  }
 
-  const active = data.shipments.filter((s) => s.status !== "archived");
-  const risk = active
-    .filter((s) => s.status === "at_risk" || s.status === "escalated")
-    .sort((a, b) => exposure(b) - exposure(a));
-  const open = active.filter((s) => s.status !== "booked");
-  const pending = data.runs.filter(
-    (r) => r.mode === "live" && r.status === "awaiting_approval",
-  );
-  const totalExposure = open.reduce((sum, s) => sum + exposure(s), 0);
-  const booked = active.filter((s) => s.status === "booked").length;
-  const rows = [...active]
-    .filter(
-      (s) =>
-        filter === "active" ||
-        (filter === "risk"
-          ? s.status === "at_risk" || s.status === "escalated"
-          : s.status === "on_time"),
-    )
-    .sort((a, b) => exposure(b) - exposure(a));
-  const chartData = [...open]
-    .sort((a, b) => exposure(b) - exposure(a))
-    .slice(0, 6)
-    .map((s) => ({ reference: s.reference, penalty: exposure(s) / 100 }));
-  const first = risk[0] ?? active[0];
-  const nextLink = pending[0]
-    ? `/console?run=${encodeURIComponent(pending[0].id)}`
-    : first
-      ? `/console?scenario=${encodeURIComponent(first.id)}`
-      : "/shipments/new";
-  const metrics = [
-    {
-      label: "Active shipments",
-      value: String(active.length),
-      detail: isDemo ? "Seeded examples to explore" : "In your workspace",
-      icon: Package,
-      tone: "bg-[#f7f3f8] text-[#454245]",
-      href: "/shipments",
-    },
-    {
-      label: "Needs attention",
-      value: String(risk.length),
-      detail: "Delayed or awaiting escalation",
-      icon: AlertTriangle,
-      tone: "bg-[#fff1ec] text-[#a93210]",
-      href: "/shipments",
-    },
-    {
-      label: "Cost of staying",
-      value: formatCentsExact(totalExposure).replace(/\.00$/, ""),
-      detail: "Expected penalties · open shipments",
-      icon: ArrowUpRight,
-      tone: "bg-[#f4ede4] text-[#696969]",
-      href: "#exposure",
-    },
-    {
-      label: "Awaiting approval",
-      value: String(pending.length),
-      detail: `${booked} simulated ${booked === 1 ? "booking" : "bookings"} confirmed`,
-      icon: ClipboardCheck,
-      tone: "bg-[#f9f0ff] text-[#4a154b]",
-      href: "/approvals",
-    },
-  ];
+  const isGuestView = !user || isDemo;
+  const isEmptyPrivateWorkspace = !isDemo && casesWithStage.length === 0;
+  const snapshotLabel = isGuestView
+    ? "Example workspace"
+    : data?.settings.workspaceName ?? "Workspace";
 
   return (
-    <div className="space-y-8 dashboard-overview">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
-            <span>Workspace overview</span>
-            {isDemo && (
-              <span className="rounded-full bg-[#f4ede4] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider">
-                Demo
-              </span>
-            )}
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 border-b border-[#e5dfe8] pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight text-[#1d1c1d]">
+              Overview
+            </h1>
+            <Badge
+              variant="outline"
+              className="rounded-full border-[#e5dfe8] bg-[#f7f4f8] px-2.5 py-0.5 text-xs font-medium text-[#616061]"
+            >
+              {snapshotLabel}
+              {refreshing ? " · Refreshing" : ""}
+            </Badge>
+            {user && !isDemo && !canMutate ? (
+              <Badge
+                variant="outline"
+                className="rounded-full border-[#e6d4f0] bg-[#f9f0ff] px-2.5 py-0.5 text-xs font-medium text-[#4a154b]"
+              >
+                Viewer access
+              </Badge>
+            ) : null}
           </div>
-          <h1 className="text-[30px] font-bold tracking-[-0.7px] text-[#1d1d1d] sm:text-[34px]">
-            Your operations, in focus.
-          </h1>
-          <p className="mt-2 text-[14px] text-muted-foreground">
-            {risk.length
-              ? `${risk.length} shipments need attention. Here’s where to start.`
-              : "Everything you need to make your next shipment decision."}
+          <p className="max-w-2xl text-sm text-[#616061]">
+            Manage shipment recovery cases, review human checkpoints, and
+            track carrier booking approvals.
           </p>
         </div>
-        <Button asChild variant="outline">
-          <Link href={canMutate ? "/shipments/new" : "/shipments"}>
-            {canMutate ? <Plus /> : <Package />}
-            {canMutate ? "Add shipment" : "All shipments"}
-          </Link>
-        </Button>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {canMutate ? (
+            <Link
+              href="/intake"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#4a154b] px-5 text-sm font-medium text-white transition-colors hover:bg-[#3a103b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              New recovery case
+            </Link>
+          ) : isGuestView ? (
+            <>
+              {firstExampleCase ? (
+                <Link
+                  href={`/cases/${encodeURIComponent(firstExampleCase.id)}`}
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[#e6d4f0] bg-[#f9f0ff] px-4 text-sm font-medium text-[#4a154b] transition-colors hover:bg-[#f1e0fc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2"
+                >
+                  Open example case
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              ) : null}
+              <Link
+                href="/auth?mode=register"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#4a154b] px-5 text-sm font-medium text-white transition-colors hover:bg-[#3a103b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2"
+              >
+                Create workspace
+              </Link>
+            </>
+          ) : (
+            <Link
+              href="/cases"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[#e6d4f0] bg-[#f9f0ff] px-4 text-sm font-medium text-[#4a154b] transition-colors hover:bg-[#f1e0fc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2"
+            >
+              View recovery cases
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          )}
+        </div>
       </div>
-      {error && (
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-3 rounded-xl border border-destructive/20 bg-[#fff1ec] p-4 text-sm text-destructive"
-        >
-          {error}
-          <Button variant="outline" onClick={() => void reload()}>
+
+      {error && data ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e6b8d2] bg-[#fdf2f8] px-4 py-3 text-sm text-[#831843]">
+          <span>Could not refresh workspace snapshot: {error}</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void reload()}
+            className="rounded-full border-[#e6b8d2] bg-white text-[#831843] hover:bg-[#f9f0ff]"
+          >
+            <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             Retry
           </Button>
         </div>
-      )}
-      <div className="grid grid-cols-2 gap-x-6 gap-y-6 border-y border-[#e6e6e6] py-6 lg:grid-cols-4">
-        {metrics.map((m, i) => (
-          <div
-            key={m.label}
-            className={`min-w-0 ${i ? "lg:border-l lg:pl-6" : ""}`}
-          >
-            <p className="text-[13px] font-medium text-[#696969]">{m.label}</p>
-            <p className="mt-3 text-[28px] font-bold leading-none tracking-[-1px] text-[#4a154b] tabular-nums sm:text-[36px]">
-              {m.value}
-            </p>
-            <p className="mt-2.5 text-xs leading-relaxed text-[#696969]">
-              {m.detail}
-            </p>
-          </div>
-        ))}
+      ) : null}
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Link
+          href="/cases"
+          className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2"
+        >
+          <Card className="h-full rounded-2xl border-[#e5dfe8] bg-white shadow-none transition-colors group-hover:border-[#4a154b]/40 group-hover:bg-[#f7f4f8]/60">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-xs font-medium uppercase tracking-wide text-[#616061]">
+                Open cases
+              </CardTitle>
+              <FolderOpen
+                className="h-4 w-4 text-[#4a154b]"
+                aria-hidden="true"
+              />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-[#1d1c1d]">
+                {metrics.openCount}
+              </div>
+              <p className="mt-1 text-xs text-[#616061]">
+                Excludes closed and archived
+              </p>
+            </CardContent>
+          </Card>
+        </Link>
+
+        <Link
+          href="/cases"
+          className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2"
+        >
+          <Card className="h-full rounded-2xl border-[#e5dfe8] bg-white shadow-none transition-colors group-hover:border-[#4a154b]/40 group-hover:bg-[#f7f4f8]/60">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-xs font-medium uppercase tracking-wide text-[#616061]">
+                Waiting on you
+              </CardTitle>
+              <Clock className="h-4 w-4 text-[#4a154b]" aria-hidden="true" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-[#1d1c1d]">
+                {metrics.waitingCount}
+              </div>
+              <p className="mt-1 text-xs text-[#616061]">
+                Fact checks, approvals, or closure
+              </p>
+            </CardContent>
+          </Card>
+        </Link>
+
+        <Link
+          href="/approvals"
+          className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2"
+        >
+          <Card className="h-full rounded-2xl border-[#e5dfe8] bg-white shadow-none transition-colors group-hover:border-[#4a154b]/40 group-hover:bg-[#f7f4f8]/60">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-xs font-medium uppercase tracking-wide text-[#616061]">
+                Awaiting approval
+              </CardTitle>
+              <ShieldCheck
+                className="h-4 w-4 text-[#4a154b]"
+                aria-hidden="true"
+              />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-[#1d1c1d]">
+                {metrics.awaitingApprovalCount}
+              </div>
+              <p className="mt-1 text-xs text-[#616061]">
+                Quotes held for booking sign-off
+              </p>
+            </CardContent>
+          </Card>
+        </Link>
+
+        <Link
+          href="/history"
+          className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2"
+        >
+          <Card className="h-full rounded-2xl border-[#e5dfe8] bg-white shadow-none transition-colors group-hover:border-[#4a154b]/40 group-hover:bg-[#f7f4f8]/60">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-xs font-medium uppercase tracking-wide text-[#616061]">
+                Closed outcomes
+              </CardTitle>
+              <CheckCircle2
+                className="h-4 w-4 text-[#4a154b]"
+                aria-hidden="true"
+              />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-semibold text-[#1d1c1d]">
+                {metrics.closedCount}
+              </div>
+              <p className="mt-1 text-xs text-[#616061]">
+                Verified case resolutions
+              </p>
+            </CardContent>
+          </Card>
+        </Link>
       </div>
-      <section className="recovery-atmosphere grid gap-6 overflow-hidden rounded-2xl border border-[#eadfeb] p-6 sm:p-8 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:gap-10">
-        <div>
-          <div className="mb-4 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[1px] text-[#4a154b]">
-            <Bot className="size-4" />
-            Your AI recovery agent
-          </div>
-          <h2 className="max-w-md text-[27px] font-bold leading-[1.2] tracking-[-0.6px] text-[#1d1d1d] sm:text-[32px]">
-            A better decision.
-            <br />A shipment back on track.
-          </h2>
-          <p className="mt-3 max-w-[430px] text-[14px] leading-[1.6] text-[#696969]">
-            Compare the cost of a delay with the routes that could fix it. Your
-            agent investigates. You make the final call.
-          </p>
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Button asChild>
-              <Link
-                href={
-                  first
-                    ? `/console?scenario=${encodeURIComponent(first.id)}`
-                    : "/console"
-                }
-              >
-                Open AI Recovery
-                <ArrowRight />
-              </Link>
-            </Button>
-            <span className="text-xs text-[#696969]">
-              {data.checks.find((c) => c.id === "model")?.status ===
-              "not_configured"
-                ? "Preview available · Live AI needs setup"
-                : "Compare with AI or open a preview"}
-            </span>
-          </div>
-        </div>
-        <div className="rounded-xl border border-white/80 bg-white/90 p-5 sm:p-6">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <p className="text-xs font-semibold text-[#696969]">
-              {first ? "START WITH THIS SHIPMENT" : "YOUR FIRST RECOVERY"}
-            </p>
-            <span className="flex size-8 items-center justify-center rounded-lg bg-[#f9f0ff]">
-              <Route className="size-4 text-[#4a154b]" />
-            </span>
-          </div>
-          {first ? (
-            <>
-              <div className="flex items-center gap-3">
-                <p className="text-[19px] font-bold text-[#1d1d1d]">
-                  {first.reference}
-                </p>
-                <ShipmentStatusBadge status={first.status} />
-              </div>
-              <p className="mt-2 text-sm text-[#696969]">
-                {first.origin}
-                <ArrowRight className="mx-2 inline size-3" />
-                {first.destination}
-              </p>
-              <div className="mt-5 grid grid-cols-2 gap-5 border-t border-[#efebef] pt-4">
-                <div>
-                  <p className="text-xs text-[#696969]">
-                    Expected hold penalty
-                  </p>
-                  <p className="mt-1.5 text-[20px] font-semibold text-[#1d1d1d] tabular-nums">
-                    {formatCentsExact(exposure(first))}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-[#696969]">Delivery delay</p>
-                  <p className="mt-1.5 text-[20px] font-semibold text-[#1d1d1d]">
-                    {Math.max(0, first.currentEtaDays - first.deadlineDays)}{" "}
-                    days
-                  </p>
-                </div>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="text-lg font-semibold">
-                One shipment is all it takes.
-              </p>
-              <p className="mt-2 text-sm leading-relaxed text-[#696969]">
-                Add your SLA and carrier quotes to get a clear, evidence-backed
-                recommendation.
-              </p>
-            </>
-          )}
-          <div className="mt-5 flex items-center gap-2 border-t border-[#efebef] pt-4 text-xs text-[#696969]">
-            <ShieldCheck className="size-3.5 text-[#4a154b]" />
-            Nothing is booked without your approval.
-          </div>
-        </div>
-      </section>
-      {isDemo && (
-        <p className="flex flex-wrap items-center justify-between gap-2 text-xs leading-relaxed text-muted-foreground">
-          <span>
-            You’re exploring six seeded examples. Quotes and bookings are
-            simulated.
-          </span>
-          <Link
-            href="/auth?mode=register"
-            className="font-semibold text-[#1264a3] hover:underline"
-          >
-            Create a private workspace{" "}
-            <ArrowUpRight className="inline size-3" />
-          </Link>
-        </p>
-      )}
 
-      {!isDemo && active.length === 0 && (
-        <Card className="border-dashed bg-[#fcfafc]">
-          <CardContent className="flex flex-wrap items-center justify-between gap-5 pt-0">
-            <div className="flex items-start gap-4">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border bg-white">
-                <Package className="size-5 text-[#4a154b]" />
-              </span>
-              <div>
-                <h2 className="font-sora text-lg">Start with one shipment.</h2>
-                <p className="mt-1 max-w-md text-sm leading-relaxed text-muted-foreground">
-                  Add a delayed shipment and its carrier quotes, or copy an
-                  example to try the complete workflow.
-                </p>
-              </div>
-            </div>
-            {canMutate && (
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => setSampleDialogOpen(true)}
-                >
-                  Use an example
-                </Button>
-                <Button asChild>
-                  <Link href="/shipments/new">
-                    <Plus />
-                    New shipment
-                  </Link>
-                </Button>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      <div className="grid items-stretch gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]">
-        <Card id="exposure" className="min-w-0 gap-2 scroll-mt-20">
-          <CardHeader className="flex flex-row items-start justify-between gap-3">
-            <div>
-              <CardTitle>Where delays cost the most</CardTitle>
-              <CardDescription className="mt-2">
-                Expected penalty if each open shipment stays on its current
-                route.
-              </CardDescription>
-            </div>
-            <span className="rounded-full border bg-[#fcfafc] px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
-              USD
-            </span>
-          </CardHeader>
-          <CardContent className="min-w-0 pt-3">
-            {chartData.length ? (
-              <>
-                <ChartContainer
-                  config={chartConfig}
-                  className="h-[230px] w-full aspect-auto"
-                  aria-label="Expected penalty by shipment in US dollars"
-                >
-                  <BarChart
-                    accessibilityLayer
-                    data={chartData}
-                    margin={{ top: 12, right: 8, left: -14, bottom: 0 }}
-                  >
-                    <CartesianGrid vertical={false} strokeDasharray="3 4" />
-                    <XAxis
-                      dataKey="reference"
-                      tickLine={false}
-                      axisLine={false}
-                      tickMargin={12}
-                      tick={{ fontSize: 10 }}
-                      interval={0}
-                    />
-                    <YAxis
-                      tickLine={false}
-                      axisLine={false}
-                      tick={{ fontSize: 11 }}
-                      tickFormatter={(v) =>
-                        Number(v) >= 1000 ? `$${Number(v) / 1000}k` : `$${v}`
-                      }
-                    />
-                    <ChartTooltip
-                      cursor={{ fill: "#f7f3f8" }}
-                      content={
-                        <ChartTooltipContent
-                          formatter={(value) => (
-                            <span className="font-medium tabular-nums">
-                              {formatCentsExact(
-                                Math.round(Number(value) * 100),
-                              )}
-                            </span>
-                          )}
-                        />
-                      }
-                    />
-                    <Bar
-                      dataKey="penalty"
-                      fill="var(--color-penalty)"
-                      radius={[5, 5, 0, 0]}
-                      maxBarSize={42}
-                      isAnimationActive={false}
-                    />
-                  </BarChart>
-                </ChartContainer>
-                <div className="mt-6 flex items-center justify-between gap-3 border-t pt-4 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-2">
-                    <span className="size-2 rounded-sm bg-[#4a154b]" />
-                    Top {chartData.length} open shipments
-                  </span>
-                  <span>Days late × daily SLA penalty</span>
-                </div>
-              </>
-            ) : (
-              <div className="flex h-[285px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed text-center">
-                <Route className="size-8 text-muted-foreground/50" />
-                <p className="text-sm text-muted-foreground">
-                  Shipment exposure will appear here.
-                </p>
-                <Button variant="outline" asChild>
-                  <Link href="/shipments/new">
-                    Add your first shipment
-                    <ArrowRight />
-                  </Link>
-                </Button>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-        <Card className="gap-0">
+      {isEmptyPrivateWorkspace ? (
+        <Card className="rounded-2xl border-[#e5dfe8] bg-white shadow-none">
           <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle>Your next moves</CardTitle>
-              <span className="flex size-7 items-center justify-center rounded-full bg-[#f4ede4] text-xs font-semibold text-[#696969]">
-                {pending.length + Math.min(risk.length, 3)}
-              </span>
-            </div>
-            <CardDescription>
-              Start with approvals, then the highest exposure.
+            <CardTitle className="text-lg font-semibold text-[#1d1c1d]">
+              Start your first recovery case
+            </CardTitle>
+            <CardDescription className="max-w-xl text-sm text-[#616061]">
+              Your private workspace has no shipment cases yet. Submit a delayed
+              shipment to verify facts, investigate reroute quotes, and approve
+              recovery.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex-1">
-            {pending[0] && (
+          <CardContent className="flex flex-wrap items-center gap-3">
+            {canMutate ? (
               <Link
-                href={`/console?run=${encodeURIComponent(pending[0].id)}`}
-                className="mb-2 flex items-center gap-3 rounded-xl border border-[#bba7bc]/30 bg-[#f4ede4]/60 p-3"
+                href="/intake"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#4a154b] px-5 text-sm font-medium text-white transition-colors hover:bg-[#3a103b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2"
               >
-                <ClipboardCheck className="size-4 shrink-0 text-[#696969]" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-semibold">
-                    Approval ready to review
-                  </p>
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                    {pending[0].shipmentReference} · exact quote inside
-                  </p>
-                </div>
-                <ArrowRight className="size-4" />
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                New recovery case
               </Link>
-            )}
-            {risk.slice(0, 3).map((s) => (
-              <Link
-                key={s.id}
-                href={`/console?scenario=${encodeURIComponent(s.id)}`}
-                className="group flex items-center gap-3 border-b border-[#efebef] py-4 last:border-0"
-              >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#f7f3f8]">
-                  <Package className="size-4 text-muted-foreground" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-semibold">
-                    {s.reference}
-                    <span className="ml-2 font-normal text-[#a93210]">
-                      {Math.max(0, s.currentEtaDays - s.deadlineDays)}d late
-                    </span>
-                  </p>
-                  <p className="mt-1 truncate text-xs text-muted-foreground">
-                    {s.origin} → {s.destination}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-[13px] font-medium tabular-nums">
-                    {formatCentsExact(exposure(s))}
-                  </p>
-                  <span className="mt-1 inline-flex items-center gap-1 text-[11px] text-muted-foreground group-hover:text-[#4a154b]">
-                    Compare
-                    <ArrowUpRight className="size-3" />
-                  </span>
-                </div>
-              </Link>
-            ))}
-            {!risk.length && !pending.length && (
-              <div className="py-8 text-center">
-                <CheckCircle2 className="mx-auto size-8 text-[#4a154b]" />
-                <p className="mt-3 text-sm font-medium">
-                  Nothing waiting on you.
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  New delayed shipments and approvals appear here.
-                </p>
-              </div>
-            )}
+            ) : null}
+            <Link
+              href="/console"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[#e6d4f0] bg-[#f9f0ff] px-4 text-sm font-medium text-[#4a154b] transition-colors hover:bg-[#f1e0fc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2"
+            >
+              Examples
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
           </CardContent>
-          <div className="mx-6 mb-5 flex items-start gap-2 rounded-xl bg-[#f7f3f8] p-3 text-[11px] leading-relaxed text-muted-foreground">
-            <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-[#4a154b]" />
-            You stay in control. Nothing is booked without your explicit
-            approval.
-          </div>
         </Card>
-      </div>
+      ) : null}
 
-      <Card className="gap-0 overflow-hidden">
-        <CardHeader className="flex flex-wrap flex-row items-center justify-between gap-4 border-b pb-5">
-          <div>
-            <CardTitle>Shipment watchlist</CardTitle>
-            <CardDescription className="mt-2">
-              Prioritized by the cost of staying on the current route.
-            </CardDescription>
-          </div>
-          <Tabs value={filter} onValueChange={setFilter}>
-            <TabsList aria-label="Filter shipment watchlist">
-              <TabsTrigger value="active">All ({active.length})</TabsTrigger>
-              <TabsTrigger value="risk">At risk ({risk.length})</TabsTrigger>
-              <TabsTrigger value="on_time">On time</TabsTrigger>
-            </TabsList>
-          </Tabs>
-        </CardHeader>
-        <MobileShipmentList shipments={rows.slice(0, 6)} />
-        <div className="hidden overflow-x-auto md:block">
-          <Table className="min-w-[700px]">
-            <TableHeader>
-              <TableRow className="bg-[#fcfafc] hover:bg-[#fcfafc]">
-                <TableHead className="pl-6">Shipment</TableHead>
-                <TableHead>Route</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Delivery window</TableHead>
-                <TableHead className="text-right">Hold penalty</TableHead>
-                <TableHead className="pr-6 text-right">
-                  <span className="sr-only">Action</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.slice(0, 6).map((s) => (
-                <TableRow key={s.id}>
-                  <TableCell className="py-4 pl-6">
-                    <Link
-                      href={`/shipments/${encodeURIComponent(s.id)}`}
-                      className="text-[13px] font-semibold hover:underline"
-                    >
-                      {s.reference}
-                    </Link>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {s.customerName}
-                    </p>
-                  </TableCell>
-                  <TableCell>
-                    <p className="text-[13px]">
-                      {s.origin}{" "}
-                      <span className="mx-1 text-muted-foreground">→</span>{" "}
-                      {s.destination}
-                    </p>
-                    <div className="mt-1.5">
-                      <TierBadge tier={s.customerTier} />
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <ShipmentStatusBadge status={s.status} />
-                  </TableCell>
-                  <TableCell>
-                    <p className="text-[13px]">ETA day {s.currentEtaDays}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Due day {s.deadlineDays}
-                    </p>
-                  </TableCell>
-                  <TableCell className="text-right text-[13px] font-medium tabular-nums">
-                    {formatCentsExact(exposure(s))}
-                  </TableCell>
-                  <TableCell className="pr-6 text-right">
-                    <Button asChild variant="outline" size="sm">
-                      <Link
-                        href={
-                          s.status === "booked"
-                            ? `/shipments/${encodeURIComponent(s.id)}`
-                            : `/console?scenario=${encodeURIComponent(s.id)}`
-                        }
-                      >
-                        {s.status === "booked" ? "View case" : "Compare"}
-                        <ArrowUpRight className="size-3" />
-                      </Link>
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {!rows.length && (
-                <TableRow>
-                  <TableCell
-                    colSpan={6}
-                    className="h-28 text-center text-sm text-muted-foreground"
-                  >
-                    {active.length
-                      ? "No shipments match this view. Try the All tab."
-                      : "Add a shipment to build your watchlist."}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-7">
+          <RecoveryQueue />
         </div>
-        <div className="flex items-center justify-between gap-3 border-t px-6 pt-4 text-xs text-muted-foreground">
-          <span>
-            Showing {Math.min(rows.length, 6)} of {rows.length}{" "}
-            {isDemo ? "example shipments" : "shipments"}
-          </span>
-          <Link
-            href="/shipments"
-            className="inline-flex items-center gap-1.5 font-medium text-[#1d1d1d] hover:underline"
-          >
-            View all shipments
-            <ArrowRight className="size-3.5" />
-          </Link>
-        </div>
-      </Card>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Recent analyses</CardTitle>
-            <Button variant="ghost" size="sm" asChild>
-              <Link href="/runs">
-                View history
-                <ArrowRight />
+        <div className="min-w-0 space-y-6 lg:col-span-5">
+          <Card className="rounded-2xl border-[#e5dfe8] bg-white shadow-none">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
+              <div>
+                <CardTitle className="text-base font-semibold text-[#1d1c1d]">
+                  Recent active cases
+                </CardTitle>
+                <CardDescription className="text-xs text-[#616061]">
+                  Latest open shipments by workflow step
+                </CardDescription>
+              </div>
+              <Link
+                href="/cases"
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[#4a154b] hover:bg-[#f9f0ff]"
+              >
+                All cases
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
-            </Button>
-          </CardHeader>
-          <CardContent>
-            {data.runs.length ? (
-              <ul className="divide-y">
-                {data.runs.slice(0, 3).map((r) => (
-                  <li key={r.id}>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {recentActiveCases.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-[#e5dfe8] bg-[#f7f4f8] p-4 text-sm text-[#616061]">
+                  <p>No active cases in this workspace.</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {canMutate ? (
+                      <Link
+                        href="/intake"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#4a154b] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#3a103b]"
+                      >
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        New recovery case
+                      </Link>
+                    ) : null}
                     <Link
-                      href={`/runs/${encodeURIComponent(r.id)}`}
-                      className="flex items-center justify-between gap-3 py-3"
+                      href="/cases"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#e6d4f0] bg-[#f9f0ff] px-3.5 py-1.5 text-xs font-medium text-[#4a154b] hover:bg-[#f1e0fc]"
                     >
-                      <div>
-                        <p className="text-sm font-medium">
-                          {r.shipmentReference}
-                          <span className="ml-2 rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
-                            {r.mode}
+                      Browse cases
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                recentActiveCases.map(({ shipment, stage }) => {
+                  const stageMeta = STAGE_META[stage];
+                  const costExposure = getCostExposure(shipment);
+                  const caseHref = `/cases/${encodeURIComponent(shipment.id)}`;
+                  return (
+                    <Link
+                      key={shipment.id}
+                      href={caseHref}
+                      className="block rounded-2xl border border-[#e5dfe8] bg-white p-3.5 transition-colors hover:border-[#4a154b]/40 hover:bg-[#f7f4f8]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b]"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-sm font-semibold text-[#1d1c1d]">
+                              {shipment.reference}
+                            </span>
+                            <SourceBadge source={shipment.source} />
+                            <TierBadge tier={shipment.customerTier} />
+                          </div>
+                          <p className="mt-0.5 truncate text-xs text-[#616061]">
+                            {shipment.customerName} · {shipment.origin} to{" "}
+                            {shipment.destination}
+                          </p>
+                        </div>
+                        <Badge
+                          variant="outline"
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${stageMeta.badgeClass}`}
+                        >
+                          {stageMeta.label}
+                        </Badge>
+                      </div>
+
+                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#f0ebf2] pt-2 text-xs">
+                        <span className="text-[#616061]">
+                          {costExposure.label}:{" "}
+                          <span
+                            className={
+                              costExposure.isPenalty
+                                ? "font-semibold text-[#831843]"
+                                : "font-medium text-[#1d1c1d]"
+                            }
+                          >
+                            {costExposure.value}
                           </span>
+                        </span>
+                        <span className="inline-flex items-center gap-1 font-medium text-[#4a154b]">
+                          {stage === "ready"
+                            ? "Run AI in case"
+                            : "Open case"}
+                          <ArrowRight
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-2xl border-[#e5dfe8] bg-[#f7f4f8] shadow-none">
+            <CardHeader className="pb-2">
+              <div className="flex items-center gap-2">
+                <Layers
+                  className="h-4 w-4 text-[#4a154b]"
+                  aria-hidden="true"
+                />
+                <CardTitle className="text-sm font-semibold text-[#1d1c1d]">
+                  Three human checkpoints
+                </CardTitle>
+              </div>
+              <CardDescription className="text-xs text-[#616061]">
+                AI investigates via visible MCP tools while all monetary
+                calculations run in server code.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2.5 text-xs text-[#1d1c1d]">
+              <div className="rounded-xl border border-[#e5dfe8] bg-white px-3 py-2">
+                <span className="font-semibold text-[#4a154b]">1. Facts</span>
+                <span className="text-[#616061]">
+                  {" "}
+                  — Verify shipment details and route quotes before analysis.
+                </span>
+              </div>
+              <div className="rounded-xl border border-[#e5dfe8] bg-white px-3 py-2">
+                <span className="font-semibold text-[#4a154b]">2. Quote</span>
+                <span className="text-[#616061]">
+                  {" "}
+                  — Carrier booking remains locked until explicit approval.
+                </span>
+              </div>
+              <div className="rounded-xl border border-[#e5dfe8] bg-white px-3 py-2">
+                <span className="font-semibold text-[#4a154b]">
+                  3. Outcome
+                </span>
+                <span className="text-[#616061]">
+                  {" "}
+                  — Verify the decision or mock receipt and close the case separately from
+                  transit status.
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-2xl border-[#e5dfe8] bg-white shadow-none">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
+              <div className="flex items-center gap-2">
+                <History
+                  className="h-4 w-4 text-[#4a154b]"
+                  aria-hidden="true"
+                />
+                <CardTitle className="text-sm font-semibold text-[#1d1c1d]">
+                  Recent outcomes
+                </CardTitle>
+              </div>
+              <Link
+                href="/history"
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[#4a154b] hover:bg-[#f9f0ff]"
+              >
+                History
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </CardHeader>
+            <CardContent>
+              {recentOutcomes.length === 0 ? (
+                <p className="text-xs text-[#616061]">
+                  No closed or archived outcomes yet. Completed recovery decisions
+                  and booking records appear in{" "}
+                  <Link
+                    href="/history"
+                    className="font-medium text-[#4a154b] underline-offset-2 hover:underline"
+                  >
+                    History
+                  </Link>
+                  .
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {recentOutcomes.map(({ shipment, stage }) => (
+                    <Link
+                      key={shipment.id}
+                      href={`/cases/${encodeURIComponent(shipment.id)}`}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[#e5dfe8] px-3 py-2 text-xs transition-colors hover:bg-[#f7f4f8]"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-[#1d1c1d]">
+                          {shipment.reference} · {shipment.customerName}
                         </p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {formatDateTime(r.createdAt, data.settings.timezone)}
+                        <p className="truncate text-[#616061]">
+                          {STAGE_META[stage].label} · Transport:{" "}
+                          {TRANSPORT_STATUS_LABEL[shipment.status]}
                         </p>
                       </div>
-                      <RunStatusBadge status={r.status} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="flex items-start gap-3 py-4">
-                <Clock3 className="mt-0.5 size-5 text-muted-foreground/60" />
-                <div>
-                  <p className="text-sm font-medium">
-                    Your first comparison starts here.
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    {isDemo
-                      ? "Try a preview to explore the result. Sign in to save your analyses."
-                      : "Compare a shipment’s routes to create a saved analysis."}
-                  </p>
-                  <Link
-                    href={nextLink}
-                    className="mt-3 inline-flex items-center gap-1 text-xs font-semibold hover:underline"
-                  >
-                    Open recovery console
-                    <ArrowRight className="size-3.5" />
-                  </Link>
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Workspace readiness</CardTitle>
-            <Button variant="ghost" size="sm" asChild>
-              <Link href="/checks">
-                View checks
-                <ArrowRight />
-              </Link>
-            </Button>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {data.checks.slice(0, 3).map((c) => (
-                <div
-                  key={c.id}
-                  className="flex items-center justify-between gap-3 text-[13px]"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <span
-                      className={`size-1.5 rounded-full ${c.status === "pass" ? "bg-[#4a154b]" : c.status === "fail" ? "bg-[#cc4117]" : "bg-[#bba7bc]"}`}
-                    />
-                    {c.name}
-                  </span>
-                  <span
-                    className={`text-xs ${c.status === "pass" ? "text-[#4a154b]" : "text-muted-foreground"}`}
-                  >
-                    {c.status === "pass" ? (
-                      <span className="flex items-center gap-1">
-                        <Check className="size-3" />
-                        Ready
+                      <span className="shrink-0 text-[11px] text-[#616061]">
+                        {formatDateTime(shipment.updatedAt)}
                       </span>
-                    ) : c.status === "not_configured" ? (
-                      "Setup needed"
-                    ) : c.status === "warning" ? (
-                      "Review needed"
-                    ) : (
-                      "Needs attention"
-                    )}
-                  </span>
+                    </Link>
+                  ))}
                 </div>
-              ))}
-            </div>
-            <p className="mt-5 border-t pt-3 text-xs leading-relaxed text-muted-foreground">
-              Checks show configuration and service status. All carrier bookings
-              in this workspace are simulated.
-            </p>
-          </CardContent>
-        </Card>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
-
-      <Dialog open={sampleDialogOpen} onOpenChange={setSampleDialogOpen}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-[520px]">
-          <DialogHeader>
-            <DialogTitle>Choose a starting example</DialogTitle>
-            <DialogDescription>
-              Copy a scenario into your private workspace. You can edit its
-              shipment details and quotes.
-            </DialogDescription>
-          </DialogHeader>
-          {actionError && (
-            <p role="alert" className="text-sm text-[#a93210]">
-              {actionError}
-            </p>
-          )}
-          <div className="space-y-2">
-            {EXAMPLE_SHIPMENT_OPTIONS.map((e) => (
-              <button
-                key={e.id}
-                type="button"
-                disabled={addingExampleId !== null}
-                onClick={() => void addExample(e.id)}
-                className="flex w-full items-center justify-between gap-3 rounded-xl border p-3 text-left transition-colors hover:bg-muted disabled:opacity-50"
-              >
-                <div>
-                  <p className="text-sm font-medium">{e.label}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    {e.summary}
-                  </p>
-                </div>
-                {addingExampleId === e.id ? (
-                  <Loader2 className="size-4 shrink-0 animate-spin" />
-                ) : (
-                  <Plus className="size-4 shrink-0" />
-                )}
-              </button>
-            ))}
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

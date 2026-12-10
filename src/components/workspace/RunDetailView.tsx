@@ -163,6 +163,7 @@ export function RunDetailView({ runId }: { runId: string }) {
 
   return (
     <div className="space-y-6">
+      {data?.shipments.some(s=>s.id===run.shipmentId) && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-secondary/30 p-4"><p className="text-sm">Continue the case through fact checks, quote approval and human outcome verification.</p><Button asChild variant="outline"><Link href={`/cases/${encodeURIComponent(run.shipmentId)}`}>Open case checkpoints</Link></Button></div>}
       <div className="space-y-3 border-b border-[#efebef] pb-5">
         <Link
           href="/runs"
@@ -198,7 +199,7 @@ export function RunDetailView({ runId }: { runId: string }) {
 
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
-              href={`/shipments/${encodeURIComponent(run.shipmentId)}`}
+              href={`/cases/${encodeURIComponent(run.shipmentId)}`}
               className="inline-flex h-10 items-center rounded-full border border-[#d8d0d9] bg-white px-4 text-[13px] font-medium text-[#1d1d1d] hover:bg-[#f7f3f8]"
             >
               View shipment
@@ -206,8 +207,8 @@ export function RunDetailView({ runId }: { runId: string }) {
 
             {!isViewer && (
               <Link
-                href={`/console?run=${encodeURIComponent(run.id)}`}
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white hover:bg-[#4a154b]"
+                href={`/cases/${encodeURIComponent(run.shipmentId)}?run=${encodeURIComponent(run.id)}`}
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#151515] px-5 text-[14px] font-semibold text-white hover:bg-black"
               >
                 <Terminal className="size-4" aria-hidden="true" />
                 {canReject ? 'Review & approve in console' : 'Restore in console'}
@@ -272,7 +273,7 @@ export function RunDetailView({ runId }: { runId: string }) {
       {run.booking && (
         <div
           role="status"
-          className="rounded-[16px] border border-[#4a154b]/45 bg-[#f9f0ff] p-5 text-[#4a154b]"
+          className="rounded-[16px] border border-[#b7eef2] bg-[#eeffff] p-5 text-[#006772]"
         >
           <div className="flex items-start gap-3">
             <CheckCircle2 className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
@@ -356,7 +357,7 @@ export function RunDetailView({ runId }: { runId: string }) {
                 {run.proposal.report.customerNoticeDraft && (
                   <div className="rounded-[12px] border border-[#efebef] bg-[#f7f3f8] p-4">
                     <div className="flex items-center gap-2 text-[13px] font-semibold text-[#1d1d1d]">
-                      <FileText className="size-4 text-[#4a154b]" aria-hidden="true" />
+                      <FileText className="size-4 text-[#006772]" aria-hidden="true" />
                       Customer notice draft
                     </div>
                     <p className="mt-2 whitespace-pre-wrap text-[13px] leading-[1.6] text-[#454245]">

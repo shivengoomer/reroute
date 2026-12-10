@@ -134,6 +134,7 @@ export function formatShipmentStatus(status: ShipmentView['status']): string {
 
 export function formatRunStatus(status: RunSummary['status']): string {
   switch (status) {
+    case 'needs_input': return 'Needs your input';
     case 'running':
       return 'Running';
     case 'awaiting_approval':

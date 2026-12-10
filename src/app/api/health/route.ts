@@ -1,10 +1,11 @@
+import { modelRoutes } from "@/lib/model-router";
 export const runtime = "nodejs";
 
 export async function GET() {
   const signingSecret =
     process.env.APPROVAL_SECRET ?? process.env.REROUTE_SIGNING_SECRET;
   const modelConfigured = Boolean(
-    process.env.GROQ_API_KEY && (signingSecret?.length ?? 0) >= 32,
+    modelRoutes("analysis").length > 0 && (signingSecret?.length ?? 0) >= 32,
   );
   const tracingConfigured = Boolean(
     process.env.LANGFUSE_PUBLIC_KEY && process.env.LANGFUSE_SECRET_KEY,
@@ -13,11 +14,12 @@ export async function GET() {
     process.env.LIVE_RUNS_ENABLED === "true" ||
     process.env.PUBLIC_DEMO_ENABLED === "true";
   const missing = [
-    "GROQ_API_KEY",
+    "AI_PROVIDER_ROUTE",
     "APPROVAL_SECRET",
     "LANGFUSE_PUBLIC_KEY",
     "LANGFUSE_SECRET_KEY",
   ].filter((key) => {
+    if (key === "AI_PROVIDER_ROUTE") return !modelRoutes("analysis").length;
     if (key === "APPROVAL_SECRET") return !signingSecret;
     return !process.env[key];
   });
@@ -33,6 +35,8 @@ export async function GET() {
     tracingConfigured,
     publicDemoEnabled,
     missing,
-    model: process.env.GROQ_MODEL ?? "openai/gpt-oss-120b",
+    model: modelRoutes("analysis")[0]?.model ?? "No model route configured",
+    routes: modelRoutes("analysis"),
+    intakeMode: "local-parser-first",
   });
 }

@@ -97,7 +97,7 @@ export function ScenarioSelector({
               </span>
               <Badge
                 variant="secondary"
-                className="border-0 bg-[#f9f0ff] text-[10px] font-medium text-[#4a154b]"
+                className="border-0 bg-[#eeffff] text-[10px] font-medium text-[#006772]"
               >
                 {privateRecord ? "Private shipment" : "Seeded example"}
               </Badge>

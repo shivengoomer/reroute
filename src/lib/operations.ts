@@ -1,3 +1,5 @@
+import { blankWorkflow } from "./workflow-contracts";
+import { assertFactsVerified } from "./workflow-policy";
 import { randomUUID } from "node:crypto";
 import { database, type ShipmentDoc, type RunDoc } from "./database";
 import { ServiceError } from "./http";
@@ -95,6 +97,12 @@ export function shipmentView(doc: ShipmentDoc): ShipmentView {
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
     latestRunId: doc.latestRunId,
+    workflow:
+      doc.workspaceId === "demo"
+        ? { ...blankWorkflow(), verifiedVersion: doc.version }
+        : (doc.workflow ?? blankWorkflow()),
+    workflowRevision: doc.workflowRevision ?? 0,
+    intakeId: doc.intakeId ?? null,
   });
 }
 export function demoShipments(): ShipmentView[] {
@@ -230,12 +238,23 @@ export async function updateShipment(
     },
     {
       $set: {
-        ...(input ? { input } : {}),
+        ...(input
+          ? {
+              input,
+              workflow: {
+                ...(current.workflow ?? blankWorkflow()),
+                verifiedVersion: null,
+                verifiedAt: null,
+                verifiedBy: null,
+                verifiedByName: null,
+              },
+            }
+          : {}),
         status,
         updatedAt: new Date().toISOString(),
         latestRunId: null,
       },
-      $inc: { version: 1 },
+      $inc: { version: 1, workflowRevision: 1 },
     },
     { returnDocument: "after" },
   );
@@ -267,9 +286,26 @@ export async function updateShipment(
   return shipmentView(result);
 }
 export function runSummary(doc: RunDoc): RunSummary {
- const expired=doc.status==='awaiting_approval'&&doc.proposal&&new Date(doc.proposal.expiresAt).getTime()<=Date.now();
- const interrupted=doc.status==='running'&&new Date(doc.createdAt).getTime()+180000<Date.now();
- return runSummarySchema.parse({id:doc._id,...doc,...(expired?{status:'error',error:'Proposal expired. Run a fresh analysis.'}:{}),...(interrupted?{status:'error',error:'Analysis was interrupted. Retry to start a new run.'}:{})});
+  const expired =
+    doc.status === "awaiting_approval" &&
+    doc.proposal &&
+    new Date(doc.proposal.expiresAt).getTime() <= Date.now();
+  const interrupted =
+    doc.status === "running" &&
+    new Date(doc.createdAt).getTime() + 180000 < Date.now();
+  return runSummarySchema.parse({
+    id: doc._id,
+    ...doc,
+    ...(expired
+      ? { status: "error", error: "Proposal expired. Run a fresh analysis." }
+      : {}),
+    ...(interrupted
+      ? {
+          status: "error",
+          error: "Analysis was interrupted. Retry to start a new run.",
+        }
+      : {}),
+  });
 }
 export async function listRuns(user: AppUser | null) {
   if (!user) return [];
@@ -304,6 +340,7 @@ export async function beginRun(
   const snapshot = saved ? shipmentScenario(saved) : getScenario(scenarioId);
   if (saved?.status === "archived" || saved?.status === "booked")
     throw new ServiceError("This shipment is archived or already booked.", 409);
+  if (saved) assertFactsVerified(saved);
   const doc: RunDoc = {
     _id: runId,
     workspaceId: user.workspaceId,
@@ -327,12 +364,23 @@ export async function beginRun(
     outputTokens: 0,
     error: null,
   };
-  await db.runs.insertOne(doc);
-  if (saved)
-    await db.shipments.updateOne(
-      { _id: saved._id, workspaceId: user.workspaceId },
-      { $set: { latestRunId: runId } },
-    );
+  const transaction = db.client.startSession();
+  try {
+    await transaction.withTransaction(async () => {
+      if (saved) {
+        const current = await db.shipments.findOne({_id:saved._id,workspaceId:user.workspaceId,version:saved.version},{session:transaction});
+        if (!current || current.status === "archived" || current.status === "booked") throw new ServiceError("The case changed. Reload before starting another investigation.",409);
+        assertFactsVerified(current);
+        const active = current.latestRunId ? await db.runs.findOne({_id:current.latestRunId,workspaceId:user.workspaceId,status:"running"},{session:transaction}) : null;
+        if (active && Date.parse(active.createdAt) > Date.now()-130000) throw new ServiceError("An investigation is already running for this case. Wait for it to finish or stop it in the active case tab.",409);
+        if(active) await db.runs.updateOne({_id:active._id,workspaceId:user.workspaceId},{$set:{status:"error",error:"Investigation timed out before completion.",completedAt:new Date().toISOString()}},{session:transaction});
+        await db.shipments.updateOne({_id:saved._id,workspaceId:user.workspaceId,version:saved.version},{$set:{latestRunId:runId}},{session:transaction});
+        await db.runs.updateMany({workspaceId:user.workspaceId,shipmentId:saved._id,status:"awaiting_approval"},{$set:{status:"error",error:"Superseded by a newer investigation.",completedAt:new Date().toISOString()}},{session:transaction});
+      }
+      await db.runs.insertOne(doc,{session:transaction});
+    });
+  } finally { await transaction.endSession(); }
+
   await audit(
     user,
     "analysis_started",
@@ -352,6 +400,15 @@ export async function finishRun(
   },
 ) {
   const db = await database();
+  if (result.proposal) {
+    const run = await db.runs.findOne({_id:runId,workspaceId:user.workspaceId});
+    if (!run || run.status !== "running") throw new ServiceError("This investigation is no longer active.",409);
+    if (run.shipmentVersion > 0) {
+      const shipment = await db.shipments.findOne({_id:run.shipmentId,workspaceId:user.workspaceId,version:run.shipmentVersion,latestRunId:runId});
+      if(!shipment || shipment.status === "booked" || shipment.status === "archived") throw new ServiceError("The case changed while the investigation was running. Verify the current facts and try again.",409);
+      assertFactsVerified(shipment);
+    }
+  }
   const proposal = result.proposal
     ? { ...result.proposal, proposalToken: null }
     : null;
@@ -435,6 +492,7 @@ export async function assertRunCurrent(user: AppUser, doc: RunDoc) {
         "The shipment or quote changed. Run a new analysis.",
         409,
       );
+    if (shipment.status !== "booked") assertFactsVerified(shipment);
   }
 }
 export async function recordBooking(
@@ -548,13 +606,20 @@ export async function recordBooking(
     } catch (error) {
       if (session.inTransaction())
         await session.abortTransaction().catch(() => undefined);
-      const retryable = error instanceof Error && (
-        ('code' in error && error.code === 112) ||
-        ('hasErrorLabel' in error && typeof error.hasErrorLabel === 'function' &&
-          (error.hasErrorLabel('TransientTransactionError') || error.hasErrorLabel('UnknownTransactionCommitResult')))
-      );
+      const retryable =
+        error instanceof Error &&
+        (("code" in error && error.code === 112) ||
+          ("hasErrorLabel" in error &&
+            typeof error.hasErrorLabel === "function" &&
+            (error.hasErrorLabel("TransientTransactionError") ||
+              error.hasErrorLabel("UnknownTransactionCommitResult"))));
       if (attempt < 2 && retryable) {
-        await new Promise<void>(resolve => setTimeout(resolve, 60 * (attempt + 1) + Math.floor(Math.random() * 40)));
+        await new Promise<void>((resolve) =>
+          setTimeout(
+            resolve,
+            60 * (attempt + 1) + Math.floor(Math.random() * 40),
+          ),
+        );
         continue;
       }
       throw error;

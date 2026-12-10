@@ -34,7 +34,7 @@ export function AgentOverview({
   const successful = tools.filter((e) => e.ok !== false).length;
   const liveResult = proposal && !preview;
   return (
-    <section className="rounded-2xl border border-[#eadfeb] bg-[#faf6fc] px-6 py-5 sm:px-7">
+    <section className="rounded-[18px] border border-[#e5e5e5] bg-[#fbfbfb] px-6 py-5 sm:px-7">
       <div className="flex items-start gap-4">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#4a154b]">
           <Bot className="size-6 text-white" aria-hidden="true" />
@@ -47,7 +47,7 @@ export function AgentOverview({
             {(running || preview) && (
               <span
                 role="status"
-                className="rounded-full bg-white px-3 py-1 text-xs font-medium text-[#4a154b]"
+                className="rounded-full border border-[#e5e5e5] bg-white px-3 py-1 text-xs font-medium text-[#151515]"
               >
                 {running
                   ? "Investigating shipment…"
@@ -62,10 +62,10 @@ export function AgentOverview({
           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-[#696969]">
             <span className="flex items-center gap-1.5">
               <Cpu className="size-3.5" />
-              Groq · {health?.model ?? "Checking model"}
+              {proposal?.routing?.filter(r=>r.outcome==="succeeded").at(-1)?.provider ?? "Model router"} · {proposal?.routing?.filter(r=>r.outcome==="succeeded").at(-1)?.model ?? health?.model ?? "Checking routes"}
             </span>
             <span className="flex items-center gap-1.5">
-              <Wrench className="size-3.5" />7 MCP tools
+              <Wrench className="size-3.5" />8 MCP tools
             </span>
             <span className="flex items-center gap-1.5">
               <ShieldCheck className="size-3.5" />

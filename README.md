@@ -1,48 +1,56 @@
 # Reroute
 
-A shipment recovery workspace for an operations manager. Add a delayed shipment, compare delivery options against its deadline, SLA penalties and budget, then review the exact route and price before approving a simulated booking.
+Reroute helps an operations coordinator recover a delayed shipment: import a carrier update, verify the facts, investigate options, review costs and risks, approve an exact quote, then verify the outcome.
 
-Carrier quotes are fixtures or manually entered workspace quotes. Bookings are mock carrier confirmations. Customer notices are drafts only.
+Carrier quotes are seeded or supplied by the user. Bookings are simulated; customer notices are drafts. Closing a case does not claim delivery.
 
-## Application
+## Application and workflow
 
-- **Dashboard:** real workspace counts, expected hold-penalty chart, prioritized next actions, filterable shipment watchlist, phone case cards and a focused AI recovery entry band.
-- **Shipments:** search/filter, create, edit with version checks, detail and archive. Private workspaces start empty; copying examples is explicit.
-- **Recovery Console:** deterministic preview or live Groq analysis with streamed MCP tool summaries, cost/ETA charts, verdict, evidence and approval.
-- **Approvals:** eligible live proposals only, exact signed quotes, manager permission checks, rejection and idempotent booking.
-- **Runs / Activity:** durable analysis history and workspace audit events; safe CSV/JSON exports.
-- **Checks / Settings:** service configuration and explicit connection checks; persisted workspace defaults.
+- **Overview** (`/dashboard`): actual workspace counts and prioritized human actions.
+- **Recovery cases** (`/cases`): searchable queue filtered by workflow stage, with mobile case cards.
+- **Case workspace** (`/cases/[id]`): shared case identity, fact verification/clarifications, investigation and comparison, approval, outcome verification, facts and activity tabs.
+- **Approvals** (`/approvals`): eligible live proposals opening the full case decision context.
+- **History** (`/history`): verified outcomes, investigation attempts and audit trail.
+- **Settings / System checks**: saved defaults and explicit service checks. Recorded evaluations remain at `/evals`.
 
-Public visitors can explore six clearly marked examples. The AI Recovery workspace visibly separates the model, real MCP tool calls, tokens, latency, evidence and human approval from deterministic previews. Native email/password accounts create a separate private workspace. There is no shared demo login.
+`New recovery case` opens `/intake`. Local parsers extract supported PDF, text, JSON and CSV sources first. Incomplete facts stay blank; optional AI extraction must cite the source. A person corrects and verifies facts before starting a deterministic comparison or live investigation. The agent can pause for a focused human clarification. Any affected facts must be verified again.
+
+A hold or escalation can be reviewed and closed without booking. A reroute requires a live proposal, separate exact-quote approval and a simulated booking receipt. A final checklist/note records who verified the outcome. Edits invalidate proposals; retries cannot double-book. Legacy links continue to work, and `/` opens Overview.
+
+Public visitors can inspect labeled examples. Native email/password accounts create private workspaces in the separate `reroute` database. There is no shared demo login. Native auth has no email verification, account recovery or invitations; this remains an assignment prototype.
 
 ## Local setup
 
-Node.js 22+, and a MongoDB replica set or Atlas cluster with transaction support:
+Node.js 22+ and MongoDB Atlas/a replica set with transaction support:
 
 ```sh
 npm ci
 cp .env.example .env.local
-# Add your MongoDB URI and unique signing secrets.
-npm run dev -- --port 3200
+# Set MONGODB_URI and unique signing secrets. Keep MONGODB_DB=reroute.
+npm run dev -- --port 3210
 ```
 
-Set `MONGODB_URI` to your own connection URI and keep `MONGODB_DB=reroute`. The server always selects the `reroute` database; it rejects other configured database names. MongoDB Compass is an optional database viewer, not the database connection itself. Never commit `.env.local`.
+Open http://localhost:3210. Use the same hostname consistently for native cookies and Origin checks. MongoDB Compass is an optional viewer, not a replacement for the MongoDB URI. Never commit `.env.local`.
 
-Accounts use salted scrypt passwords (minimum 12 characters), opaque sessions stored as hashes, HttpOnly/SameSite cookies, HTTPS Secure cookies, expiration and logout revocation. Each new account owns its own workspace. Native auth currently has no email verification, password recovery or team invitations; do not treat this prototype as a finished identity service.
+For live AI, configure valid `GROQ_API_KEY` / `GROQ_MODEL`, or optional `GEMINI_API_KEY` plus a supported `GEMINI_MODEL`. Per-task overrides and one bounded configured fallback are supported; no unconfigured gateway is called. Local parsing does not need an inference key. Provider quotas/prices depend on the owner's account; model inference is not promised free.
 
-For live analysis, set a valid `GROQ_API_KEY`, `GROQ_MODEL`, Langfuse keys/base URL and `LIVE_RUNS_ENABLED=true`. Set unique random secrets of at least 32 characters. Preview remains usable without model credentials and cannot book. Configure provider spending limits and the Vercel WAF rule before enabling a public paid-model demo. The app does not automatically set a provider spend cap.
+Set `APP_URL` to the actual app origin. Configure Langfuse keys/base URL. Before a public paid-model demo, configure provider spending controls and the `reroute-analysis` Vercel WAF rule; only then enable `LIVE_RUNS_ENABLED=true`. The app does not set provider spending limits automatically. No reverse proxy is used.
 
-## Architecture and decisions
+## Architecture and AI responsibilities
 
-One Next.js App Router app, strict TypeScript, Groq through Vercel AI SDK, Zod, a real Streamable HTTP MCP client/server boundary, MongoDB and Langfuse. The UI composes shadcn/ui, Radix, Recharts and Lucide with the supplied Slack-inspired aubergine/lavender visual system and Inter typography. `/` redirects to `/dashboard`; previous landing experiments are not the app entry point.
+One Next.js App Router app with strict TypeScript, Vercel AI SDK, Zod, a real HTTP MCP client/server, MongoDB and Langfuse. Antigravity generated the shared shell, Overview, case queue, case workspace and History UI; Codex reviewed, corrected and integrated the output with existing shadcn/Radix/Lucide components.
 
-The LLM investigates, calls narrow tools and explains. Integer-cent arithmetic and the final eligible decision live in `src/lib/policy.ts`. A model report that disagrees gets one repair attempt, then fails closed. A preview is deterministic policy output and is never represented as a model run.
+The live agent calls `generateText` with narrow tool definitions. Their execute functions call a real MCP client connected to `/api/mcp` via Streamable HTTP. It reads shipment/status/SLA/routes, requests deterministic estimates, can draft a notice or request human clarification, then produces a schema-validated report. `book_reroute` is excluded from the model's tool set and requires a separate booking capability.
 
-Private runs store an immutable shipment snapshot and revision. Analysis capabilities cannot book. Approval and booking tokens bind the workspace, session, run, revision, route, exact cents and expiry. Edits invalidate pending proposals. MongoDB transactions update the booking, shipment, run and audit record together; bounded retries handle write conflicts. Repeated confirmation returns the same booking. Authorization is checked server-side on every private action.
+Eight tools: `get_shipment`, `check_carrier_status`, `get_sla_contract`, `search_alternate_routes`, `estimate_cost`, `draft_customer_notice`, `request_clarification`, `book_reroute`.
 
-Stop aborts model/tool work. Step/token/time limits, validated tool arguments/results, bounded retries, a quarantined carrier-note injection fixture and explicit escalation cover the main failure paths. Langfuse instrumentation is present; successful trace delivery still needs configured credentials and verification.
+Integer-cent money math, eligibility and ranking live in `src/lib/policy.ts`. Model reports that contradict policy get one repair attempt, then fail closed. Preview calls policy directly and is visibly labeled; it is not an AI/MCP run.
 
-Read `DECISIONS.md`, `PLAN.md` and `AGENTS.md` for trade-offs and scope.
+Private runs snapshot the case revision. HMAC capabilities bind workspace/session/run/revision/route/cost/expiry. Mongo transactions persist one booking and audit event under concurrency. Open questions and closed/archived/booked cases block inappropriate analysis. Stop propagates cancellation; bounded time, steps, tokens and retries prevent runaway execution. Injection fixtures are quarantined as data.
+
+Native auth uses salted scrypt passwords (12+ characters), hashed opaque sessions, HttpOnly/SameSite cookies, HTTPS Secure cookies, expiration and logout revocation. Every private action checks workspace and role server-side.
+
+Langfuse instrumentation records parent runs, model/tool observations, token usage and latency with source inputs/outputs disabled. Bounded public tool summaries persist for review; private reasoning is never exposed.
 
 ## Verification
 
@@ -51,22 +59,27 @@ npm run lint
 npm run typecheck
 npm test
 npm run build
-# Start the built app in a separate terminal first.
-npm run start -- --port 3210
+# Start the build in another terminal.
+npm run start -- --hostname 127.0.0.1 --port 3210
 EVAL_URL=http://localhost:3210 npm run eval -- --offline
 EVAL_URL=http://localhost:3210 npx tsx scripts/verify-saas.ts
+EVAL_URL=http://localhost:3210 npx tsx scripts/verify-telemetry.ts
 ```
 
-Verified on 9 December 2026: 30 targeted tests; strict types, lint and production build; six deterministic scenarios over real HTTP MCP (6/6 correct, zero unauthorized bookings). `src/evals/results.json` is regenerated by the offline command with actual measurements. This is not a live model accuracy score.
+Verified 10 December 2026: 40 tests; strict types, lint and production build; 6/6 deterministic scenarios over real HTTP MCP with zero unauthorized bookings. These are not live model accuracy results.
 
-The real MongoDB/HTTP integration harness creates isolated test workspaces, verifies tenant isolation, durable sessions, version conflicts, saved previews, stale/tampered/role-denied approvals, settings, logout and three concurrent booking retries producing one booking and audit event. It cleans up only its own test records. Its live proposal is synthetic test input, not an LLM result.
+The real HTTP/Mongo harness checks native sessions, tenant isolation, exact-version verification, missing-fact intake, real PDF parsing bypassing AI, concurrent intake confirmation, clarification over MCP and a server-persisted pause, blocked duplicate investigation, stale/tampered/role-denied approval, three concurrent bookings producing one receipt/audit event, closure/reopening, settings and logout. It uses synthetic reports for authorization tests and cleans up only its own records.
 
-A valid Groq key, live six-scenario evaluation, live Stop test, Langfuse delivery and final Vercel deployment verification are still required. A temporary tunnel is for review and may expire. The owner records the video and submits the form manually.
+A tool-only telemetry smoke check delivered a parent trace and two real MCP tool observations to Langfuse and read back all three through Observations API v2. No LLM was invoked. Browser review covered local parsing → missing budget → verified escalation → human closure → History at desktop/phone widths, mobile navigation and no horizontal page overflow.
 
-## AI usage and an actual correction
+Current blocker: configured Groq credentials return HTTP 401; Gemini is not configured. Live generation, live-model Stop, model-token trace verification and public deployment testing remain pending. Langfuse authentication and tool-trace delivery are verified. The owner handles the face-cam video and submission. See [REQUIREMENTS.md](REQUIREMENTS.md) and [done.md](done.md).
 
-AI assisted implementation and UI composition. A real concurrent booking verification exposed MongoDB write-conflict error 112 during simultaneous confirmations. The generated transaction wrapper did not retry that case reliably. It was corrected to use a bounded three-attempt transaction with conflict detection and short jitter, then the real concurrency test passed with one booking and one audit event. See `AI_LOG.md` for other actual corrections. The owner must personally review/modify the approval-token check and explain it in the demo.
+## AI usage and a real correction
+
+Antigravity generated UI components; the first Overview copy incorrectly asked the user to confirm delivery, and the case view lacked a semantic heading and an Edit facts entry point. Review changed this to verification of the recovery decision/mock receipt, added the heading/edit action, and verified the desktop/mobile case journey. Codex also fixed a generated effect refresh rejected by React lint and corrected event names so checkpoints follow saved run changes. `AI_LOG.md` records actual corrections, including the earlier Mongo concurrent-booking fix.
+
+The owner should personally review/modify the approval-token verifier and be able to explain why money policy lives in code. Read `PRODUCT_PLAN.md` and `DECISIONS.md` for decisions and alternatives.
 
 ## Limitations
 
-Mock carriers, USD only, day-level ETAs, no real transport booking/payment, no automatic customer messages, no billing, no team provisioning, no password recovery. Dashboard metrics reflect the loaded workspace snapshot, not a live carrier feed. Activity/history queries are bounded. This is an assignment prototype with explicit human approval, not production logistics software.
+Mock carriers; manually supplied quotes; USD and whole-day ETAs; no scanned-document OCR, live tracking, payments or automatic messages; no billing, team provisioning or production-grade identity recovery. History queries are bounded. Closing verifies the recovery workflow, not arrival. No production or submission-readiness claim until live model, deployed URL and face-cam video are verified.

@@ -1,5 +1,7 @@
+import { caseWorkflowSchema, workflowStageSchema } from "./workflow-contracts";
 import { z } from "zod";
 import {
+  agentEventSchema,
   proposalSchema,
   bookingSchema,
   publicScenarioSchema,
@@ -79,6 +81,9 @@ export const shipmentViewSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   latestRunId: z.string().nullable(),
+  workflow: caseWorkflowSchema.default(() => caseWorkflowSchema.parse({})),
+  workflowRevision: z.number().int().nonnegative().default(0),
+  intakeId: z.string().nullable().default(null),
 });
 export type ShipmentView = z.infer<typeof shipmentViewSchema>;
 export const runSummarySchema = z.object({
@@ -90,6 +95,7 @@ export const runSummarySchema = z.object({
   mode: z.enum(["live", "preview"]),
   status: z.enum([
     "running",
+    "needs_input",
     "awaiting_approval",
     "hold",
     "escalate",
@@ -109,6 +115,8 @@ export const runSummarySchema = z.object({
 });
 export type RunSummary = z.infer<typeof runSummarySchema>;
 export const runDetailSchema = runSummarySchema.extend({
+  events: z.array(agentEventSchema).max(80).default([]),
+  eligibilityReason: z.string().nullable().default(null),
   proposal: proposalSchema.nullable(),
   booking: bookingSchema.nullable(),
 });
@@ -159,3 +167,11 @@ export const workspaceResponseSchema = z.object({
 });
 export type WorkspaceData = z.infer<typeof workspaceResponseSchema>;
 export const scenarioSnapshotSchema = publicScenarioSchema;
+
+export const workflowResponseSchema = z.object({
+  shipment: shipmentViewSchema,
+  stage: workflowStageSchema,
+  run: runDetailSchema.nullable(),
+  nextAction: z.object({ label: z.string(), href: z.string() }).nullable(),
+});
+export type WorkflowResponse = z.infer<typeof workflowResponseSchema>;

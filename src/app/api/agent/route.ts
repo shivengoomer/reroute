@@ -1,7 +1,9 @@
+import { modelRoutes } from "@/lib/model-router";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { checkRateLimit } from "@vercel/firewall";
 import { startActiveObservation } from "@langfuse/tracing";
+import { pauseRunForInput } from "@/lib/workflow-service";
 import { runAgent } from "@/lib/agent";
 import { assertOrigin, sessionFor } from "@/lib/security";
 import { getAuthUserFromRequest, requirePermission } from "@/lib/auth";
@@ -27,9 +29,9 @@ export async function POST(request: Request) {
         "Live AI analysis is paused. You can still use deterministic comparisons.",
         503,
       );
-    if (!process.env.GROQ_API_KEY)
+    if (!modelRoutes("analysis").length)
       throw new ServiceError(
-        "Configure GROQ_API_KEY before running live analysis.",
+        "Configure an AI provider/model route before running live analysis.",
         503,
       );
     if (process.env.VERCEL) {
@@ -78,7 +80,7 @@ export async function POST(request: Request) {
             controller.enqueue(encoder.encode(JSON.stringify(full) + "\n"));
         };
         try {
-          const proposal = await startActiveObservation(
+          const result = await startActiveObservation(
             "reroute-run",
             async (span) => {
               span.update({ metadata: { runId, scenarioId } });
@@ -95,8 +97,14 @@ export async function POST(request: Request) {
             },
           );
           signal.throwIfAborted();
-          if (user) await finishRun(user, runId, { proposal, events });
-          emit({ type: "result", proposal });
+          if ("kind" in result) {
+            signal.throwIfAborted();
+            if (user) await pauseRunForInput(user, runId, result.question, events, result.usage, result.durationMs);
+            emit({ type: "needs_input", message: result.question });
+          } else {
+            if (user) await finishRun(user, runId, { proposal: result, events });
+            emit({ type: "result", proposal: result });
+          }
         } catch (error) {
           const cancelled = request.signal.aborted || local.signal.aborted;
           const message = signal.aborted

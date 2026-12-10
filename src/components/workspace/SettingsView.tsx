@@ -198,7 +198,7 @@ export function SettingsView() {
           </div>
           <Link
             href="/login?next=/settings"
-            className="inline-flex h-9 items-center rounded-full bg-[#4a154b] px-4 text-[13px] font-semibold text-white hover:bg-black"
+            className="inline-flex h-9 items-center rounded-full bg-[#151515] px-4 text-[13px] font-semibold text-white hover:bg-black"
           >
             Sign in
           </Link>
@@ -259,7 +259,7 @@ export function SettingsView() {
             {saveSuccess && (
               <div
                 role="status"
-                className="flex items-center gap-2 rounded-[12px] border border-[#4a154b]/40 bg-[#f9f0ff] px-4 py-3 text-[13px] font-medium text-[#4a154b]"
+                className="flex items-center gap-2 rounded-[12px] border border-[#b7eef2] bg-[#eeffff] px-4 py-3 text-[13px] font-medium text-[#006772]"
               >
                 <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
                 Workspace settings saved.
@@ -389,7 +389,7 @@ export function SettingsView() {
                 <Button
                   type="submit"
                   disabled={saving}
-                  className="h-10 rounded-full bg-[#4a154b] px-6 text-[14px] font-semibold text-white hover:bg-[#4a154b]"
+                  className="h-10 rounded-full bg-[#151515] px-6 text-[14px] font-semibold text-white hover:bg-black"
                 >
                   {saving ? (
                     <>
@@ -411,7 +411,7 @@ export function SettingsView() {
               <div className="flex justify-end pt-2">
                 <Link
                   href="/login?next=/settings"
-                  className="inline-flex h-10 items-center rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white hover:bg-black"
+                  className="inline-flex h-10 items-center rounded-full bg-[#151515] px-5 text-[14px] font-semibold text-white hover:bg-black"
                 >
                   Sign in to save settings
                 </Link>
@@ -424,7 +424,7 @@ export function SettingsView() {
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <ShieldCheck
-                  className="size-4 text-[#4a154b]"
+                  className="size-4 text-[#006772]"
                   aria-hidden="true"
                 />
                 <h2 className="font-sora text-[17px] text-[#1d1d1d]">

@@ -45,7 +45,7 @@ function triggerDownload(filename: string, mimeType: string, content: string) {
   URL.revokeObjectURL(url);
 }
 
-export function ActivityView() {
+export function ActivityView({ embedded = false }: { embedded?: boolean }) {
   const { data, isDemo } = useWorkspace();
 
   const [items, setItems] = React.useState<ActivityRecord[] | null>(null);
@@ -161,7 +161,7 @@ export function ActivityView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#efebef] pb-5">
+      {!embedded && <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#efebef] pb-5">
         <div>
           <h1 className="font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#1d1d1d] sm:text-[32px]">
             Activity &amp; Audit Log
@@ -196,6 +196,7 @@ export function ActivityView() {
         )}
       </div>
 
+      }
       {/* Filter Bar */}
       {list.length > 0 && (
         <div className="grid grid-cols-1 gap-3 rounded-[16px] border border-[#e6e6e6] bg-[#fcfafc] p-4 sm:grid-cols-[1.5fr_1fr]">
@@ -260,7 +261,7 @@ export function ActivityView() {
       ) : list.length === 0 ? (
         <div className="rounded-[16px] border border-[#e6e6e6] bg-[#fcfafc] p-6 sm:p-8">
           <div className="max-w-[560px] space-y-3">
-            <ActivityIcon className="size-6 text-[#4a154b]" aria-hidden="true" />
+            <ActivityIcon className="size-6 text-[#151515]" aria-hidden="true" />
             <h2 className="font-sora text-[20px] text-[#1d1d1d]">
               {isDemo ? 'No activity in demo mode' : 'No audit events recorded yet'}
             </h2>
@@ -273,14 +274,14 @@ export function ActivityView() {
               {isDemo ? (
                 <Link
                   href="/login?next=/activity"
-                  className="inline-flex h-10 items-center rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white hover:bg-[#4a154b]"
+                  className="inline-flex h-10 items-center rounded-full bg-[#151515] px-5 text-[14px] font-semibold text-white hover:bg-black"
                 >
                   Sign in to workspace
                 </Link>
               ) : (
                 <Link
                   href="/shipments"
-                  className="inline-flex h-10 items-center rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white hover:bg-[#4a154b]"
+                  className="inline-flex h-10 items-center rounded-full bg-[#151515] px-5 text-[14px] font-semibold text-white hover:bg-black"
                 >
                   Go to shipments
                 </Link>

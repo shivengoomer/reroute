@@ -63,7 +63,7 @@ async function readSaasErrorMessage(response: Response): Promise<string> {
   return `Request failed with status ${response.status}.`;
 }
 
-async function fetchJson<T>(
+export async function fetchJson<T>(
   input: string,
   init: RequestInit,
   schema: z.ZodType<T>,

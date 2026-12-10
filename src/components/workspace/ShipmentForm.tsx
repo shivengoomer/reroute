@@ -386,14 +386,14 @@ export function ShipmentForm({
       if (mode === "create") {
         const created = await createShipment(payload);
         await reload();
-        router.push(`/shipments/${encodeURIComponent(created.id)}`);
+        router.push(`/cases/${encodeURIComponent(created.id)}`);
       } else if (shipmentId && loadedShipment) {
         const updated = await updateShipment(shipmentId, {
           ...payload,
           expectedVersion: loadedShipment.version,
         });
         await reload();
-        router.push(`/shipments/${encodeURIComponent(updated.id)}`);
+        router.push(`/cases/${encodeURIComponent(updated.id)}`);
       }
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
@@ -430,7 +430,7 @@ export function ShipmentForm({
     return (
       <div className="space-y-5">
         <Link
-          href="/shipments"
+          href="/cases"
           className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#696969] hover:text-[#1d1d1d]"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
@@ -450,7 +450,7 @@ export function ShipmentForm({
             <Link
               href={`/login?next=${encodeURIComponent(
                 mode === "edit" && shipmentId
-                  ? `/shipments/${shipmentId}/edit`
+                  ? `/shipments/${encodeURIComponent(shipmentId)}/edit`
                   : "/shipments/new",
               )}`}
               className="inline-flex h-10 items-center rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white hover:bg-black"
@@ -458,7 +458,7 @@ export function ShipmentForm({
               Sign in
             </Link>
             <Link
-              href="/shipments"
+              href="/cases"
               className="inline-flex h-10 items-center rounded-full border border-[#696969]/30 bg-white px-5 text-[14px] font-medium text-[#1d1d1d]"
             >
               Return to demo shipments
@@ -473,7 +473,7 @@ export function ShipmentForm({
     return (
       <div className="space-y-5">
         <Link
-          href="/shipments"
+          href="/cases"
           className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#696969] hover:text-[#1d1d1d]"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
@@ -532,7 +532,7 @@ export function ShipmentForm({
     return (
       <div className="space-y-4">
         <Link
-          href={`/shipments/${encodeURIComponent(loadedShipment.id)}`}
+          href={`/cases/${encodeURIComponent(loadedShipment.id)}`}
           className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#696969] hover:text-[#1d1d1d]"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
@@ -559,7 +559,7 @@ export function ShipmentForm({
           <Link
             href={
               mode === "edit" && shipmentId
-                ? `/shipments/${encodeURIComponent(shipmentId)}`
+                ? `/cases/${encodeURIComponent(shipmentId)}`
                 : "/shipments"
             }
             className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#696969] hover:text-[#1d1d1d]"
@@ -1076,7 +1076,7 @@ export function ShipmentForm({
           <Link
             href={
               mode === "edit" && shipmentId
-                ? `/shipments/${encodeURIComponent(shipmentId)}`
+                ? `/cases/${encodeURIComponent(shipmentId)}`
                 : "/shipments"
             }
             className="inline-flex h-11 items-center rounded-full border border-[#d8d0d9] bg-white px-5 text-[14px] font-medium text-[#1d1d1d] hover:bg-[#f7f3f8]"

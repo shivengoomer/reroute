@@ -21,7 +21,7 @@ export function MobileShipmentList({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <Link
-                  href={`/shipments/${encodeURIComponent(s.id)}`}
+                  href={`/cases/${encodeURIComponent(s.id)}`}
                   className="text-sm font-semibold text-[#1d1d1d] hover:underline"
                 >
                   {s.reference}
@@ -57,7 +57,7 @@ export function MobileShipmentList({
             </dl>
             <div className="flex gap-2">
               <Button asChild variant="outline" size="sm">
-                <Link href={`/shipments/${encodeURIComponent(s.id)}`}>
+                <Link href={`/cases/${encodeURIComponent(s.id)}`}>
                   View case
                   <ArrowUpRight className="size-3" />
                 </Link>

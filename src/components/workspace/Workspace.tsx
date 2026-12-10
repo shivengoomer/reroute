@@ -31,6 +31,7 @@ import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
 import { RunStatusBadge } from "@/components/workspace/StatusBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Tooltip,
   TooltipContent,
@@ -38,6 +39,7 @@ import {
 } from "@/components/ui/tooltip";
 import {
   AlertTriangle,
+  ArrowRight,
   CheckCircle2,
   FileText,
   History,
@@ -62,11 +64,21 @@ import {
 export function Workspace({
   initialScenarioId,
   initialRunId,
+  autoStart,
+  embedded = false,
 }: {
   initialScenarioId?: string;
   initialRunId?: string;
+  autoStart?: "preview" | "live";
+  embedded?: boolean;
 }) {
-  const { data: workspaceData, isDemo, isViewer, reload } = useWorkspace();
+  const {
+    data: workspaceData,
+    loading: workspaceLoading,
+    isDemo,
+    isViewer,
+    reload,
+  } = useWorkspace();
 
   const [scenarios, setScenarios] = React.useState<PublicScenario[]>([]);
   const [scenariosLoading, setScenariosLoading] = React.useState(true);
@@ -184,17 +196,21 @@ export function Workspace({
       try {
         const detail = await fetchRunDetail(runId, signal);
         if (signal?.aborted) return;
+        if (embedded && initialScenarioId && detail.shipmentId !== initialScenarioId) throw new Error("This investigation belongs to a different case.");
         setRestoredRun(detail);
         setSelectedScenarioId(detail.scenarioId || detail.shipmentId);
         setProposal(detail.proposal);
         setBooking(detail.booking);
         setApproval(null);
         setBookingError(null);
-        setEvents([]);
+        setEvents(detail.events);
         setStreamedText("");
         if (detail.status === "error") {
           setRunError(detail.error ?? "Saved run terminated with an error.");
           setPhase("error");
+        } else if (detail.status === "needs_input") {
+          setRunError(null);
+          setPhase("success");
         } else if (detail.status === "cancelled") {
           setRunError(null);
           setPhase("cancelled");
@@ -218,7 +234,7 @@ export function Workspace({
         }
       }
     },
-    [],
+    [embedded, initialScenarioId],
   );
 
   React.useEffect(() => {
@@ -227,18 +243,22 @@ export function Workspace({
     void fetchRunDetail(initialRunId, controller.signal)
       .then((detail) => {
         if (controller.signal.aborted) return;
+        if (embedded && initialScenarioId && detail.shipmentId !== initialScenarioId) throw new Error("This investigation belongs to a different case.");
         setRestoredRun(detail);
         setSelectedScenarioId(detail.scenarioId || detail.shipmentId);
         setProposal(detail.proposal);
         setBooking(detail.booking);
         setApproval(null);
         setBookingError(null);
-        setEvents([]);
+        setEvents(detail.events);
         setStreamedText("");
         setRestoreError(null);
         if (detail.status === "error") {
           setRunError(detail.error ?? "Saved run terminated with an error.");
           setPhase("error");
+        } else if (detail.status === "needs_input") {
+          setRunError(null);
+          setPhase("success");
         } else if (detail.status === "cancelled") {
           setRunError(null);
           setPhase("cancelled");
@@ -264,7 +284,7 @@ export function Workspace({
         }
       });
     return () => controller.abort();
-  }, [initialRunId]);
+  }, [initialRunId, embedded, initialScenarioId]);
 
   const resetRunState = React.useCallback(() => {
     setEvents([]);
@@ -362,6 +382,7 @@ export function Workspace({
 
     let finalProposal: Proposal | null = null;
     let streamErrored = false;
+    let needsInput = false;
 
     try {
       await streamAgentRun(
@@ -390,6 +411,8 @@ export function Workspace({
           } else if (event.type === "result" && event.proposal) {
             finalProposal = event.proposal;
             setProposal(event.proposal);
+          } else if (event.type === "needs_input") {
+            needsInput = true;
           } else if (event.type === "error") {
             streamErrored = true;
             setRunError(event.message ?? "Analysis terminated with an error.");
@@ -402,7 +425,10 @@ export function Workspace({
         return;
       }
 
-      if (streamErrored) {
+      if (needsInput) {
+        setPhase("success");
+        await reload();
+      } else if (streamErrored) {
         setPhase("error");
         void reload();
       } else if (finalProposal) {
@@ -455,9 +481,18 @@ export function Workspace({
   }, [selectedScenarioId, workspaceData?.shipments]);
 
   const isSelectedArchived = selectedShipmentMeta?.status === "archived";
+  const factGate = Boolean(
+    !isDemo &&
+    selectedShipmentMeta &&
+    (selectedShipmentMeta.workflow.verifiedVersion !==
+      selectedShipmentMeta.version ||
+      (selectedShipmentMeta.workflow.question &&
+        !selectedShipmentMeta.workflow.answer) ||
+      selectedShipmentMeta.workflow.closure),
+  );
 
   const selectedScenario =
-    scenarios.find((s) => s.id === selectedScenarioId) ?? scenarios[0] ?? null;
+    scenarios.find((s) => s.id === selectedScenarioId) ?? (embedded ? null : scenarios[0]) ?? null;
 
   const chosenOption = React.useMemo(() => {
     if (!proposal || !proposal.report.chosenRouteId) return null;
@@ -470,6 +505,7 @@ export function Workspace({
 
   const canOfferBooking =
     !isViewer &&
+    !factGate &&
     proposal !== null &&
     proposal.report.decision === "recommend_reroute" &&
     typeof proposal.proposalToken === "string" &&
@@ -566,12 +602,52 @@ export function Workspace({
   }, []);
 
   const isRunning = phase === "loading" || phase === "running";
-  const liveReady = health ? health.configured : true;
+  const liveReady = health ? health.configured : false;
+  const autoStarted = React.useRef(false);
+  React.useEffect(() => {
+    if (
+      autoStarted.current ||
+      !autoStart ||
+      initialRunId ||
+      scenariosLoading ||
+      workspaceLoading ||
+      !health ||
+      !selectedScenario ||
+      selectedScenario.id !== initialScenarioId ||
+      factGate ||
+      isViewer
+    )
+      return;
+    const scheduled = window.setTimeout(() => {
+      if (autoStarted.current) return;
+      autoStarted.current = true;
+      // The explicit navigation intent is consumed once; refreshing must not charge for another run.
+      const location = new URL(window.location.href);
+      location.searchParams.delete("auto");
+      window.history.replaceState(null, "", location.pathname + location.search);
+      if (autoStart === "live") {
+        if (health.configured) void handleRunAnalysis();
+      } else void handlePreview();
+    }, 0);
+    return () => window.clearTimeout(scheduled);
+  }, [
+    autoStart,
+    initialRunId,
+    scenariosLoading,
+    workspaceLoading,
+    health,
+    selectedScenario,
+    initialScenarioId,
+    factGate,
+    isViewer,
+    handleRunAnalysis,
+    handlePreview,
+  ]);
 
   return (
     <div className="space-y-6">
       {/* Operational Console Header */}
-      <div className="flex flex-col gap-4 border-b border-[#efebef] pb-5 md:flex-row md:items-end md:justify-between">
+      {!embedded && <div className="flex flex-col gap-4 border-b border-[#efebef] pb-5 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 className="font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#1d1d1d] sm:text-[32px]">
             AI Recovery
@@ -638,7 +714,7 @@ export function Workspace({
             </Badge>
           )}
         </div>
-      </div>
+      </div>}
 
       <AgentOverview
         health={health}
@@ -741,9 +817,20 @@ export function Workspace({
       {/* Scenario loading / error / selector */}
       <div>
         {scenariosLoading ? (
-          <div className="flex items-center gap-3 rounded-[16px] border border-[#efebef] bg-white p-6 text-[14px] text-[#696969]">
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-            Loading operational scenarios…
+          <div
+            className="space-y-4 rounded-[16px] border border-[#efebef] bg-white p-6"
+            aria-label="Loading operational scenarios"
+          >
+            <div className="flex flex-wrap gap-2">
+              <Skeleton className="h-9 w-36 rounded-full" />
+              <Skeleton className="h-9 w-32 rounded-full" />
+              <Skeleton className="h-9 w-40 rounded-full" />
+              <Skeleton className="h-9 w-36 rounded-full" />
+            </div>
+            <div className="grid gap-4 pt-2 md:grid-cols-2">
+              <Skeleton className="h-28 w-full rounded-[14px]" />
+              <Skeleton className="h-28 w-full rounded-[14px]" />
+            </div>
           </div>
         ) : scenariosError ? (
           <div
@@ -766,7 +853,7 @@ export function Workspace({
             No shipments are available yet. Refresh or add a shipment to get
             started.
           </div>
-        ) : (
+        ) : !embedded ? (
           <ScenarioSelector
             scenarios={scenarios}
             selectedId={selectedScenarioId}
@@ -774,7 +861,7 @@ export function Workspace({
             disabled={isRunning}
             workspaceShipmentIds={workspaceShipmentIds}
           />
-        )}
+        ) : null}
       </div>
 
       {isSelectedArchived && (
@@ -787,6 +874,26 @@ export function Workspace({
         </div>
       )}
 
+      {factGate && selectedShipmentMeta && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-secondary/40 p-4 text-sm"
+        >
+          <span>
+            {selectedShipmentMeta.workflow.closure
+              ? "This case is closed. Reopen it to continue."
+              : "Human verification is required before this case can be analyzed."}
+          </span>
+          <Button asChild>
+            <Link
+              href={`/cases/${encodeURIComponent(selectedShipmentMeta.id)}`}
+            >
+              Review case checkpoints
+              <ArrowRight className="size-4" />
+            </Link>
+          </Button>
+        </div>
+      )}
       {/* Action Bar: Preview / Run / Stop / Retry */}
       {selectedScenario && (
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#e6e6e6] bg-white p-4 sm:px-6">
@@ -803,7 +910,7 @@ export function Workspace({
             <Button
               type="button"
               variant="secondary"
-              disabled={isRunning || isSelectedArchived}
+              disabled={isRunning || isSelectedArchived || factGate}
               onClick={() => void handlePreview()}
               className="h-11 rounded-full border-0 bg-[#f9f0ff] px-6 text-[14px] font-semibold text-[#4a154b]"
             >
@@ -814,7 +921,9 @@ export function Workspace({
               <>
                 <Button
                   type="button"
-                  disabled={isRunning || !liveReady || isSelectedArchived}
+                  disabled={
+                    isRunning || !liveReady || isSelectedArchived || factGate
+                  }
                   onClick={() => void handleRunAnalysis()}
                   className="cta-primary-pill h-11 px-6 text-[14px] font-semibold"
                 >
@@ -826,7 +935,7 @@ export function Workspace({
                       />
                       Analyzing…
                     </>
-                  ) : phase === "success" ||
+                  ) : (phase === "success" && !proposal?.runId.startsWith("preview-")) ||
                     phase === "cancelled" ||
                     phase === "error" ? (
                     <>
@@ -863,8 +972,12 @@ export function Workspace({
         </div>
       )}
 
-      {/* Live Timeline */}
-      {!restoredRun && (
+      {events.some((event) => event.type === "needs_input") && (
+        <div role="status" className="rounded-2xl border bg-secondary p-5"><h3 className="font-semibold">The investigation needs your input</h3><p className="mt-2 text-sm">{events.find((event) => event.type === "needs_input")?.message}</p><p className="mt-2 text-xs text-muted-foreground">Answer in the case checkpoint above, verify the updated facts, then start a new investigation. No booking was made.</p></div>
+      )}
+      {restoredRun?.eligibilityReason && <p role="status" className="rounded-2xl border bg-secondary p-4 text-sm">{restoredRun.eligibilityReason}</p>}
+      {/* Live and recorded tool summaries; never synthesize tool activity. */}
+      {(
         <div>
           {proposal?.runId.startsWith("preview-") ? (
             <p
@@ -885,6 +998,22 @@ export function Workspace({
         </div>
       )}
 
+      {booking && selectedShipmentMeta && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-secondary/40 p-5">
+          <p className="text-sm font-medium">
+            Booking recorded. A person still needs to verify the receipt and
+            close this case.
+          </p>
+          <Button asChild>
+            <Link
+              href={`/cases/${encodeURIComponent(selectedShipmentMeta.id)}`}
+            >
+              Verify booking outcome
+              <ArrowRight />
+            </Link>
+          </Button>
+        </div>
+      )}
       {/* Proposal Results (Verdict + Warnings + Table + Charts + Approval/Booking) */}
       {proposal && (
         <div className="space-y-6">
@@ -980,7 +1109,7 @@ export function Workspace({
               <div className="flex flex-wrap items-center gap-4">
                 <div className="rounded-[12px] border border-[#efebef] bg-[#fcfafc] px-4 py-2.5 text-right">
                   <div className="text-[11.5px] font-medium text-[#696969]">
-                    Net savings vs. baseline
+                    Estimated cost reduction
                   </div>
                   <div className="font-sora text-[20px] text-[#1d1d1d]">
                     {formatCentsExact(proposal.savingsCents)}
@@ -1040,13 +1169,9 @@ export function Workspace({
             {/* Rationale + Evidence + Notice Draft */}
             <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
               <div className="space-y-5 lg:col-span-7">
-                <div>
-                  <h4 className="font-sora text-[16px] text-[#1d1d1d]">
-                    Decision rationale
-                  </h4>
-                  <p className="mt-2 text-[15px] leading-[1.65] text-[#454245]">
-                    {proposal.report.rationale}
-                  </p>
+                <div className="typeset typeset-chat">
+                  <h4>Decision rationale</h4>
+                  <p>{proposal.report.rationale}</p>
                 </div>
 
                 <div>

@@ -78,3 +78,22 @@ Chosen: Inter, aubergine actions/statistics, lavender secondary controls, neutra
 Alternatives: retain the earlier multi-accent boxed dashboard or introduce another component framework.
 Why: the owner explicitly replaced the visual brief. The redesign reduces competing cards and makes shipment actions reachable on phones without horizontal table scrolling. Existing shadcn/Radix primitives remain the interaction foundation.
 Trade-off: wide comparison tables still scroll where side-by-side financial values matter. Marketing reference sections are adapted to the app rather than reproduced as landing content.
+
+
+## 2026-12-10 Case-centered workspace
+Chosen: four main destinations with one case owning facts, investigation, approval and verified outcome.
+Alternatives: separate intake/console/run/activity products, or one generic chatbot.
+Why: the coordinator can follow one shipment without reconstructing context. Antigravity generated bounded UI slices; existing services remain authoritative.
+Trade-off: legacy routes remain available for compatibility; the data model still stores shipments and runs separately.
+
+## 2026-12-10 Local parsers before configured model routing
+Chosen: local PDF/text/JSON/CSV parsing, optional evidence-bound AI extraction, then task-specific configured Groq/Gemini routing with at most one eligible fallback.
+Alternatives: one model for every upload; a paid gateway; an unrestricted provider cascade.
+Why: avoid unnecessary inference and preserve explicit missing facts. The owner requested automatic provider/model routing rather than OpenRouter.
+Trade-off: labeled formats work best; scanned PDFs need manual text/OCR outside this app. Provider availability still depends on credentials and quotas.
+
+## 2026-12-10 Human clarification and closure
+Chosen: a narrow MCP clarification tool returns a question; the server transaction persists the pause only for the current saved case/run. Facts are reverified before a new attempt. Closure separately verifies the receipt or hold/escalation handoff.
+Alternatives: let the model invent missing facts, treat a report as completion, or equate a mock booking with delivery.
+Why: preserve ownership of facts and consequential actions; ensure complete workflow without false claims.
+Trade-off: deliberate human checkpoints add steps. One active investigation per case avoids contradictory approvals; superseded results cannot authorize a booking.

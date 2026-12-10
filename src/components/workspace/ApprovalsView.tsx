@@ -128,11 +128,11 @@ export function ApprovalsView() {
         </div>
 
         <Link
-          href="/console"
+          href="/cases"
           className="inline-flex h-10 items-center gap-2 rounded-full border border-[#d8d0d9] bg-white px-4 text-[14px] font-medium text-[#1d1d1d] hover:bg-[#f7f3f8]"
         >
           <Terminal className="size-4" aria-hidden="true" />
-          Open console
+          Open recovery cases
         </Link>
       </div>
 
@@ -155,7 +155,7 @@ export function ApprovalsView() {
           </div>
           <Link
             href="/login?next=/approvals"
-            className="inline-flex h-9 items-center rounded-full bg-[#4a154b] px-4 text-[13px] font-semibold text-white hover:bg-black"
+            className="inline-flex h-9 items-center rounded-full bg-[#4a154b] px-4 text-[13px] font-semibold text-white hover:bg-[#611f69]"
           >
             Sign in
           </Link>
@@ -186,7 +186,7 @@ export function ApprovalsView() {
       ) : queue.length === 0 ? (
         <div className="rounded-[16px] border border-[#e6e6e6] bg-[#fcfafc] p-6 sm:p-8">
           <div className="max-w-[560px] space-y-3">
-            <CheckCircle2 className="size-6 text-[#4a154b]" aria-hidden="true" />
+            <CheckCircle2 className="size-6 text-[#006772]" aria-hidden="true" />
             <h2 className="font-sora text-[20px] text-[#1d1d1d]">
               No pending live approvals
             </h2>
@@ -196,14 +196,14 @@ export function ApprovalsView() {
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
-                href="/console"
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white hover:bg-[#4a154b]"
+                href="/cases"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white hover:bg-[#611f69]"
               >
                 <Terminal className="size-4" aria-hidden="true" />
-                Run analysis in console
+                Open recovery cases
               </Link>
               <Link
-                href="/runs"
+                href="/history"
                 className="inline-flex h-10 items-center rounded-full border border-[#d8d0d9] bg-white px-4 text-[14px] font-medium text-[#1d1d1d] hover:bg-[#f7f3f8]"
               >
                 View run history
@@ -255,7 +255,7 @@ export function ApprovalsView() {
 
                 {!isViewer && (
                   <Link
-                    href={`/console?run=${encodeURIComponent(run.id)}`}
+                    href={`/cases/${encodeURIComponent(run.shipmentId)}?run=${encodeURIComponent(run.id)}`}
                     className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#4a154b] px-5 text-[13px] font-semibold text-white hover:bg-[#4a154b]"
                   >
                     Open &amp; review

@@ -1,3 +1,6 @@
+import { pauseRunForInput } from "../src/lib/workflow-service";
+import { connectTools } from "../src/lib/mcp-client";
+import { INTAKE_EXAMPLE, intakeSchema } from "../src/lib/intake-contracts";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -11,11 +14,51 @@ import {
   shipmentViewSchema,
   runDetailSchema,
   workspaceResponseSchema,
+  workflowResponseSchema,
 } from "../src/lib/saas-contracts";
 import { z } from "zod";
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 const origin = process.env.EVAL_URL ?? "http://localhost:3210";
 const owners: string[] = [];
+function fixturePdf(source: string) {
+  const content =
+    "BT\n/F1 9 Tf\n40 760 Td\n12 TL\n" +
+    source
+      .split("\n")
+      .map(
+        (line) =>
+          "(" +
+          line
+            .replaceAll("\\", "\\\\")
+            .replaceAll("(", "\\(")
+            .replaceAll(")", "\\)") +
+          ") Tj\nT*",
+      )
+      .join("\n") +
+    "\nET";
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>",
+    `<< /Length ${Buffer.byteLength(content)} >>\nstream\n${content}\nendstream`,
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets = [0];
+  for (let i = 0; i < objects.length; i++) {
+    offsets.push(Buffer.byteLength(pdf));
+    pdf += `${i + 1} 0 obj\n${objects[i]}\nendobj\n`;
+  }
+  const xref = Buffer.byteLength(pdf);
+  pdf +=
+    `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n` +
+    offsets
+      .slice(1)
+      .map((o) => `${String(o).padStart(10, "0")} 00000 n \n`)
+      .join("") +
+    `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return new Uint8Array(Buffer.from(pdf));
+}
 function browser() {
   const cookies = new Map<string, string>();
   return {
@@ -70,6 +113,164 @@ async function main() {
   };
   const userA = await register(a, "Alpha");
   await register(b, "Bravo");
+  const pdfForm = new FormData();
+  pdfForm.set("extractor", "ai");
+  pdfForm.set(
+    "file",
+    new File(
+      [fixturePdf(INTAKE_EXAMPLE.replace("REC-1001", `PDF-${suffix}`))],
+      "carrier-quote.pdf",
+      { type: "application/pdf" },
+    ),
+  );
+  const pdfResponse = await fetch(origin + "/api/intakes", {
+    method: "POST",
+    headers: {
+      Origin: origin,
+      Cookie: [...a.cookies].map(([k, v]) => `${k}=${v}`).join(";"),
+    },
+    body: pdfForm,
+  });
+  const pdfData: unknown = await pdfResponse.json();
+  assert.equal(pdfResponse.status, 201, JSON.stringify(pdfData));
+  const pdfIntake = z.object({ intake: intakeSchema }).parse(pdfData).intake;
+  assert.equal(pdfIntake.status, "ready");
+  assert.equal(pdfIntake.extractor, "labeled_text");
+  assert.equal(pdfIntake.usage.inputTokens, 0);
+  assert.equal(pdfIntake.values.routes.length, 3);
+  // Real local-parser intake: missing facts, isolation, corrections and concurrent confirmation.
+  const intakeSource = INTAKE_EXAMPLE.replace(
+    "REC-1001",
+    `INTAKE-${suffix}`,
+  ).replace("Budget cap USD: 4500\n", "");
+  let intakeResult = await a.call("/api/intakes", {
+    sourceName: "Integration carrier update",
+    sourceText: intakeSource,
+    extractor: "labeled_text",
+  });
+  assert.equal(
+    intakeResult.response.status,
+    201,
+    JSON.stringify(intakeResult.data),
+  );
+  let intake = z
+    .object({ intake: intakeSchema })
+    .parse(intakeResult.data).intake;
+  assert.equal(intake.status, "needs_input");
+  assert.equal(intake.usage.inputTokens, 0);
+  assert.equal(
+    (await b.call(`/api/intakes/${intake.id}`)).response.status,
+    404,
+  );
+  assert.equal(
+    (
+      await a.call(`/api/intakes/${intake.id}/confirm`, {
+        expectedVersion: intake.version,
+        factsConfirmed: true,
+      })
+    ).response.status,
+    409,
+  );
+  intakeResult = await a.call(
+    `/api/intakes/${intake.id}`,
+    {
+      expectedVersion: intake.version,
+      values: { ...intake.values, budgetCapUsd: "4500" },
+    },
+    "PATCH",
+  );
+  assert.equal(
+    intakeResult.response.status,
+    200,
+    JSON.stringify(intakeResult.data),
+  );
+  intake = z.object({ intake: intakeSchema }).parse(intakeResult.data).intake;
+  assert.equal(intake.status, "ready");
+  assert.equal(
+    (
+      await a.call(`/api/intakes/${intake.id}/confirm`, {
+        expectedVersion: intake.version,
+        factsConfirmed: false,
+      })
+    ).response.status,
+    400,
+  );
+  const confirmations = await Promise.all(
+    Array.from({ length: 3 }, () =>
+      a.call(`/api/intakes/${intake.id}/confirm`, {
+        expectedVersion: intake.version,
+        factsConfirmed: true,
+      }),
+    ),
+  );
+  const converted = confirmations.map((r) => {
+    assert.equal(r.response.status, 200, JSON.stringify(r.data));
+    return z.object({ shipment: shipmentViewSchema }).parse(r.data).shipment;
+  });
+  assert.equal(new Set(converted.map((s) => s.id)).size, 1);
+  let checkpoint = workflowResponseSchema.parse(
+    (await a.call(`/api/shipments/${converted[0].id}/workflow`)).data,
+  );
+  assert.equal(checkpoint.stage, "ready");
+  const checkpointAction = (action: Record<string, unknown>) =>
+    a.call(`/api/shipments/${converted[0].id}/workflow`, {
+      ...action,
+      expectedVersion: checkpoint.shipment.version,
+      expectedWorkflowRevision: checkpoint.shipment.workflowRevision,
+    });
+  let changed = await checkpointAction({
+    action: "ask",
+    question: "Which delivery deadline is confirmed by the customer?",
+  });
+  assert.equal(changed.response.status, 200);
+  checkpoint = workflowResponseSchema.parse(changed.data);
+  assert.equal(checkpoint.stage, "needs_input");
+  assert.equal(
+    (await a.call("/api/runs/preview", { scenarioId: converted[0].id }))
+      .response.status,
+    409,
+  );
+  changed = await checkpointAction({
+    action: "answer",
+    answer: "The contract confirms day 5; the saved facts already match.",
+  });
+  assert.equal(changed.response.status, 200);
+  checkpoint = workflowResponseSchema.parse(changed.data);
+  assert.equal(checkpoint.stage, "verify_facts");
+  changed = await checkpointAction({
+    action: "verify",
+    checks: { destination: true, deadline: true, budget: true, quotes: true },
+  });
+  assert.equal(changed.response.status, 200);
+  checkpoint = workflowResponseSchema.parse(changed.data);
+  assert.equal(checkpoint.stage, "ready");
+  assert.equal(
+    (await a.call("/api/runs/preview", { scenarioId: converted[0].id }))
+      .response.status,
+    200,
+  );
+  // Real HTTP MCP clarification request, persisted by the server control path (not a model run).
+  const clarificationRunId=randomUUID();
+  const active=await beginRun(userA,converted[0].id,clarificationRunId,"live");
+  await assert.rejects(()=>beginRun(userA,converted[0].id,randomUUID(),"live"),/already running/);
+  const mcp=await connectTools(origin,claims("mcp",{runId:clarificationRunId,scenarioId:converted[0].id,workspaceId:userA.workspaceId,revision:active.shipmentVersion,scope:"analysis",session:"integration"}),new AbortController().signal);
+  let question="";
+  try {
+   const output=z.object({question:z.string(),requested:z.literal(true),bookingAllowed:z.literal(false)}).parse(await mcp.call("request_clarification",{question:"Which carrier ETA was confirmed against the latest update?"}));
+   question=output.question;
+  } finally { await mcp.close(); }
+  await pauseRunForInput(userA,clarificationRunId,question,[],{inputTokens:0,outputTokens:0},1);
+  checkpoint=workflowResponseSchema.parse((await a.call(`/api/shipments/${converted[0].id}/workflow`)).data);
+  assert.equal(checkpoint.stage,"needs_input");
+  assert.equal(checkpoint.shipment.workflow.question,question);
+  assert.equal(checkpoint.run?.status,"needs_input");
+  await assert.rejects(()=>pauseRunForInput(userA,clarificationRunId,question,[],{inputTokens:0,outputTokens:0},1),/current saved case/);
+  changed=await checkpointAction({action:"answer",answer:"The signed source confirms the existing day 5 delivery deadline."});
+  checkpoint=workflowResponseSchema.parse(changed.data);
+  changed=await checkpointAction({action:"verify",checks:{destination:true,deadline:true,budget:true,quotes:true}});
+  checkpoint=workflowResponseSchema.parse(changed.data);
+  assert.equal(checkpoint.stage,"ready");
+  assert.equal((await a.call("/api/runs/preview",{scenarioId:converted[0].id})).response.status,200);
   let r = await a.call("/api/shipments", {
     ...scenarioToInput(getScenario("express")),
     reference: `TEST-${suffix}`,
@@ -81,13 +282,31 @@ async function main() {
     .parse(r.data).shipment;
   r = await b.call(`/api/shipments/${shipment.id}`);
   assert.equal(r.response.status, 404);
+  const verifyFacts = async () => {
+    const current = await a.call(`/api/shipments/${shipment.id}/workflow`);
+    const flow = z.object({ shipment: shipmentViewSchema }).parse(current.data);
+    const verified = await a.call(`/api/shipments/${shipment.id}/workflow`, {
+      action: "verify",
+      expectedVersion: flow.shipment.version,
+      expectedWorkflowRevision: flow.shipment.workflowRevision,
+      checks: { destination: true, deadline: true, budget: true, quotes: true },
+    });
+    assert.equal(verified.response.status, 200, JSON.stringify(verified.data));
+  };
+  r = await a.call("/api/runs/preview", { scenarioId: shipment.id });
+  assert.equal(
+    r.response.status,
+    409,
+    "unverified private facts must not be analyzed",
+  );
+  await verifyFacts();
   r = await a.call("/api/runs/preview", { scenarioId: shipment.id });
   assert.equal(r.response.status, 200, JSON.stringify(r.data));
   r = await a.call("/api/runs");
   const runList = z
     .object({ runs: z.array(z.object({ id: z.string(), mode: z.string() })) })
     .parse(r.data);
-  assert.equal(runList.runs.length, 1);
+  assert.ok(runList.runs.length >= 1);
   assert.equal(runList.runs[0].mode, "preview");
   r = await a.call(`/api/runs/${runList.runs[0].id}`);
   assert.equal(
@@ -116,6 +335,7 @@ async function main() {
   await a.call("/api/scenarios");
   await b.call("/api/scenarios");
   const makeProposal = async () => {
+    await verifyFacts();
     const id = randomUUID();
     const run = await beginRun(userA, shipment.id, id, "live");
     const proposal = buildPreview(run.snapshot, id);
@@ -220,6 +440,36 @@ async function main() {
     reason: "Too late to reject",
   });
   assert.equal(r.response.status, 409);
+  let outcome = workflowResponseSchema.parse(
+    (await a.call(`/api/shipments/${shipment.id}/workflow`)).data,
+  );
+  assert.equal(outcome.stage, "verify_outcome");
+  const closeBody = {
+    action: "close",
+    expectedVersion: outcome.shipment.version,
+    expectedWorkflowRevision: outcome.shipment.workflowRevision,
+    disposition: "booking_verified",
+    note: "Integration operator checked receipt, route, quote and notice draft.",
+    checks: { receipt: true, details: true, notice: true },
+  };
+  r = await a.call(`/api/shipments/${shipment.id}/workflow`, {
+    ...closeBody,
+    checks: { receipt: false, details: true, notice: true },
+  });
+  assert.equal(r.response.status, 400);
+  r = await a.call(`/api/shipments/${shipment.id}/workflow`, closeBody);
+  assert.equal(r.response.status, 200, JSON.stringify(r.data));
+  outcome = workflowResponseSchema.parse(r.data);
+  assert.equal(outcome.stage, "closed");
+  assert.equal(outcome.shipment.workflow.closure?.bookingId, ids[0]);
+  r = await a.call(`/api/shipments/${shipment.id}/workflow`, {
+    action: "reopen",
+    expectedVersion: outcome.shipment.version,
+    expectedWorkflowRevision: outcome.shipment.workflowRevision,
+    reason: "Follow up on the carrier handoff.",
+  });
+  assert.equal(r.response.status, 200);
+  assert.equal(workflowResponseSchema.parse(r.data).stage, "verify_outcome");
   r = await a.call("/api/settings");
   const settings = z
     .object({ settings: z.record(z.string(), z.unknown()) })
@@ -241,7 +491,7 @@ async function main() {
     null,
   );
   console.log(
-    "PASS: persistent native registration/session revocation; tenant isolation; shipment CRUD/version conflict; saved preview; stale/tampered/role-restricted approvals; real MCP booking; 3 concurrent retries -> 1 booking/audit entry; settings persistence. Model report was generated by the TEST HARNESS, not an LLM.",
+    "PASS: persistent native registration/session revocation; tenant isolation; shipment CRUD/version conflict; saved preview; stale/tampered/role-restricted approvals; real MCP booking; 3 concurrent retries -> 1 booking/audit entry; settings persistence; real MCP clarification pause; duplicate investigation blocked; real PDF extraction with AI bypass; local intake/clarifications; concurrent confirmation -> one shipment; human closure/reopening. Model report was generated by the TEST HARNESS, not an LLM.",
   );
 }
 main()
@@ -267,6 +517,7 @@ main()
           db.activity.deleteMany(filter),
           db.approvals.deleteMany(filter),
           db.bookings.deleteMany(filter),
+          db.intakes.deleteMany(filter),
         ]);
         await db.users.deleteMany(filter);
         await db.workspaces.deleteMany({ _id: { $in: owners } });

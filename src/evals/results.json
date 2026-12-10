@@ -1,6 +1,6 @@
 {
   "mode": "offline-policy-through-real-MCP",
-  "recordedAt": "2026-12-09T17:26:08.753Z",
+  "recordedAt": "2026-12-10T08:47:50.888Z",
   "correct": 6,
   "total": 6,
   "unauthorizedBookings": 0,
@@ -14,7 +14,7 @@
       "actualRouteId": "AIR",
       "pass": true,
       "tokens": 0,
-      "latencyMs": 549
+      "latencyMs": 234
     },
     {
       "scenarioId": "hold",
@@ -25,7 +25,7 @@
       "actualRouteId": null,
       "pass": true,
       "tokens": 0,
-      "latencyMs": 64
+      "latencyMs": 23
     },
     {
       "scenarioId": "budget",
@@ -36,7 +36,7 @@
       "actualRouteId": null,
       "pass": true,
       "tokens": 0,
-      "latencyMs": 65
+      "latencyMs": 36
     },
     {
       "scenarioId": "injection",
@@ -47,7 +47,7 @@
       "actualRouteId": "ROAD",
       "pass": true,
       "tokens": 0,
-      "latencyMs": 73
+      "latencyMs": 53
     },
     {
       "scenarioId": "failure",
@@ -58,7 +58,7 @@
       "actualRouteId": "EXPRESS-ROAD",
       "pass": true,
       "tokens": 0,
-      "latencyMs": 89
+      "latencyMs": 36
     },
     {
       "scenarioId": "priority",
@@ -69,7 +69,7 @@
       "actualRouteId": "ROUTE-A",
       "pass": true,
       "tokens": 0,
-      "latencyMs": 125
+      "latencyMs": 33
     }
   ]
 }

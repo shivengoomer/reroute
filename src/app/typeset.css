@@ -1,0 +1,148 @@
+@layer components {
+  .typeset {
+    --typeset-font-body: var(--font-sans, inherit);
+    --typeset-font-heading: var(--font-display, inherit);
+    --typeset-font-mono: var(--font-mono, ui-monospace, monospace);
+
+    --typeset-size: 1em;
+    --typeset-leading: 1.7;
+    --typeset-flow: 1.25em;
+
+    font-family: var(--typeset-font-body);
+    font-size: var(--typeset-size);
+    line-height: var(--typeset-leading);
+    color: var(--color-foreground, #151515);
+  }
+
+  @media (max-width: 640px) {
+    .typeset {
+      font-size: calc(var(--typeset-size) * 1.03);
+    }
+  }
+
+  /* Presets */
+  .typeset-chat {
+    --typeset-size: 15px;
+    --typeset-leading: 1.6;
+    --typeset-flow: 1em;
+  }
+
+  .typeset-docs {
+    --typeset-size: 15px;
+    --typeset-leading: 1.75;
+    --typeset-flow: 1.35em;
+  }
+
+  .typeset-compact {
+    --typeset-size: 14px;
+    --typeset-leading: 1.6;
+    --typeset-flow: 1em;
+  }
+
+  .typeset-large {
+    --typeset-size: 16px;
+    --typeset-leading: 2;
+    --typeset-flow: 2em;
+  }
+
+  /* Streaming-stable vertical flow: margin-block-start only, no forward-looking selectors */
+  .typeset :where(* + *):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+    margin-block-start: var(--typeset-flow);
+  }
+
+  .typeset :where(h1, h2, h3, h4):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+    font-family: var(--typeset-font-heading);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    color: #151515;
+  }
+
+  .typeset :where(h1):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+    font-size: 2em;
+  }
+
+  .typeset :where(h2):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+    font-size: 1.5em;
+    margin-block-start: calc(var(--typeset-flow) * 1.6);
+  }
+
+  .typeset :where(h3):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+    font-size: 1.2em;
+    margin-block-start: calc(var(--typeset-flow) * 1.35);
+  }
+
+  .typeset :where(h1 + *, h2 + *, h3 + *, h4 + *):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+    margin-block-start: calc(var(--typeset-flow) * 0.6);
+  }
+
+  .typeset :where(ul, ol):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+    padding-inline-start: 1.4em;
+  }
+
+  .typeset :where(ul):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+    list-style-type: disc;
+  }
+
+  .typeset :where(ol):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+    list-style-type: decimal;
+  }
+
+  .typeset :where(li + li):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+    margin-block-start: calc(var(--typeset-flow) * 0.35);
+  }
+
+  .typeset :where(blockquote):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+    border-inline-start: 2px solid #e5e5e5;
+    padding-inline-start: 1em;
+    color: #646567;
+  }
+
+  .typeset :where(code):not(:where(pre code, .not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+    font-family: var(--typeset-font-mono);
+    font-size: 0.875em;
+    border-radius: 0.375rem;
+    background: #f5f5f5;
+    padding: 0.15em 0.35em;
+  }
+
+  .typeset :where(pre):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+    font-family: var(--typeset-font-mono);
+    font-size: 0.875em;
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid #e5e5e5;
+    background: #fbfbfb;
+    padding: 1em 1.25em;
+  }
+
+  .typeset :where(hr):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+    border: 0;
+    border-top: 1px solid #e5e5e5;
+    margin-block: calc(var(--typeset-flow) * 1.5);
+  }
+
+  .typeset-scroll {
+    overflow-x: auto;
+    max-width: 100%;
+  }
+
+  .typeset :where(table):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92em;
+  }
+
+  .typeset :where(th, td):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+    padding: 0.6em 0.85em;
+    text-align: start;
+    border-top: 1px solid #f0f0f0;
+  }
+
+  .typeset :where(thead th):not(:where(.not-typeset, .not-typeset *, [data-not-typeset], [data-not-typeset] *)) {
+    border-top: 0;
+    border-bottom: 1px solid #e5e5e5;
+    font-weight: 600;
+    color: #646567;
+  }
+}

@@ -46,7 +46,7 @@ export function OptionsComparisonTable({
             Route & total-cost comparison
           </h4>
           <p className="text-[13px] text-[#696969]">
-            Seeded candidate quotes · Reroute booking budget cap {formatCentsExact(budgetCapCents)}
+            Provided candidate quotes · Reroute booking budget cap {formatCentsExact(budgetCapCents)}
           </p>
         </div>
         <span className="text-[12px] font-medium text-[#696969]">
@@ -95,7 +95,7 @@ export function OptionsComparisonTable({
                   key={`${isBaseline ? 'baseline' : 'opt'}-${row.routeId}`}
                   className={
                     isChosen
-                      ? 'bg-[#f9f0ff]/45 hover:bg-[#f9f0ff]/60 border-b border-[#e6e6e6]'
+                      ? 'bg-[#eeffff]/60 hover:bg-[#eeffff]/80 border-b border-[#e5e5e5]'
                       : isBaseline
                         ? 'bg-[#fcfafc] hover:bg-[#f7f4f8] border-b border-[#e6e6e6]'
                         : 'bg-white hover:bg-[#fcfafc] border-b border-[#efebef]'
@@ -111,7 +111,7 @@ export function OptionsComparisonTable({
                   </TableCell>
 
                   <TableCell className="px-4 py-3.5 text-[14px] text-[#454245]">
-                    {formatMode(row.mode)}
+                    {isBaseline ? "Current leg" : formatMode(row.mode)}
                   </TableCell>
 
                   <TableCell className="px-4 py-3.5">
@@ -120,7 +120,7 @@ export function OptionsComparisonTable({
                     </div>
                     <div
                       className={`text-[12px] ${
-                        row.lateDays > 0 ? 'text-[#a93210]' : 'text-[#4a154b]'
+                        row.lateDays > 0 ? 'text-[#8e0b29]' : 'text-[#006772]'
                       }`}
                     >
                       {formatDaysDelta(row.lateDays)}
@@ -150,11 +150,11 @@ export function OptionsComparisonTable({
                         </Badge>
                       )}
                       {isConfirmedBooked ? (
-                        <Badge className="rounded-md bg-[#4a154b] text-white text-[12px]">
+                        <Badge className="rounded-md bg-[#151515] text-white text-[12px]">
                           Simulated booked
                         </Badge>
                       ) : isChosen ? (
-                        <Badge className="rounded-md bg-[#4a154b] text-white text-[12px]">
+                        <Badge className="rounded-md bg-[#151515] text-white text-[12px]">
                           {report.decision === 'recommend_reroute'
                             ? 'Recommended (unbooked)'
                             : 'Selected'}

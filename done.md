@@ -1,130 +1,111 @@
 # Reroute — implementation record
 
-Updated: 9 December 2026. This records implemented behavior and actual verification. It is not a claim that the assignment is ready to submit.
+Updated: 10 December 2026. Records actual implementation and verification. This is not a submission-readiness claim.
 
-## Product
+## Product and approved flow
 
-A shipment recovery SaaS for an operations manager: review a delayed shipment, compare alternate routes against delivery deadlines, SLA penalties and budget, then explicitly approve an exact quote before a simulated booking.
+A case-centered shipment recovery SaaS for an operations coordinator:
 
-One application and one product agent. Carrier data is seeded or entered manually; bookings are mock confirmations and customer notices are drafts. No actual transport booking, payment, or customer message is sent.
+**Import → correct missing facts → human verification → investigation/comparison → decision review → exact quote approval → simulated booking → human outcome verification → closure.**
 
-## Application pages
+Hold/escalation decisions skip booking; the workflow labels approval “not needed”. Closure verifies the decision or mock receipt, not delivery. Source data and customer notices cannot trigger booking or sends.
 
-- `/` opens `/dashboard` directly.
-- `/dashboard`: workspace shipment counts, current hold-penalty exposure, shipment risk chart, prioritized next actions, filterable watchlist, AI workspace entry point, recent analyses and readiness summary. Counts come from loaded data.
-- `/shipments`: search by reference/customer/lane; filter status, customer tier and source; open a case or start analysis.
-- `/shipments/new`: create a private shipment with customer, origin/destination, cargo value, deadline, current ETA, SLA penalty, budget, disruption details and candidate carrier quotes.
-- `/shipments/[id]`: shipment details, routes, SLA exposure, analysis entry point and relevant record actions.
-- `/shipments/[id]/edit`: edit eligible private records with optimistic version checks. Booked and archived shipments cannot be edited.
-- `/console`: AI Recovery workspace, scenario selection, deterministic preview, live analysis controls, streamed activity, Stop/retry, decision report, comparison table/charts and approval/booking flow. Saved runs can be restored through URL parameters.
-- `/approvals`: eligible live proposals awaiting review; private workspace scoping. Preview runs do not enter the booking queue.
-- `/runs`: persisted analysis history, mode/status and case links.
-- `/runs/[id]`: saved decision, costs, evidence, usage, booking status and eligible review/rejection actions.
-- `/activity`: workspace audit events and JSON/CSV exports. CSV values neutralize spreadsheet formula injection.
-- `/checks`: honest configuration status and explicit service connection checks.
-- `/evals`: recorded six-scenario expected/actual policy results with measurement time and unauthorized-booking count.
-- `/settings`: persisted workspace name, operator name, timezone, USD currency and default budget/penalty settings.
-- `/login` and `/auth`: native sign-in/registration and demo exploration.
-- Dedicated error and not-found states.
+The owner approved PRODUCT_PLAN.md. Antigravity generated the new application shell, Overview, Recovery Cases, Case Workspace and History components in bounded assignments. Codex reviewed/corrected and connected them to the services. No landing-page work or reverse proxy was added.
 
-## UI implemented so far
+## SaaS pages and UX
 
-Shared responsive shell, grouped sidebar navigation, breadcrumbs, mobile navigation dialog, keyboard skip link, account actions and refresh. Components use shadcn/ui, Radix, Lucide and Recharts, including cards, buttons, tabs, tables, select controls, dialogs, accordions, tooltips, progress indicators and shared form primitives, plus responsive shipment cards.
+- `/` → `/dashboard`: Overview with actual workspace counts, prioritized next human actions, recent cases and outcomes. Private workspaces start empty.
+- `/cases`: search by reference/customer/lane; filter workflow stages; desktop table and mobile case cards. Closed/archived cases are discoverable through filters/History.
+- `/cases/[id]`: stable case header, Facts → Investigation → Decision → Approval → Outcome progress, current human checkpoint, fact editing, source review, persistent investigation tab and case-specific activity.
+- `/intake`: paste/upload supported source, local parsing, saved drafts, source excerpts, missing/invalid facts, editable quotes, explicit verification and comparison handoff.
+- `/approvals`: eligible live proposals; review returns to the same case with evidence and the exact quote. No detached one-click booking.
+- `/history`: verified outcomes, investigation attempts and audit events.
+- `/settings`: saved workspace defaults; `/checks`: configuration and connection checks; `/evals`: recorded policy results, visibly distinguished from live evaluation.
+- Native sign-in/registration and durable private sessions. Legacy `/shipments`, details, `/console`, `/runs` and `/activity` links remain usable; old shipment details redirect to the case workspace.
 
-The AI workspace visibly identifies the model and separates live execution from deterministic previews. It shows actual tool-call completion, token usage and latency when available. Results render a verdict, evidence, risks, route table, cost chart and ETA chart; approval remains a separate explicit action.
+Shared Antigravity UI follows the supplied Slack-inspired Inter/aubergine/lavender system with shadcn/Radix/Lucide, consistent cards/actions, mobile navigation, empty/loading/error/stale/cancelled/retry/permission states and visible mode labels. Tables scroll inside their container; phone case cards retain the main action.
 
-Loading, empty, error, retry, cancelled and success states are implemented. Read-only demo data and simulated bookings are labeled. Motion respects reduced-motion preferences.
+## Intake and parser-first automation
 
-**Slack-based visual redesign implemented:** the supplied `design.md` replaces the earlier Prisma direction. The app now uses Inter typography, aubergine primary actions/statistics, lavender secondary controls, warm neutral surfaces, 16px cards, simpler status badges and 4px form fields.
+- Free local parsing for labeled text, JSON and quoted CSV; local PDF text extraction with `unpdf`.
+- Bounded file size (2 MB), PDF pages (12), source length (16,000 characters), route count and validated values.
+- Local parsing runs first even when optional AI assist is selected; a complete source bypasses the model entirely.
+- Incomplete fields remain blank. JSON authority fields are ignored; contradictory source values require a person.
+- Optional routed AI extraction is schema/source-evidence checked. No invented budget, ETA or quote is accepted as verified.
+- Exact decimal-to-cent conversion; money calculations stay in code.
+- Draft corrections have version checks. Verification freezes/converts one draft into one verified case; concurrent confirmation produces one shipment.
+- Scanned PDF OCR is not implemented. Empty text produces a clear paste/manual-entry path.
 
-The dashboard was recomposed into an open statistics strip, one focused AI recovery band, a chart/priority panel and watchlist. The sidebar uses calmer selected states and a stronger workspace identity. AI Recovery has a compact agent introduction, a single shipment picker and expandable carrier context. Native account pages use a simpler form-first layout on phones. Phone shipment/watchlist tables become readable case cards with visible View case and Compare routes actions. Selected shipment changes update the console URL.
+## Agent, LLM and real MCP
 
-Browser checks covered desktop and 390px phone layouts, account form readiness, mobile navigation/search/cards, and the new scenario picker producing an over-budget escalation preview. No browser console errors were captured in these checks. The production build, lint, strict types and all 30 existing tests passed after the redesign.
+- One product agent orchestrated with Vercel AI SDK. The model chooses narrow investigation tools; required evidence is checked before report generation.
+- Real Streamable HTTP MCP client → `/api/mcp`; not just local functions labeled MCP.
+- Eight validated tools: shipment, carrier status, SLA contract, alternate routes, deterministic cost estimation, draft notice, clarification request and mock booking.
+- The agent's tool set excludes booking. A clarification can pause only its current saved case/run; it cannot create approval authority.
+- Task-specific configured provider/model routing: Groq preferred, optional Gemini, at most one eligible fallback. Schema/policy failures and cancellation do not trigger a provider cascade.
+- Server policy computes hold/reroute/escalation with integer cents, penalties, budget and deterministic tie-breaks.
+- Zod report output, one repair attempt and server policy comparison; contradictory results fail closed.
+- Carrier-note injection fixture quarantined; failed tool calls have bounded retry and actionable errors.
+- NDJSON progress, actual tool names/results/timings, Stop propagation, run timeout and step/token caps.
+- Saved historical tool summaries remain readable without reauthorizing stale proposals. Automatic-run navigation intent is consumed once.
+- Only one current investigation per case; superseded or changed-case results cannot authorize booking.
 
-Earlier landing/truck experiments remain as preserved files, but are not the current application entry point. Landing work was stopped at the owner's request.
+## Human verification and approval safety
 
-## Native accounts and persistence
+- Destination, deadline, budget/penalties and quotes verified against the exact case revision before analysis.
+- Clarification blocks analysis/booking; answer is followed by renewed fact verification.
+- Edits invalidate verification and older proposals.
+- Server checks workspace, role, session, run, revision, route, exact cost and expiry. HMAC tokens are checked against recomputed quotes.
+- Deterministic previews cannot book.
+- MongoDB transaction records booking, shipment, run and audit event together. Bounded conflict retries return the same confirmation.
+- Outcome closure requires a persisted receipt or matching completed hold/escalation decision, explicit checklist, note, actor and timestamp.
+- Reopening preserves booking history; an already-booked case cannot book again.
 
-- Separate MongoDB database named `reroute`; the code selects this database and rejects a different configured database name.
-- No Mentora collection data was read or modified.
-- Native email/password registration creates a new private workspace and assigns authority on the server.
-- Minimum 12-character passwords; salted asynchronous scrypt hashing and timing-safe verification.
-- Opaque random session cookies; only session-token hashes are stored in MongoDB.
-- HttpOnly/SameSite cookies, Secure on configured HTTPS, seven-day expiry and logout revocation.
-- Session and rate-limit TTL indexes, unique email/booking constraints and workspace query indexes.
-- Fresh server-side user/role checks; viewer/operator/manager permissions enforced for consequential actions.
-- Workspace-scoped shipments, runs, approvals, bookings, settings and audit events.
-- Private workspaces begin empty; copying a sample shipment is explicit.
-- Persistent auth-attempt limits and bounded database connection/query settings.
+## Native accounts and storage
 
-## Agent and model implementation
+- Separate `reroute` MongoDB database; workspace-scoped shipments, runs, drafts, audit records, approvals, bookings and settings.
+- Salted scrypt passwords (12+ characters); hashed opaque sessions; HttpOnly/SameSite cookies, HTTPS Secure, expiration and logout revocation.
+- Server-side tenant/role checks and optimistic versions; safe CSV export and local-only auth redirects.
+- MongoDB Compass is optional; `.env.local` needs a MongoDB connection URI.
+- Email verification, password recovery, invitations and production identity hardening are not implemented.
 
-- Groq provider through Vercel AI SDK; configured default model `openai/gpt-oss-120b`.
-- A real Streamable HTTP MCP client invokes the app's `/api/mcp` tools.
-- Seven tools: `get_shipment`, `check_carrier_status`, `get_sla_contract`, `search_alternate_routes`, `estimate_cost`, `draft_customer_notice`, `book_reroute`.
-- Zod validation for external inputs, tool arguments/results and structured decision reports.
-- Integer-cent cost, penalty, budget and decision arithmetic in deterministic code.
-- Model report checked against server policy; one repair attempt, then an explicit failure.
-- Finite step/token limits, run timeout, bounded tool retries and cancellation propagation.
-- Streamed status/tool summaries; no hidden reasoning or secrets displayed.
-- Over-budget escalation and an on-time hold decision are first-class paths.
-- A malicious carrier-note fixture is flagged/quarantined and cannot grant booking authority.
-- Langfuse instrumentation exists for run IDs, model/tool calls, tokens and latency; successful delivery still needs credentials and verification.
+## Observability
 
-## Approval and booking safety
+Langfuse parent run/tool/model instrumentation, token and latency fields, source input/output redaction and bounded serverless flush. Keys and trace authentication are configured.
 
-- Analysis capability cannot book.
-- Signed proposals bind workspace, session, run, shipment revision, route, exact quote and expiry.
-- Approval recomputes the policy/price on the server.
-- Changed prices/routes, stale revisions, expired tokens, wrong sessions and cross-workspace access are rejected.
-- Shipment edits invalidate pending proposals.
-- MongoDB transactions atomically persist booking, shipment/run status and the audit event.
-- Bounded transaction retries handle write conflicts.
-- Concurrent confirmation retries return the same mock booking, with one booking and one audit record.
-- Preview runs have no approval token and cannot book.
-
-## API surface
-
-`/api/health`, `/api/workspace`, `/api/scenarios`, `/api/preview`, `/api/agent`, `/api/mcp`, `/api/approve`, `/api/book`, `/api/shipments`, `/api/shipments/[id]`, `/api/shipments/[id]/archive`, `/api/runs`, `/api/runs/preview`, `/api/runs/[id]`, `/api/runs/[id]/reject`, `/api/activity`, `/api/settings`, `/api/checks`, and native `/api/auth/register`, `/login`, `/logout`, `/me` routes.
-
-Mutations validate same-origin requests, including the exact configured `APP_URL` for reverse-proxy use; arbitrary forwarded hosts are not trusted. Request bodies are size-bounded. Database errors are sanitized. Security headers include frame denial, nosniff, referrer policy and browser permission restrictions.
+Verified a **tool-only** smoke trace: one parent plus two real MCP tool observations were delivered to Langfuse and read back through Observations API v2. This did not invoke an LLM and does not establish successful model-token tracing.
 
 ## Verification actually completed
 
-- ESLint, strict TypeScript and production build passed.
-- 30 targeted tests passed: policy decisions, step/token caps, exact approval binding, forbidden booking capability, structured-report repair, carrier-note injection, cancellation, bounded retry, native auth/session checks, CSV formula safety, local redirects, input authority rejection and proxy-origin checks.
-- Six deterministic seeded scenarios passed through real HTTP MCP calls: 6/6 correct decisions; zero unauthorized bookings. This is **not a live LLM accuracy score**.
-- Evaluation script regenerates `src/evals/results.json` with current canonical routes and actual timings.
-- Real MongoDB connection and replica-set transaction capability verified.
-- Real MongoDB/HTTP integration harness passed native registration, session revocation, tenant isolation, shipment version conflicts, saved previews, stale/tampered/role-denied approvals, settings and real MCP mock-booking calls.
-- Three concurrent booking confirmations produced one persisted booking and one audit event. The harness used a synthetic proposal, not a model-generated report, and removed only its own test records.
-- Browser reviewed dashboard, watchlist filtering, desktop/phone navigation, AI workspace, public preview results, shipment search and service/approval states.
-- Public dashboard and preview returned HTTP 200; preview selected AIR in the express scenario and had no booking authority.
-- Configured-secret scan found zero matches in 101 staged files and no configured-secret matches in existing history before the implementation commit.
+- 40 targeted tests passed: policy, inclusive budget/tie-breaks, money, step/token limits, approval tamper/session/scope/expiry, forbidden analysis booking, report repair, injection, abort/retry, auth, safe exports/redirects, intake parsing, human gates, routing and case-stage behavior.
+- Strict TypeScript, ESLint and production build passed.
+- Six deterministic scenarios through real HTTP MCP: **6/6 correct; zero unauthorized bookings**. `src/evals/results.json` contains measured offline results; this is not a live LLM accuracy score.
+- Real localhost HTTP/Mongo integration passed: native registration/session revocation, isolation, CRUD/version conflicts, unverified analysis rejection, real PDF parsing with zero AI usage, missing-budget intake, concurrent confirmation, MCP clarification and saved pause, duplicate investigation rejection, stale/tampered/role-restricted approval, real MCP mock booking, three concurrent retries → one booking/audit event, settings, closure and reopening.
+- Integration authorization reports are synthetic harness inputs, explicitly not LLM-generated reports. Harness records are isolated and cleaned up.
+- Browser verified: local parse → missing budget stays blank → manual correction → human fact confirmation → automatic deterministic comparison → over-budget escalation → human outcome checklist/note → closed case → History. Desktop and 390px phone layouts, mobile navigation and no horizontal page overflow checked. No browser console errors in that review.
+- Disposable browser-test account/workspace was signed out and removed; owner records were preserved.
+- Groq credential probe: **HTTP 401**. Gemini not configured. Live execution remains disabled.
+- Langfuse authentication: **HTTP 200**; tool-only trace delivery/readback passed.
 
-## Repository and review link
+## Local review and repository
 
-- Repository: https://github.com/shivengoomer/reroute
-- Implementation branch: `codex/reroute-saas`
-- Implementation commit before the new Slack redesign: `c6b1f4b`
-- Branch was pushed successfully.
-- Temporary reverse-proxy review URL: https://techrepublic-teaching-clicks-word.trycloudflare.com/dashboard
-- The tunnel depends on this machine/server remaining online; it is not the final Vercel deployment.
+App available locally at `http://localhost:3210`. No reverse proxy or public review tunnel is provided. Earlier temporary tunnel URLs are withdrawn and should not be used.
+
+Repository: https://github.com/shivengoomer/reroute
+Working branch: `codex/reroute-saas`.
+
+Unrelated landing/React Bits experiments are preserved outside this implementation's scope.
 
 ## Documentation
 
-`README.md`, `AGENTS.md`, `PLAN.md`, `DECISIONS.md`, `AI_LOG.md`, `.env.example`, canonical scenarios, unit tests, the MCP eval script and the isolated SaaS integration harness are present. AI_LOG records real corrections, including MongoDB write conflicts, stale evaluation IDs, redirect/CSV boundaries and reverse-proxy origin handling.
+PRODUCT_PLAN.md, PLAN.md, AGENTS.md, README.md, REQUIREMENTS.md, DECISIONS.md, AI_LOG.md and `.env.example` describe current scope, decisions, setup and actual limitations. REQUIREMENTS.md maps every mandatory engineering expectation and submission deliverable from PDF pages 5–8.
 
-## Pending setup and work
+## Remaining before submission
 
-1. Add a valid `GROQ_API_KEY`; live analysis is currently paused by `LIVE_RUNS_ENABLED=false`.
-2. Configure Langfuse credentials and verify real trace delivery.
-3. Verify an actual live model run, live six-scenario model evaluation and live Stop behavior. Existing policy/MCP tests do not replace these checks.
-4. Configure provider spending limits and public Vercel WAF protections before public paid-model execution.
-5. Complete Vercel CLI authorization, deployment/environment setup and deployed end-to-end verification.
-6. Owner personally reviews/modifies the approval-token check and can explain it in the demo.
-7. Owner records the required demo video, verifies sharing and submits the form manually.
+1. Replace the rejected Groq key or configure a valid Gemini route. Enable live execution only after spending/rate controls are ready.
+2. Verify real LLM-chosen tool calls, structured output/repair, live Stop, live six-scenario evaluation and model token/latency observations.
+3. Configure/authorize Vercel deployment, deploy and test the core journey, approval and Stop on the actual public URL. Localhost does not satisfy the PDF deployment requirement.
+4. Owner personally reviews/modifies the approval-token verifier and rehearses explaining it.
+5. Owner records the 2–5 minute face-cam demo, sets Drive link to Anyone with the link — Viewer, verifies links, and submits the form.
 
-## Explicit limitations
-
-No real carrier integration/payments, automatic customer messages, billing, team provisioning, email verification, password recovery, autonomous model memory, multi-agent orchestration, agentic RAG, model routing or prompt caching. USD only; ETAs use whole days. MongoDB transaction support is required for booking. Activity/history queries are bounded. This is an assignment prototype, not production logistics software.
+Deadline: 15 December 2026, 10:00 PM IST. The live deployment and face-cam video are mandatory; submission is not complete.

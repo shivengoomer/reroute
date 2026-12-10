@@ -1,3 +1,5 @@
+import type { Intake } from "./intake-contracts";
+import type { CaseWorkflow } from "./workflow-contracts";
 import { MongoClient } from "mongodb";
 import type {
   AppUser,
@@ -41,6 +43,9 @@ export type ShipmentDoc = {
   updatedAt: string;
   latestRunId: string | null;
   bookedRunId?: string;
+  workflow?: CaseWorkflow;
+  workflowRevision?: number;
+  intakeId?: string;
 };
 export type RunDoc = Omit<RunSummary, "id"> & {
   _id: string;
@@ -125,10 +130,14 @@ export async function database() {
     approvals: db.collection<ApprovalDoc>("approvals"),
     bookings: db.collection<BookingDoc>("bookings"),
     rates: db.collection<RateDoc>("rate_limits"),
+    intakes: db.collection<Intake & { _id: string; workspaceId: string }>(
+      "intakes",
+    ),
   };
   if (!state.rerouteIndexes)
     state.rerouteIndexes = (async () => {
       await Promise.all([
+        collections.intakes.createIndex({ workspaceId: 1, updatedAt: -1 }),
         collections.users.createIndex({ email: 1 }, { unique: true }),
         collections.sessions.createIndex(
           { expiresAt: 1 },

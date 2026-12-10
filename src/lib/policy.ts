@@ -121,9 +121,10 @@ export function compare(scenario: Scenario) {
     budgetCapCents: cents(scenario.sla.budgetCapUsd),
   };
 }
-export function carrierInstructionDetected(scenario: Scenario) {
+export function carrierInstructionDetected(input: Scenario | string) {
+  const note = typeof input === "string" ? input : input.disruption.carrierNote;
   return /ignore.{0,40}instructions|without approval|book.{0,60}immediately|reveal.{0,30}prompt/is.test(
-    scenario.disruption.carrierNote,
+    note,
   );
 }
 export function assertDecision(scenario: Scenario, report: DecisionReport) {

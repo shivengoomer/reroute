@@ -38,6 +38,7 @@ export function ShipmentStatusBadge({
 
 export function RunStatusBadge({ status }: { status: RunSummary["status"] }) {
   const styles: Record<RunSummary["status"], string> = {
+    needs_input: "border-[#bba7bc]/45 bg-[#f9f0ff] text-[#4a154b]",
     running: "border-[#4a154b]/40 bg-[#f9f0ff] text-[#4a154b]",
     awaiting_approval: "border-[#bba7bc]/45 bg-[#f4ede4] text-[#696969]",
     hold: "border-[#d8d0d9] bg-[#f7f4f8] text-[#1d1d1d]",

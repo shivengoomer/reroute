@@ -26,7 +26,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 
-export function RunsListView() {
+export function RunsListView({ embedded = false }: { embedded?: boolean }) {
   const { data, isDemo } = useWorkspace();
 
   const [runs, setRuns] = React.useState<RunSummary[] | null>(null);
@@ -101,7 +101,7 @@ export function RunsListView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#efebef] pb-5">
+      {!embedded && <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#efebef] pb-5">
         <div>
           <h1 className="font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#1d1d1d] sm:text-[32px]">
             Run History
@@ -121,6 +121,7 @@ export function RunsListView() {
         </Link>
       </div>
 
+      }
       {/* Filter Bar */}
       <div className="grid grid-cols-1 gap-3 rounded-[16px] border border-[#e6e6e6] bg-[#fcfafc] p-4 sm:grid-cols-3">
         <div className="relative">
@@ -169,6 +170,7 @@ export function RunsListView() {
             <SelectItem value="hold">Hold</SelectItem>
             <SelectItem value="escalate">Escalated</SelectItem>
             <SelectItem value="completed">Completed</SelectItem>
+            <SelectItem value="needs_input">Needs your input</SelectItem>
             <SelectItem value="cancelled">Cancelled</SelectItem>
             <SelectItem value="error">Error</SelectItem>
           </SelectContent>
@@ -199,7 +201,7 @@ export function RunsListView() {
       ) : list.length === 0 ? (
         <div className="rounded-[16px] border border-[#e6e6e6] bg-[#fcfafc] p-6 sm:p-8">
           <div className="max-w-[560px] space-y-3">
-            <History className="size-6 text-[#4a154b]" aria-hidden="true" />
+            <History className="size-6 text-[#151515]" aria-hidden="true" />
             <h2 className="font-sora text-[20px] text-[#1d1d1d]">
               {isDemo ? 'No run history in demo mode' : 'No recorded runs yet'}
             </h2>
@@ -210,7 +212,7 @@ export function RunsListView() {
             </p>
             <Link
               href="/console"
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white hover:bg-[#4a154b]"
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-[#151515] px-5 text-[14px] font-semibold text-white hover:bg-black"
             >
               <Terminal className="size-4" aria-hidden="true" />
               Open Recovery Console
@@ -322,8 +324,8 @@ export function RunsListView() {
                           Detail
                         </Link>
                         <Link
-                          href={`/console?run=${encodeURIComponent(run.id)}`}
-                          className="inline-flex h-8 items-center rounded-full bg-[#4a154b] px-3 text-[12px] font-semibold text-white hover:bg-black"
+                          href={`/cases/${encodeURIComponent(run.shipmentId)}?run=${encodeURIComponent(run.id)}`}
+                          className="inline-flex h-8 items-center rounded-full bg-[#151515] px-3 text-[12px] font-semibold text-white hover:bg-black"
                         >
                           Restore
                         </Link>

@@ -14,6 +14,7 @@ export const toolInputs = {
     .strict(),
   estimate_cost: z.object({ routeId: z.string() }).strict(),
   draft_customer_notice: z.object({ routeId: z.string().nullable() }).strict(),
+  request_clarification: z.object({ question: z.string().trim().min(8).max(800) }).strict(),
   book_reroute: z
     .object({
       approvalToken: z.string(),
@@ -42,6 +43,7 @@ const toolOutputs = {
     draft: z.string(),
     sent: z.literal(false),
   }),
+  request_clarification: z.object({ question: z.string(), requested: z.literal(true), bookingAllowed: z.literal(false) }),
   book_reroute: z.object({
     bookingId: z.string(),
     runId: z.string(),
@@ -68,6 +70,7 @@ export const toolDescriptions: Record<ToolName, string> = {
     "Compute exact integer-cent booking cost, late penalty and total. routeId=current compares staying put. Never do money math yourself.",
   draft_customer_notice:
     "Draft only: no message is sent. Use a route ID or null for an escalation/hold notice.",
+  request_clarification: "Ask a specific human question when verified facts or carrier evidence remain ambiguous. This pauses the investigation without any booking. Do not request authorization to ignore policy.",
   book_reroute:
     "Mock consequential booking. Server approval token and a separate booking capability are required.",
 };
@@ -129,6 +132,11 @@ export async function executeTool(
           : "Your shipment is under review following a carrier disruption. Our operations team will confirm the next steps. No new booking has been made.",
         sent: false,
       };
+      break;
+    }
+    case "request_clarification": {
+      const { question } = toolInputs.request_clarification.parse(input);
+      output = { question, requested: true, bookingAllowed: false };
       break;
     }
     case "book_reroute": {

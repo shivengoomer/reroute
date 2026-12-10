@@ -10,13 +10,14 @@ export const metadata: Metadata = {
 export default async function ConsolePage({
   searchParams,
 }: {
-  searchParams: Promise<{ scenario?: string; run?: string }>;
+  searchParams: Promise<{ scenario?: string; run?: string; auto?: string }>;
 }) {
   const params = await searchParams;
   return (
     <Workspace
       initialScenarioId={params.scenario}
       initialRunId={params.run}
+      autoStart={params.auto === "preview" || params.auto === "live" ? params.auto : undefined}
     />
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { CaseWorkflowPanel } from "./CaseWorkflowPanel";
 import * as React from 'react';
 import Link from 'next/link';
 import {
@@ -51,7 +52,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 
-export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
+export function ShipmentDetailView({ shipmentId, embedded = false }: { shipmentId: string; embedded?: boolean }) {
   const { data, isViewer, canMutate, reload } = useWorkspace();
   const [shipment, setShipment] = React.useState<ShipmentView | null>(null);
   const [loading, setLoading] = React.useState(true);
@@ -141,7 +142,7 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
     return (
       <div className="space-y-4">
         <Link
-          href="/shipments"
+          href="/cases"
           className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#696969] hover:text-[#1d1d1d]"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
@@ -182,9 +183,9 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
   return (
     <div className="space-y-6">
       {/* Breadcrumb + Header */}
-      <div className="space-y-3 border-b border-[#efebef] pb-5">
+      {!embedded && <div className="space-y-3 border-b border-[#efebef] pb-5">
         <Link
-          href="/shipments"
+          href="/cases"
           className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#696969] hover:text-[#1d1d1d]"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
@@ -256,6 +257,7 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
         </div>
       </div>
 
+      }
       {isArchived && (
         <div
           role="status"
@@ -265,6 +267,8 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
           the Recovery Console.
         </div>
       )}
+
+      {!embedded && <CaseWorkflowPanel shipmentId={shipmentId} onChanged={() => void loadDetail()} />}
 
       {/* SLA & Schedule Metrics */}
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
@@ -372,10 +376,10 @@ export function ShipmentDetailView({ shipmentId }: { shipmentId: string }) {
               View run detail
             </Link>
             <Link
-              href={`/console?run=${encodeURIComponent(shipment.latestRunId)}`}
+              href={`/cases/${encodeURIComponent(shipment.id)}?run=${encodeURIComponent(shipment.latestRunId)}`}
               className="inline-flex h-9 items-center rounded-full bg-[#4a154b] px-4 text-[13px] font-semibold text-white hover:bg-black"
             >
-              Restore in console
+              Review investigation
             </Link>
           </div>
         </section>

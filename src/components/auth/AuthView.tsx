@@ -1,5 +1,6 @@
 "use client";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { safeNextPath } from "@/frontend/safe-values";
 
 import * as React from "react";
@@ -94,8 +95,8 @@ export function AuthView({
       if (workspaceName.trim().length < 2 || workspaceName.trim().length > 80) {
         return "Workspace name must be between 2 and 80 characters.";
       }
-      if (password.length < 8) {
-        return "Password must be at least 8 characters long.";
+      if (password.length < 12) {
+        return "Password must be at least 12 characters long.";
       }
     } else if (password.length < 1) {
       return "Enter your password.";
@@ -206,7 +207,7 @@ export function AuthView({
       <main className="mx-auto grid max-w-[1080px] gap-10 px-4 py-10 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-14 lg:py-16">
         <section className="recovery-atmosphere hidden min-h-[450px] flex-col justify-between rounded-2xl p-10 lg:flex">
           <div>
-            <p className="mb-6 text-xs font-bold uppercase tracking-[1px] text-[#4a154b]">
+            <p className="mb-6 text-xs font-bold uppercase tracking-[1px] text-[#006772]">
               Your operations workspace
             </p>
             <h2 className="max-w-xs text-[40px] font-bold leading-[1.12] tracking-[-1px]">
@@ -229,7 +230,7 @@ export function AuthView({
                 key={item}
                 className="flex items-center gap-3 text-[13px] text-[#454245]"
               >
-                <CheckCircle2 className="size-4 shrink-0 text-[#4a154b]" />
+                <CheckCircle2 className="size-4 shrink-0 text-[#006772]" />
                 {item}
               </p>
             ))}
@@ -252,12 +253,17 @@ export function AuthView({
             </div>
           )}
           {checkingSession ? (
-            <div className="flex min-h-[320px] items-center justify-center text-[14px] text-[#696969]">
-              <Loader2
-                className="mr-2 size-4 animate-spin"
-                aria-hidden="true"
-              />
-              Checking active session…
+            <div className="space-y-4 py-4" aria-label="Checking active session">
+              <Skeleton className="h-10 w-full rounded-full" />
+              <div className="space-y-2 pt-2">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-11 w-full rounded-[12px]" />
+              </div>
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="h-11 w-full rounded-[12px]" />
+              </div>
+              <Skeleton className="mt-2 h-12 w-full rounded-full" />
             </div>
           ) : !storageConfigured && !currentUser ? (
             <div className="space-y-5 py-2">
@@ -290,7 +296,7 @@ export function AuthView({
               <div className="flex flex-wrap gap-3">
                 <Link
                   href="/dashboard"
-                  className="inline-flex h-11 items-center gap-2 rounded-full bg-[#4a154b] px-6 text-[14px] font-semibold text-white transition-colors hover:bg-[#4a154b]"
+                  className="inline-flex h-11 items-center gap-2 rounded-full bg-[#4a154b] px-6 text-[14px] font-semibold text-white transition-colors hover:bg-[#611f69]"
                 >
                   Explore demo workspace
                   <ArrowRight className="size-4" aria-hidden="true" />
@@ -306,7 +312,7 @@ export function AuthView({
             </div>
           ) : currentUser ? (
             <div className="space-y-6 py-2">
-              <div className="inline-flex items-center gap-2 rounded-[8px] border border-[#4a154b]/35 bg-[#f9f0ff] px-3 py-1 text-[12px] font-semibold text-[#4a154b]">
+              <div className="inline-flex items-center gap-2 rounded-[8px] border border-[#b7eef2] bg-[#eeffff] px-3 py-1 text-[12px] font-semibold text-[#006772]">
                 <CheckCircle2 className="size-3.5" aria-hidden="true" />
                 Signed in
               </div>
@@ -334,7 +340,7 @@ export function AuthView({
               <div className="flex flex-col gap-3 pt-1 sm:flex-row">
                 <Link
                   href="/dashboard"
-                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#4a154b] px-6 text-[14px] font-semibold text-white transition-colors hover:bg-[#4a154b]"
+                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#4a154b] px-6 text-[14px] font-semibold text-white transition-colors hover:bg-[#611f69]"
                 >
                   Open dashboard
                   <ArrowRight className="size-4" aria-hidden="true" />
@@ -482,14 +488,14 @@ export function AuthView({
                       id="auth-password"
                       type={showPassword ? "text" : "password"}
                       required
-                      minLength={mode === "register" ? 8 : 1}
+                      minLength={mode === "register" ? 12 : 1}
                       autoComplete={
                         mode === "login" ? "current-password" : "new-password"
                       }
                       placeholder={
                         mode === "login"
                           ? "Enter your password"
-                          : "At least 8 characters"
+                          : "At least 12 characters"
                       }
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -515,7 +521,7 @@ export function AuthView({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="mt-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#4a154b] px-6 text-[14px] font-semibold text-white transition-colors hover:bg-[#4a154b] disabled:opacity-60"
+                  className="mt-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#4a154b] px-6 text-[14px] font-semibold text-white transition-colors hover:bg-[#611f69] disabled:opacity-60"
                 >
                   {submitting ? (
                     <>

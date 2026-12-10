@@ -1,12 +1,4 @@
-import type { Metadata } from 'next';
-import { ShipmentsListView } from '@/components/workspace/ShipmentsListView';
-
-export const metadata: Metadata = {
-  title: 'Shipments — Reroute',
-  description:
-    'Browse, filter, create, and inspect shipment recovery cases and candidate carrier quotes.',
-};
-
-export default function ShipmentsPage() {
-  return <ShipmentsListView />;
-}
+import type { Metadata } from "next";
+import { CaseListView } from "@/components/workspace/CaseListView";
+export const metadata: Metadata = { title: "Recovery cases — Reroute" };
+export default function CasesPage() { return <CaseListView />; }

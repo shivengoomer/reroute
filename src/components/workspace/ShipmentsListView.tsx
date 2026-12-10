@@ -138,7 +138,7 @@ export function ShipmentsListView() {
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase();
     return list.filter((s) => {
-      if (statusFilter === "active" && s.status === "archived") return false;
+      if (statusFilter === "active" && (s.status === "archived" || s.workflow.closure)) return false;
       if (
         statusFilter !== "all" &&
         statusFilter !== "active" &&
@@ -165,7 +165,7 @@ export function ShipmentsListView() {
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#efebef] pb-5">
         <div>
           <h1 className="font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#1d1d1d] sm:text-[32px]">
-            Shipments
+            Recovery cases
           </h1>
           <p className="mt-1.5 text-[14px] text-[#696969]">
             {isDemo
@@ -190,11 +190,11 @@ export function ShipmentsListView() {
                 Add sample shipment
               </Button>
               <Link
-                href="/shipments/new"
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#4a154b]"
+                href="/intake"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#151515] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-black"
               >
                 <Plus className="size-4" aria-hidden="true" />
-                New shipment
+                New recovery case
               </Link>
             </>
           )}
@@ -222,7 +222,7 @@ export function ShipmentsListView() {
           </div>
           <Link
             href="/login"
-            className="inline-flex h-9 items-center rounded-full bg-[#4a154b] px-4 text-[13px] font-semibold text-white hover:bg-black"
+            className="inline-flex h-9 items-center rounded-full bg-[#151515] px-4 text-[13px] font-semibold text-white hover:bg-black"
           >
             Sign in
           </Link>
@@ -321,7 +321,7 @@ export function ShipmentsListView() {
       ) : list.length === 0 ? (
         <div className="rounded-[16px] border border-[#e6e6e6] bg-[#f7f3f8] p-6 sm:p-8">
           <div className="max-w-[560px] space-y-3">
-            <Package className="size-6 text-[#4a154b]" aria-hidden="true" />
+            <Package className="size-6 text-[#151515]" aria-hidden="true" />
             <h2 className="font-sora text-[20px] text-[#1d1d1d]">
               No shipments in your workspace yet
             </h2>
@@ -333,8 +333,8 @@ export function ShipmentsListView() {
             {canMutate && (
               <div className="flex flex-wrap gap-3 pt-1">
                 <Link
-                  href="/shipments/new"
-                  className="inline-flex h-10 items-center gap-2 rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white hover:bg-[#4a154b]"
+                  href="/intake"
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-[#151515] px-5 text-[14px] font-semibold text-white hover:bg-black"
                 >
                   <Plus className="size-4" aria-hidden="true" />
                   Create shipment
@@ -423,7 +423,7 @@ export function ShipmentsListView() {
                       <TableCell className="px-5 py-3.5">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <Link
-                            href={`/shipments/${encodeURIComponent(shipment.id)}`}
+                            href={`/cases/${encodeURIComponent(shipment.id)}`}
                             className="font-mono text-[13px] font-semibold text-[#1d1d1d] hover:underline"
                           >
                             {shipment.reference}
@@ -451,7 +451,7 @@ export function ShipmentsListView() {
                         </div>
                         <div
                           className={`text-[12px] ${
-                            lateDays > 0 ? "text-[#a93210]" : "text-[#4a154b]"
+                            lateDays > 0 ? "text-[#8e0b29]" : "text-[#006772]"
                           }`}
                         >
                           {formatDaysDelta(lateDays)}
@@ -473,15 +473,15 @@ export function ShipmentsListView() {
                       <TableCell className="px-5 py-3.5 text-right">
                         <div className="inline-flex items-center justify-end gap-2">
                           <Link
-                            href={`/shipments/${encodeURIComponent(shipment.id)}`}
+                            href={`/cases/${encodeURIComponent(shipment.id)}`}
                             className="inline-flex h-8 items-center rounded-full border border-[#e6e6e6] bg-white px-3 text-[12px] font-medium text-[#1d1d1d] hover:bg-[#f7f3f8]"
                           >
                             Open
                           </Link>
                           {!isViewer && shipment.status !== "archived" && (
                             <Link
-                              href={`/console?scenario=${encodeURIComponent(shipment.id)}`}
-                              className="inline-flex h-8 items-center rounded-full bg-[#4a154b] px-3 text-[12px] font-semibold text-white hover:bg-black"
+                              href={`/cases/${encodeURIComponent(shipment.id)}`}
+                              className="inline-flex h-8 items-center rounded-full bg-[#151515] px-3 text-[12px] font-semibold text-white hover:bg-black"
                             >
                               Analyze
                             </Link>

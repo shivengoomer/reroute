@@ -30,7 +30,6 @@ export const scenarioSchema = z.object({
   }),
   routes: z.array(routeSchema).min(1).max(8),
   transientFailure: z.boolean().default(false),
-
 });
 export type Route = z.infer<typeof routeSchema>;
 export type Scenario = z.infer<typeof scenarioSchema>;
@@ -73,6 +72,13 @@ export type Proposal = {
   usage: { inputTokens: number; outputTokens: number };
   durationMs: number;
   traceId: string | null;
+  routing?: {
+    provider: "groq" | "google";
+    model: string;
+    task: "intake" | "analysis" | "report";
+    outcome: "selected" | "fallback" | "succeeded";
+    attempt: number;
+  }[];
 };
 export type Booking = {
   bookingId: string;
@@ -92,6 +98,7 @@ export type AgentEvent = {
     | "tool_end"
     | "text"
     | "warning"
+    | "needs_input"
     | "result"
     | "error";
   runId: string;
@@ -154,6 +161,17 @@ export const proposalSchema = z.object({
   }),
   durationMs: z.number().nonnegative(),
   traceId: z.string().nullable(),
+  routing: z
+    .array(
+      z.object({
+        provider: z.enum(["groq", "google"]),
+        model: z.string(),
+        task: z.enum(["intake", "analysis", "report"]),
+        outcome: z.enum(["selected", "fallback", "succeeded"]),
+        attempt: z.number().int().positive(),
+      }),
+    )
+    .optional(),
 });
 export const agentEventSchema = z.object({
   type: z.enum([
@@ -162,6 +180,7 @@ export const agentEventSchema = z.object({
     "tool_end",
     "text",
     "warning",
+    "needs_input",
     "result",
     "error",
   ]),
