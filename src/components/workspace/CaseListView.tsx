@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import type { ColumnDef } from "@tanstack/react-table";
+import { DataTable, SortableHeader } from "@/components/ui/data-table";
 import {
   AlertTriangle,
   ArrowRight,
@@ -26,14 +28,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { SourceBadge, TierBadge } from "./StatusBadge";
 import { useWorkspace } from "./WorkspaceProvider";
 
@@ -203,6 +197,149 @@ export function CaseListView() {
       );
     });
   }, [casesWithStage, search, stageFilter]);
+
+  const caseColumns = useMemo<ColumnDef<CaseRow>[]>(
+    () => [
+      {
+        id: "reference",
+        accessorFn: (row) => `${row.shipment.reference} ${row.shipment.customerName}`,
+        header: ({ column }) => (
+          <SortableHeader
+            label="Case / customer"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          />
+        ),
+        cell: ({ row }) => {
+          const { shipment } = row.original;
+          const caseHref = `/cases/${encodeURIComponent(shipment.id)}`;
+          return (
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Link
+                  href={caseHref}
+                  className="font-mono font-semibold text-[#111111] underline-offset-2 hover:underline"
+                >
+                  {shipment.reference}
+                </Link>
+                <SourceBadge source={shipment.source} />
+                <TierBadge tier={shipment.customerTier} />
+              </div>
+              <div className="text-xs text-[#555555]">{shipment.customerName}</div>
+            </div>
+          );
+        },
+      },
+      {
+        id: "lane",
+        accessorFn: (row) => `${row.shipment.origin} ${row.shipment.destination}`,
+        header: "Lane",
+        cell: ({ row }) => (
+          <span className="text-sm text-[#111111]">
+            {row.original.shipment.origin}{" "}
+            <span className="mx-1 text-[#555555]">→</span>
+            {row.original.shipment.destination}
+          </span>
+        ),
+      },
+      {
+        id: "stage",
+        accessorFn: (row) => STAGE_META[row.stage].label,
+        header: ({ column }) => (
+          <SortableHeader
+            label="Next step"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          />
+        ),
+        cell: ({ row }) => {
+          const { shipment, stage } = row.original;
+          const stageMeta = STAGE_META[stage];
+          return (
+            <div className="space-y-1">
+              <Badge
+                variant="outline"
+                className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${stageMeta.badgeClass}`}
+              >
+                {stageMeta.label}
+              </Badge>
+              <div className="text-xs text-[#555555]">
+                Transport: {TRANSPORT_STATUS_LABEL[shipment.status]}
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        id: "eta",
+        accessorFn: (row) => row.shipment.currentEtaDays,
+        header: ({ column }) => (
+          <SortableHeader
+            label="Deadline / ETA"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          />
+        ),
+        cell: ({ row }) => {
+          const { shipment } = row.original;
+          const delayDays = Math.max(
+            0,
+            shipment.currentEtaDays - shipment.deadlineDays,
+          );
+          return (
+            <div className="text-xs text-[#111111]">
+              <div>
+                Deadline {shipment.deadlineDays}d · ETA {shipment.currentEtaDays}d
+              </div>
+              {delayDays > 0 ? (
+                <div className="mt-0.5 font-medium text-[#9F1D22]">
+                  +{delayDays}d past deadline
+                </div>
+              ) : (
+                <div className="mt-0.5 text-[#555555]">Within deadline</div>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        id: "budget",
+        accessorFn: (row) => row.shipment.budgetCapCents,
+        header: ({ column }) => (
+          <SortableHeader
+            label="Budget"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          />
+        ),
+        cell: ({ row }) => {
+          const { shipment } = row.original;
+          return (
+            <div className="text-xs text-[#111111]">
+              <div className="font-mono font-medium">
+                {formatCentsExact(shipment.budgetCapCents)}
+              </div>
+              <div className="mt-0.5 font-mono text-[#555555]">
+                {formatCentsExact(shipment.penaltyPerDayCents)}/day penalty
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        id: "action",
+        header: () => <span className="block text-right">Action</span>,
+        cell: ({ row }) => (
+          <div className="text-right">
+            <Link
+              href={`/cases/${encodeURIComponent(row.original.shipment.id)}`}
+              className="clay-pill-light inline-flex h-8 items-center justify-center gap-1 px-3.5 text-xs font-medium"
+            >
+              Open case
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+        ),
+      },
+    ],
+    [],
+  );
 
   if (loading && !data) {
     return (
@@ -438,119 +575,13 @@ export function CaseListView() {
         </Card>
       ) : (
         <>
-          <div className="hidden overflow-x-auto rounded-2xl border border-[#E5E2DC] bg-white md:block">
-            <Table>
-              <TableHeader className="bg-[#F7F5F2]">
-                <TableRow className="border-[#E5E2DC] hover:bg-[#F7F5F2]">
-                  <TableHead className="text-xs font-semibold text-[#555555]">
-                    Case / customer
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold text-[#555555]">
-                    Lane
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold text-[#555555]">
-                    Next step
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold text-[#555555]">
-                    Deadline / ETA
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold text-[#555555]">
-                    Budget
-                  </TableHead>
-                  <TableHead className="text-right text-xs font-semibold text-[#555555]">
-                    Action
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredCases.map(({ shipment, stage }) => {
-                  const caseHref = `/cases/${encodeURIComponent(shipment.id)}`;
-                  const stageMeta = STAGE_META[stage];
-                  const delayDays = Math.max(
-                    0,
-                    shipment.currentEtaDays - shipment.deadlineDays,
-                  );
-                  return (
-                    <TableRow
-                      key={shipment.id}
-                      className="border-[#f0ebf2] hover:bg-[#F7F5F2]/50"
-                    >
-                      <TableCell className="align-top">
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <Link
-                              href={caseHref}
-                              className="font-semibold text-[#111111] underline-offset-2 hover:underline"
-                            >
-                              {shipment.reference}
-                            </Link>
-                            <SourceBadge source={shipment.source} />
-                            <TierBadge tier={shipment.customerTier} />
-                          </div>
-                          <div className="text-xs text-[#555555]">
-                            {shipment.customerName}
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="align-top text-sm text-[#111111]">
-                        <span>{shipment.origin}</span>
-                        <span className="mx-1.5 text-[#555555]">to</span>
-                        <span>{shipment.destination}</span>
-                      </TableCell>
-                      <TableCell className="align-top">
-                        <div className="space-y-1">
-                          <Badge
-                            variant="outline"
-                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${stageMeta.badgeClass}`}
-                          >
-                            {stageMeta.label}
-                          </Badge>
-                          <div className="text-[11px] text-[#555555]">
-                            Transport: {TRANSPORT_STATUS_LABEL[shipment.status]}
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="align-top text-xs text-[#111111]">
-                        <div>
-                          Deadline {shipment.deadlineDays}d · ETA{" "}
-                          {shipment.currentEtaDays}d
-                        </div>
-                        {delayDays > 0 ? (
-                          <div className="mt-0.5 font-medium text-[#831843]">
-                            +{delayDays}d past deadline
-                          </div>
-                        ) : (
-                          <div className="mt-0.5 text-[#555555]">
-                            Within deadline
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell className="align-top text-xs text-[#111111]">
-                        <div className="font-medium">
-                          {formatCentsExact(shipment.budgetCapCents)}
-                        </div>
-                        <div className="mt-0.5 text-[#555555]">
-                          {formatCentsExact(shipment.penaltyPerDayCents)}/day
-                          penalty
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right align-top">
-                        <Link
-                          href={caseHref}
-                          className="inline-flex h-8 items-center justify-center gap-1 rounded-full border border-[#D8D4CC] bg-[#F0EDE8] px-3.5 text-xs font-medium text-[#111111] transition-colors hover:bg-[#E5E2DC]"
-                        >
-                          Open case
-                          <ArrowRight
-                            className="h-3.5 w-3.5"
-                            aria-hidden="true"
-                          />
-                        </Link>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+          <div className="hidden md:block">
+            <DataTable
+              columns={caseColumns}
+              data={filteredCases}
+              searchPlaceholder="Filter table by case, lane, or stage..."
+              emptyMessage="No cases match this filter."
+            />
           </div>
 
           <div className="space-y-3 md:hidden">

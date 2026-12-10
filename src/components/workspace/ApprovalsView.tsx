@@ -3,6 +3,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 import * as React from 'react';
 import Link from 'next/link';
+import { toast } from 'sonner';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -97,6 +98,7 @@ export function ApprovalsView() {
       await rejectRunProposal(rejectTarget.id, trimmed);
       setRejectTarget(null);
       setRejectReason('');
+      toast.success(`Proposal rejected for ${rejectTarget.shipmentReference}`);
       await Promise.all([loadRuns(), reload()]);
     } catch (err) {
       setRejectError(
