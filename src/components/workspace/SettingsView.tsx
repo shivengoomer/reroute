@@ -283,7 +283,7 @@ export function SettingsView() {
                   disabled={!canMutate}
                   value={workspaceName}
                   onChange={(e) => setWorkspaceName(e.target.value)}
-                  className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 text-[14px] text-[#1d1d1d] disabled:bg-[#f7f4f8] disabled:text-[#696969] focus:border-[#1d1d1d] focus:outline-none"
+                  className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 text-[14px] text-[#1d1d1d] disabled:bg-[#F7F5F2] disabled:text-[#696969] focus:border-[#1d1d1d] focus:outline-none"
                 />
               </div>
 
@@ -303,7 +303,7 @@ export function SettingsView() {
                   disabled={!canMutate}
                   value={operatorName}
                   onChange={(e) => setOperatorName(e.target.value)}
-                  className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 text-[14px] text-[#1d1d1d] disabled:bg-[#f7f4f8] disabled:text-[#696969] focus:border-[#1d1d1d] focus:outline-none"
+                  className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 text-[14px] text-[#1d1d1d] disabled:bg-[#F7F5F2] disabled:text-[#696969] focus:border-[#1d1d1d] focus:outline-none"
                 />
               </div>
 
@@ -321,7 +321,7 @@ export function SettingsView() {
                   onChange={(e) =>
                     setTimezone(e.target.value as WorkspaceSettings["timezone"])
                   }
-                  className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 text-[14px] text-[#1d1d1d] disabled:bg-[#f7f4f8] disabled:text-[#696969] focus:border-[#1d1d1d] focus:outline-none"
+                  className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 text-[14px] text-[#1d1d1d] disabled:bg-[#F7F5F2] disabled:text-[#696969] focus:border-[#1d1d1d] focus:outline-none"
                 >
                   {TIMEZONE_OPTIONS.map((tz) => (
                     <option key={tz} value={tz}>
@@ -360,7 +360,7 @@ export function SettingsView() {
                   disabled={!canMutate}
                   value={defaultBudgetUsd}
                   onChange={(e) => setDefaultBudgetUsd(e.target.value)}
-                  className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 font-mono text-[14px] text-[#1d1d1d] disabled:bg-[#f7f4f8] disabled:text-[#696969] focus:border-[#1d1d1d] focus:outline-none"
+                  className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 font-mono text-[14px] text-[#1d1d1d] disabled:bg-[#F7F5F2] disabled:text-[#696969] focus:border-[#1d1d1d] focus:outline-none"
                 />
               </div>
 
@@ -379,7 +379,7 @@ export function SettingsView() {
                   disabled={!canMutate}
                   value={defaultPenaltyUsd}
                   onChange={(e) => setDefaultPenaltyUsd(e.target.value)}
-                  className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 font-mono text-[14px] text-[#1d1d1d] disabled:bg-[#f7f4f8] disabled:text-[#696969] focus:border-[#1d1d1d] focus:outline-none"
+                  className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 font-mono text-[14px] text-[#1d1d1d] disabled:bg-[#F7F5F2] disabled:text-[#696969] focus:border-[#1d1d1d] focus:outline-none"
                 />
               </div>
             </div>

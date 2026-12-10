@@ -166,13 +166,13 @@ export function CaseWorkspaceView({
     return (
       <Card className="rounded-[16px] border-[#e6e6e6] bg-white shadow-none">
         <CardHeader>
-          <div className="flex items-center gap-2 text-[#4a154b]">
+          <div className="flex items-center gap-2 text-[#111111]">
             <AlertCircle className="h-5 w-5" aria-hidden="true" />
-            <CardTitle className="text-lg font-semibold text-[#1d1c1d]">
+            <CardTitle className="text-lg font-semibold text-[#111111]">
               Unable to load recovery case
             </CardTitle>
           </div>
-          <CardDescription className="text-sm text-[#616061]">
+          <CardDescription className="text-sm text-[#555555]">
             {error}
           </CardDescription>
         </CardHeader>
@@ -180,14 +180,14 @@ export function CaseWorkspaceView({
           <Button
             type="button"
             onClick={handleRetry}
-            className="bg-[#4a154b] text-white hover:bg-[#3b103c]"
+            className="bg-[#111111] text-white hover:bg-[#000000]"
           >
             <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
             Retry
           </Button>
           <Link
             href="/cases"
-            className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#e6e6e6] bg-[#f9f0ff] px-3 py-2 text-sm font-medium text-[#4a154b] hover:bg-[#f0dcfa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b]"
+            className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#e6e6e6] bg-[#F0EDE8] px-3 py-2 text-sm font-medium text-[#111111] hover:bg-[#E5E2DC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back to recovery cases
@@ -201,17 +201,17 @@ export function CaseWorkspaceView({
     return (
       <Card className="rounded-[16px] border-[#e6e6e6] bg-white shadow-none">
         <CardHeader>
-          <CardTitle className="text-lg font-semibold text-[#1d1c1d]">
+          <CardTitle className="text-lg font-semibold text-[#111111]">
             Recovery case not found
           </CardTitle>
-          <CardDescription className="text-sm text-[#616061]">
+          <CardDescription className="text-sm text-[#555555]">
             This case is unavailable in the current workspace.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Link
             href="/cases"
-            className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#e6e6e6] bg-[#f9f0ff] px-3 py-2 text-sm font-medium text-[#4a154b] hover:bg-[#f0dcfa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b]"
+            className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#e6e6e6] bg-[#F0EDE8] px-3 py-2 text-sm font-medium text-[#111111] hover:bg-[#E5E2DC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back to recovery cases
@@ -230,7 +230,7 @@ export function CaseWorkspaceView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/cases"
-          className="inline-flex items-center gap-1.5 rounded-[4px] text-sm font-medium text-[#4a154b] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b]"
+          className="inline-flex items-center gap-1.5 rounded-[4px] text-sm font-medium text-[#111111] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Recovery cases
@@ -239,19 +239,19 @@ export function CaseWorkspaceView({
         <div className="flex flex-wrap items-center gap-2">
           <Badge
             variant="outline"
-            className="border-[#e6e6e6] bg-white font-normal text-[#616061]"
+            className="border-[#e6e6e6] bg-white font-normal text-[#555555]"
           >
             {sourceLabel}
           </Badge>
           <Badge
             variant="outline"
-            className="border-[#e6e6e6] bg-white font-normal text-[#616061]"
+            className="border-[#e6e6e6] bg-white font-normal text-[#555555]"
           >
             {workspaceLabel}
           </Badge>
           <Badge
             variant="secondary"
-            className="border border-[#e6e6e6] bg-[#f9f0ff] text-[#4a154b]"
+            className="border border-[#e6e6e6] bg-[#F0EDE8] text-[#111111]"
           >
             {STATUS_LABELS[activeCase.status]}
           </Badge>
@@ -261,8 +261,8 @@ export function CaseWorkspaceView({
       {error ? (
         <Card className="rounded-[16px] border-[#e6e6e6] bg-white shadow-none">
           <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
-            <div className="flex items-center gap-2 text-sm text-[#1d1c1d]">
-              <AlertCircle className="h-4 w-4 shrink-0 text-[#4a154b]" aria-hidden="true" />
+            <div className="flex items-center gap-2 text-sm text-[#111111]">
+              <AlertCircle className="h-4 w-4 shrink-0 text-[#111111]" aria-hidden="true" />
               <span>Could not refresh case: {error}</span>
             </div>
             <Button
@@ -270,7 +270,7 @@ export function CaseWorkspaceView({
               variant="outline"
               size="sm"
               onClick={handleRetry}
-              className="border-[#e6e6e6] bg-[#f9f0ff] text-[#4a154b] hover:bg-[#f0dcfa]"
+              className="border-[#e6e6e6] bg-[#F0EDE8] text-[#111111] hover:bg-[#E5E2DC]"
             >
               <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
               Retry
@@ -283,10 +283,10 @@ export function CaseWorkspaceView({
         <CardHeader className="pb-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-[#616061]">
+              <p className="text-xs font-medium uppercase tracking-wide text-[#555555]">
                 {activeCase.customerName} · Revision {activeCase.version}
               </p>
-              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#1d1c1d]">
+              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#111111]">
                 {activeCase.reference}
               </h1>
               <CardDescription className="mt-1 text-sm text-[#454245]">
@@ -297,7 +297,7 @@ export function CaseWorkspaceView({
             <div className="flex flex-wrap items-center gap-2">
               <Badge
                 variant="outline"
-                className="border-[#e6e6e6] bg-[#f7f4f8] font-normal text-[#616061]"
+                className="border-[#e6e6e6] bg-[#F7F5F2] font-normal text-[#555555]"
               >
                 Simulated bookings · Draft notices only
               </Badge>
@@ -305,7 +305,7 @@ export function CaseWorkspaceView({
               {isViewer && !canMutate ? (
                 <Badge
                   variant="outline"
-                  className="border-[#e6e6e6] bg-white font-normal text-[#616061]"
+                  className="border-[#e6e6e6] bg-white font-normal text-[#555555]"
                 >
                   Viewer access (read-only)
                 </Badge>
@@ -315,26 +315,26 @@ export function CaseWorkspaceView({
         </CardHeader>
         <CardContent className="grid grid-cols-2 gap-4 border-t border-[#e6e6e6] pt-4 lg:grid-cols-4">
           <div>
-            <p className="text-xs text-[#616061]">Deadline</p>
-            <p className="mt-0.5 text-sm font-medium text-[#1d1c1d] tabular-nums">
+            <p className="text-xs text-[#555555]">Deadline</p>
+            <p className="mt-0.5 text-sm font-medium text-[#111111] tabular-nums">
               {activeCase.deadlineDays} days
             </p>
           </div>
           <div>
-            <p className="text-xs text-[#616061]">Current ETA</p>
-            <p className="mt-0.5 text-sm font-medium text-[#1d1c1d] tabular-nums">
+            <p className="text-xs text-[#555555]">Current ETA</p>
+            <p className="mt-0.5 text-sm font-medium text-[#111111] tabular-nums">
               {activeCase.currentEtaDays} days
             </p>
           </div>
           <div>
-            <p className="text-xs text-[#616061]">Budget cap</p>
-            <p className="mt-0.5 text-sm font-medium text-[#1d1c1d] tabular-nums">
+            <p className="text-xs text-[#555555]">Budget cap</p>
+            <p className="mt-0.5 text-sm font-medium text-[#111111] tabular-nums">
               {formatCurrencyCents(activeCase.budgetCapCents)}
             </p>
           </div>
           <div>
-            <p className="text-xs text-[#616061]">SLA penalty / day</p>
-            <p className="mt-0.5 text-sm font-medium text-[#1d1c1d] tabular-nums">
+            <p className="text-xs text-[#555555]">SLA penalty / day</p>
+            <p className="mt-0.5 text-sm font-medium text-[#111111] tabular-nums">
               {formatCurrencyCents(activeCase.penaltyPerDayCents)}
             </p>
           </div>
@@ -353,18 +353,18 @@ export function CaseWorkspaceView({
             <div className="flex items-center gap-2">
               <CloudSun className="h-4 w-4 text-[#185A66]" aria-hidden="true" />
               <div>
-                <CardTitle className="text-sm font-semibold text-[#1d1c1d]">
+                <CardTitle className="text-sm font-semibold text-[#111111]">
                   Route signals · {routeWeather.corridor}
                 </CardTitle>
-                <CardDescription className="text-xs text-[#616061]">
+                <CardDescription className="text-xs text-[#555555]">
                   Evidence only (excluded from server cost and policy math)
                 </CardDescription>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#616061]">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#555555]">
               <Badge
                 variant="outline"
-                className="border-[#e6e6e6] bg-[#f7f5f2] font-mono text-xs text-[#1d1c1d]"
+                className="border-[#e6e6e6] bg-[#f7f5f2] font-mono text-xs text-[#111111]"
               >
                 source: {routeWeather.source}
               </Badge>
@@ -378,10 +378,10 @@ export function CaseWorkspaceView({
                 className="flex items-center justify-between gap-2 rounded-xl border border-[#e6e6e6] bg-[#faf9f7] px-3.5 py-2.5"
               >
                 <div>
-                  <p className="text-xs font-semibold text-[#1d1c1d]">
+                  <p className="text-xs font-semibold text-[#111111]">
                     {wp.waypoint}
                   </p>
-                  <p className="text-xs text-[#616061]">{wp.condition}</p>
+                  <p className="text-xs text-[#555555]">{wp.condition}</p>
                 </div>
                 <Badge
                   variant="outline"
@@ -418,29 +418,29 @@ export function CaseWorkspaceView({
           <TabsList className="bg-white border border-[#e6e6e6]">
             <TabsTrigger
               value="facts"
-              className="data-[state=active]:bg-[#f9f0ff] data-[state=active]:text-[#4a154b]"
+              className="data-[state=active]:bg-[#F0EDE8] data-[state=active]:text-[#111111]"
             >
               Facts
             </TabsTrigger>
             <TabsTrigger
               value="investigation"
-              className="data-[state=active]:bg-[#f9f0ff] data-[state=active]:text-[#4a154b]"
+              className="data-[state=active]:bg-[#F0EDE8] data-[state=active]:text-[#111111]"
             >
               Investigation
             </TabsTrigger>
             <TabsTrigger
               value="activity"
-              className="data-[state=active]:bg-[#f9f0ff] data-[state=active]:text-[#4a154b]"
+              className="data-[state=active]:bg-[#F0EDE8] data-[state=active]:text-[#111111]"
             >
               Activity
             </TabsTrigger>
           </TabsList>
 
-          <div className="flex flex-wrap items-center gap-3 text-xs text-[#616061]">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-[#555555]">
             {activeCase.latestRunId ? (
               <Link
                 href={`/runs/${activeCase.latestRunId}`}
-                className="inline-flex items-center gap-1 font-medium text-[#4a154b] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b]"
+                className="inline-flex items-center gap-1 font-medium text-[#111111] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
               >
                 Latest run
                 <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -448,7 +448,7 @@ export function CaseWorkspaceView({
             ) : null}
             <Link
               href="/history"
-              className="inline-flex items-center gap-1 font-medium text-[#4a154b] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b]"
+              className="inline-flex items-center gap-1 font-medium text-[#111111] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
             >
               Workspace history
             </Link>

@@ -36,7 +36,7 @@ export function AgentOverview({
   return (
     <section className="rounded-[18px] border border-[#e5e5e5] bg-[#fbfbfb] px-6 py-5 sm:px-7">
       <div className="flex items-start gap-4">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#4a154b]">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#111111]">
           <Bot className="size-6 text-white" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">

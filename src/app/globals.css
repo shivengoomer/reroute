@@ -95,20 +95,17 @@ main h1 {
   font-weight: 700;
   letter-spacing: -0.025em;
 }
-[data-slot="card"] {
-  box-shadow: none;
-}
 [data-slot="table-head"] {
   height: 46px;
   font-size: 12px;
   font-weight: 500;
-  color: #696969;
+  color: #555555;
 }
 [data-slot="table-header"] {
-  background: #fcfafc;
+  background: #FAF9F7;
 }
 [data-slot="table-row"] {
-  border-color: #efebef;
+  border-color: rgba(17, 17, 17, 0.06);
 }
 [data-slot="table-cell"] {
   vertical-align: middle;
@@ -116,21 +113,21 @@ main h1 {
 [data-slot="input"],
 [data-slot="textarea"],
 [data-slot="native-select"] {
-  border-radius: 4px;
+  border-radius: 8px;
   box-shadow: none;
 }
 [data-slot="select-trigger"] {
-  border-radius: 6px;
+  border-radius: 8px;
   box-shadow: none;
   background: #fff;
 }
 [data-slot="tabs-list"] {
-  border-radius: 90px;
+  border-radius: 999px;
   padding: 4px;
   height: 42px;
 }
 [data-slot="tabs-trigger"] {
-  border-radius: 90px;
+  border-radius: 999px;
   font-size: 12px;
 }
 [data-slot="tabs-list"][data-variant="line"] {
@@ -138,40 +135,39 @@ main h1 {
   height: auto;
 }
 .recovery-atmosphere {
-  background: #f6eff7;
+  background: #F7F5F2;
   background-image:
-    radial-gradient(ellipse at 10% 10%, #fff0e6b0, transparent 65%),
-    radial-gradient(ellipse at 100% 0%, #e9d8ff85, transparent 60%),
-    radial-gradient(ellipse at 80% 100%, #dfebdf75, transparent 60%);
+    radial-gradient(ellipse at 12% 10%, rgba(229, 169, 60, 0.07), transparent 60%),
+    radial-gradient(ellipse at 92% 6%, rgba(58, 166, 185, 0.08), transparent 55%);
 }
 .cta-primary-pill {
-  border-radius: 90px;
-  background: #4a154b;
+  border-radius: 999px;
+  background: #111111;
   color: #fff;
   box-shadow: none;
 }
 .cta-primary-pill:hover:not(:disabled) {
-  background: #611f69;
+  background: #000000;
 }
 .workspace-sidebar {
-  background: #faf7fa;
+  background: #FFFFFF;
 }
 .workspace-sidebar [aria-current="page"] {
-  background: #eee2f0;
-  color: #4a154b;
+  background: #F0EDE8;
+  color: #111111;
   box-shadow: none;
   border-color: transparent;
   font-weight: 600;
 }
 .workspace-sidebar nav a {
-  min-height: 44px;
-  border-radius: 8px;
+  min-height: 40px;
+  border-radius: 9px;
 }
 .workspace-sidebar nav a:not([aria-current="page"]):hover {
-  background: #f1ebf2;
+  background: #F7F5F2;
 }
 .workspace-sidebar .sidebar-meta {
-  color: #807780;
+  color: #555555;
 }
 @media (prefers-reduced-motion: reduce) {
   *,

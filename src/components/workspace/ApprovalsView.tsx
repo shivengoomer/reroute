@@ -155,7 +155,7 @@ export function ApprovalsView() {
           </div>
           <Link
             href="/login?next=/approvals"
-            className="inline-flex h-9 items-center rounded-full bg-[#4a154b] px-4 text-[13px] font-semibold text-white hover:bg-[#611f69]"
+            className="inline-flex h-9 items-center rounded-full bg-[#111111] px-4 text-[13px] font-semibold text-white hover:bg-[#185A66]"
           >
             Sign in
           </Link>
@@ -197,7 +197,7 @@ export function ApprovalsView() {
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
                 href="/cases"
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white hover:bg-[#611f69]"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#111111] px-5 text-[14px] font-semibold text-white hover:bg-[#185A66]"
               >
                 <Terminal className="size-4" aria-hidden="true" />
                 Open recovery cases
@@ -256,7 +256,7 @@ export function ApprovalsView() {
                 {!isViewer && (
                   <Link
                     href={`/cases/${encodeURIComponent(run.shipmentId)}?run=${encodeURIComponent(run.id)}`}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#4a154b] px-5 text-[13px] font-semibold text-white hover:bg-[#4a154b]"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#111111] px-5 text-[13px] font-semibold text-white hover:bg-[#111111]"
                   >
                     Open &amp; review
                   </Link>

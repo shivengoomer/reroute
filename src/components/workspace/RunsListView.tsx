@@ -114,7 +114,7 @@ export function RunsListView({ embedded = false }: { embedded?: boolean }) {
 
         <Link
           href="/console"
-          className="inline-flex h-10 items-center gap-2 rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white hover:bg-[#4a154b]"
+          className="inline-flex h-10 items-center gap-2 rounded-full bg-[#111111] px-5 text-[14px] font-semibold text-white hover:bg-[#111111]"
         >
           <Terminal className="size-4" aria-hidden="true" />
           New analysis

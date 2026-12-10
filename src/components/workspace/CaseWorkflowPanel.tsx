@@ -289,7 +289,7 @@ export function CaseWorkflowPanel({
                 >
                   <input
                     type="checkbox"
-                    className="mt-0.5 size-4 accent-[#4a154b]"
+                    className="mt-0.5 size-4 accent-[#111111]"
                     checked={checks[c.key]}
                     disabled={busy || !canMutate}
                     onChange={(e) =>
@@ -485,7 +485,7 @@ export function CaseWorkflowPanel({
                 >
                   <input
                     type="checkbox"
-                    className="mt-1 size-4 accent-[#4a154b]"
+                    className="mt-1 size-4 accent-[#111111]"
                     checked={checks[c.key]}
                     disabled={busy || !canMutate}
                     onChange={(e) =>

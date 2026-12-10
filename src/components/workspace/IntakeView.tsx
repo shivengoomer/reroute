@@ -665,7 +665,7 @@ export function IntakeView({ initialId }: { initialId?: string }) {
                     <label className="flex items-start gap-3 text-sm leading-relaxed">
                       <input
                         type="checkbox"
-                        className="mt-1 size-4 accent-[#4a154b]"
+                        className="mt-1 size-4 accent-[#111111]"
                         checked={confirmed}
                         disabled={
                           dirty ||

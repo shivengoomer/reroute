@@ -45,10 +45,10 @@ export function HistoryView() {
     <div className="space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#1d1c1d]">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#111111]">
             History
           </h1>
-          <p className="mt-1 text-sm text-[#616061]">
+          <p className="mt-1 text-sm text-[#555555]">
             Verified case outcomes, prior investigation attempts, and workspace audit events.
           </p>
         </div>
@@ -56,13 +56,13 @@ export function HistoryView() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/cases"
-            className="inline-flex items-center rounded-full border border-[#e6e6e6] bg-[#f9f0ff] px-3 py-2 text-sm font-medium text-[#4a154b] hover:bg-[#f0dcfa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b]"
+            className="inline-flex items-center rounded-full border border-[#e6e6e6] bg-[#F0EDE8] px-3 py-2 text-sm font-medium text-[#111111] hover:bg-[#E5E2DC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
           >
             Recovery cases
           </Link>
           <Link
             href="/intake"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#4a154b] px-3 py-2 text-sm font-medium text-white hover:bg-[#3b103c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b]"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] px-3 py-2 text-sm font-medium text-white hover:bg-[#000000] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             New recovery case
@@ -74,12 +74,12 @@ export function HistoryView() {
         <div className="flex items-center justify-between gap-2">
           <h2
             id="closed-outcomes-heading"
-            className="text-base font-semibold text-[#1d1c1d]"
+            className="text-base font-semibold text-[#111111]"
           >
             Completed case outcomes
           </h2>
           {data ? (
-            <span className="text-xs text-[#616061] tabular-nums">
+            <span className="text-xs text-[#555555] tabular-nums">
               {closedCases.length} verified
             </span>
           ) : null}
@@ -88,9 +88,9 @@ export function HistoryView() {
         {error && !data ? (
           <Card className="rounded-[16px] border-[#e6e6e6] bg-white shadow-none">
             <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <div className="flex items-center gap-2 text-sm text-[#1d1c1d]">
+              <div className="flex items-center gap-2 text-sm text-[#111111]">
                 <AlertCircle
-                  className="h-4 w-4 shrink-0 text-[#4a154b]"
+                  className="h-4 w-4 shrink-0 text-[#111111]"
                   aria-hidden="true"
                 />
                 <span>Could not load history: {error}</span>
@@ -100,7 +100,7 @@ export function HistoryView() {
                 variant="outline"
                 size="sm"
                 onClick={() => void reload()}
-                className="border-[#e6e6e6] bg-[#f9f0ff] text-[#4a154b] hover:bg-[#f0dcfa]"
+                className="border-[#e6e6e6] bg-[#F0EDE8] text-[#111111] hover:bg-[#E5E2DC]"
               >
                 <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
                 Retry
@@ -112,9 +112,9 @@ export function HistoryView() {
         {error && data ? (
           <Card className="rounded-[16px] border-[#e6e6e6] bg-white shadow-none">
             <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <div className="flex items-center gap-2 text-sm text-[#1d1c1d]">
+              <div className="flex items-center gap-2 text-sm text-[#111111]">
                 <AlertCircle
-                  className="h-4 w-4 shrink-0 text-[#4a154b]"
+                  className="h-4 w-4 shrink-0 text-[#111111]"
                   aria-hidden="true"
                 />
                 <span>Could not refresh workspace history: {error}</span>
@@ -124,7 +124,7 @@ export function HistoryView() {
                 variant="outline"
                 size="sm"
                 onClick={() => void reload()}
-                className="border-[#e6e6e6] bg-[#f9f0ff] text-[#4a154b] hover:bg-[#f0dcfa]"
+                className="border-[#e6e6e6] bg-[#F0EDE8] text-[#111111] hover:bg-[#E5E2DC]"
               >
                 <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
                 Retry
@@ -141,23 +141,23 @@ export function HistoryView() {
         ) : !error && closedCases.length === 0 ? (
           <Card className="rounded-[16px] border-[#e6e6e6] bg-white shadow-none">
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium text-[#1d1c1d]">
+              <CardTitle className="text-sm font-medium text-[#111111]">
                 No verified case outcomes yet
               </CardTitle>
-              <CardDescription className="text-sm text-[#616061]">
+              <CardDescription className="text-sm text-[#555555]">
                 Completed outcomes appear here once a hold, escalation, or simulated booking is verified inside a case.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-wrap gap-2">
               <Link
                 href="/cases"
-                className="inline-flex items-center rounded-full border border-[#e6e6e6] bg-[#f9f0ff] px-3 py-1.5 text-xs font-medium text-[#4a154b] hover:bg-[#f0dcfa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b]"
+                className="inline-flex items-center rounded-full border border-[#e6e6e6] bg-[#F0EDE8] px-3 py-1.5 text-xs font-medium text-[#111111] hover:bg-[#E5E2DC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
               >
                 Open recovery cases
               </Link>
               <Link
                 href="/intake"
-                className="inline-flex items-center rounded-full border border-[#e6e6e6] bg-white px-3 py-1.5 text-xs font-medium text-[#1d1c1d] hover:bg-[#f7f4f8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b]"
+                className="inline-flex items-center rounded-full border border-[#e6e6e6] bg-white px-3 py-1.5 text-xs font-medium text-[#111111] hover:bg-[#F7F5F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
               >
                 Create recovery case
               </Link>
@@ -181,31 +181,31 @@ export function HistoryView() {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <Link
                           href={`/cases/${shipment.id}`}
-                          className="inline-flex items-center gap-1 text-sm font-semibold text-[#4a154b] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b]"
+                          className="inline-flex items-center gap-1 text-sm font-semibold text-[#111111] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
                         >
                           <span>{shipment.reference}</span>
                           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </Link>
                         <Badge
                           variant="secondary"
-                          className="border border-[#e6e6e6] bg-[#f9f0ff] text-[#4a154b] capitalize"
+                          className="border border-[#e6e6e6] bg-[#F0EDE8] text-[#111111] capitalize"
                         >
                           {formatDisposition(closure.disposition)}
                         </Badge>
                       </div>
-                      <p className="text-xs text-[#616061]">
+                      <p className="text-xs text-[#555555]">
                         {shipment.origin} → {shipment.destination}
                       </p>
                       {closure.note ? (
-                        <p className="text-sm text-[#1d1c1d]">{closure.note}</p>
+                        <p className="text-sm text-[#111111]">{closure.note}</p>
                       ) : (
-                        <p className="text-sm text-[#616061]">
+                        <p className="text-sm text-[#555555]">
                           No closure note recorded.
                         </p>
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e6e6e6] pt-2.5 text-xs text-[#616061]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e6e6e6] pt-2.5 text-xs text-[#555555]">
                       <span>Verified by {closure.verifiedByName}</span>
                       <time dateTime={closedTimestamp}>
                         {formatTimestamp(closedTimestamp)}
@@ -223,13 +223,13 @@ export function HistoryView() {
         <TabsList className="border border-[#e6e6e6] bg-white">
           <TabsTrigger
             value="attempts"
-            className="data-[state=active]:bg-[#f9f0ff] data-[state=active]:text-[#4a154b]"
+            className="data-[state=active]:bg-[#F0EDE8] data-[state=active]:text-[#111111]"
           >
             Investigation attempts
           </TabsTrigger>
           <TabsTrigger
             value="audit"
-            className="data-[state=active]:bg-[#f9f0ff] data-[state=active]:text-[#4a154b]"
+            className="data-[state=active]:bg-[#F0EDE8] data-[state=active]:text-[#111111]"
           >
             Audit trail
           </TabsTrigger>

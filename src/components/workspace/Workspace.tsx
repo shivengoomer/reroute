@@ -667,13 +667,13 @@ export function Workspace({
                 <div
                   className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13px] font-medium ${
                     liveReady
-                      ? "border-[#4a154b]/35 bg-[#f9f0ff] text-[#4a154b]"
+                      ? "border-[#111111]/35 bg-[#F0EDE8] text-[#111111]"
                       : "border-[#bba7bc]/45 bg-[#f4ede4] text-[#696969]"
                   }`}
                 >
                   <span
                     className={`size-2 rounded-full ${
-                      liveReady ? "bg-[#4a154b]" : "bg-[#bba7bc]"
+                      liveReady ? "bg-[#111111]" : "bg-[#bba7bc]"
                     }`}
                     aria-hidden="true"
                   />
@@ -685,7 +685,7 @@ export function Workspace({
                   <Info className="size-3.5 opacity-75" aria-hidden="true" />
                 </div>
               </TooltipTrigger>
-              <TooltipContent className="max-w-[260px] bg-[#4a154b] text-white">
+              <TooltipContent className="max-w-[260px] bg-[#111111] text-white">
                 <p>
                   Model configured: {String(health.modelConfigured)} · Tracing:{" "}
                   {String(health.tracingConfigured)} · Public demo:{" "}
@@ -708,7 +708,7 @@ export function Workspace({
           ) : (
             <Badge
               variant="outline"
-              className="rounded-full border-[#e6e6e6] bg-[#f7f4f8] px-3 py-1 text-[12px] text-[#696969]"
+              className="rounded-full border-[#e6e6e6] bg-[#F7F5F2] px-3 py-1 text-[12px] text-[#696969]"
             >
               Checking runtime…
             </Badge>
@@ -757,7 +757,7 @@ export function Workspace({
           className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[#e6e6e6] bg-[#f7f3f8] p-4"
         >
           <div className="flex flex-wrap items-center gap-2 text-[14px] text-[#1d1d1d]">
-            <History className="size-4 text-[#4a154b]" aria-hidden="true" />
+            <History className="size-4 text-[#111111]" aria-hidden="true" />
             <span>
               Restored {restoredRun.mode} run{" "}
               <code className="font-mono font-semibold">{restoredRun.id}</code>
@@ -867,7 +867,7 @@ export function Workspace({
       {isSelectedArchived && (
         <div
           role="status"
-          className="rounded-[16px] border border-[#e6e6e6] bg-[#f7f4f8] p-4 text-[14px] text-[#454245]"
+          className="rounded-[16px] border border-[#e6e6e6] bg-[#F7F5F2] p-4 text-[14px] text-[#454245]"
         >
           This shipment is archived. Archived shipments cannot be analyzed or
           booked.
@@ -912,7 +912,7 @@ export function Workspace({
               variant="secondary"
               disabled={isRunning || isSelectedArchived || factGate}
               onClick={() => void handlePreview()}
-              className="h-11 rounded-full border-0 bg-[#f9f0ff] px-6 text-[14px] font-semibold text-[#4a154b]"
+              className="h-11 rounded-full border-0 bg-[#F0EDE8] px-6 text-[14px] font-semibold text-[#111111]"
             >
               Preview comparison
             </Button>
@@ -958,7 +958,7 @@ export function Workspace({
                   variant="outline"
                   disabled={!isRunning}
                   onClick={handleStop}
-                  className="h-11 rounded-full border-[#d8d0d9] bg-white px-5 text-[14px] font-semibold text-[#1d1d1d] hover:bg-[#f7f4f8] disabled:opacity-45"
+                  className="h-11 rounded-full border-[#d8d0d9] bg-white px-5 text-[14px] font-semibold text-[#1d1d1d] hover:bg-[#F7F5F2] disabled:opacity-45"
                 >
                   <Square
                     className="size-3.5 fill-current"
@@ -1061,9 +1061,9 @@ export function Workspace({
                   <Badge
                     className={
                       proposal.report.decision === "recommend_reroute"
-                        ? "rounded-[8px] border border-[#4a154b]/40 bg-[#f9f0ff] text-[12px] font-semibold text-[#4a154b]"
+                        ? "rounded-[8px] border border-[#111111]/40 bg-[#F0EDE8] text-[12px] font-semibold text-[#111111]"
                         : proposal.report.decision === "hold"
-                          ? "rounded-[8px] border border-[#d8d0d9] bg-[#f7f4f8] text-[12px] font-semibold text-[#1d1d1d]"
+                          ? "rounded-[8px] border border-[#d8d0d9] bg-[#F7F5F2] text-[12px] font-semibold text-[#1d1d1d]"
                           : "rounded-[8px] border border-[#bba7bc]/40 bg-[#f4ede4] text-[12px] font-semibold text-[#696969]"
                     }
                   >
@@ -1077,7 +1077,7 @@ export function Workspace({
                   )}
 
                   {booking ? (
-                    <Badge className="rounded-[8px] bg-[#4a154b] text-[12px] text-white">
+                    <Badge className="rounded-[8px] bg-[#111111] text-[12px] text-white">
                       Simulated booking confirmed
                     </Badge>
                   ) : proposal.report.decision === "recommend_reroute" ? (
@@ -1133,7 +1133,7 @@ export function Workspace({
             {booking && (
               <div
                 role="status"
-                className="mt-5 rounded-[16px] border border-[#4a154b]/45 bg-[#f9f0ff] p-5 text-[#4a154b]"
+                className="mt-5 rounded-[16px] border border-[#111111]/45 bg-[#F0EDE8] p-5 text-[#111111]"
               >
                 <div className="flex items-start gap-3">
                   <CheckCircle2
@@ -1145,11 +1145,11 @@ export function Workspace({
                       <span className="font-sora text-[17px] text-[#1d1d1d]">
                         Simulated booking confirmed
                       </span>
-                      <Badge className="rounded-[8px] bg-[#4a154b] text-[11.5px] text-white">
+                      <Badge className="rounded-[8px] bg-[#111111] text-[11.5px] text-white">
                         Simulated booking
                       </Badge>
                     </div>
-                    <p className="mt-1 text-[14px] text-[#4a154b]">
+                    <p className="mt-1 text-[14px] text-[#111111]">
                       Confirmation ID{" "}
                       <code className="font-mono font-semibold">
                         {booking.bookingId}
@@ -1203,7 +1203,7 @@ export function Workspace({
                   <div className="rounded-[16px] border border-[#efebef] bg-[#f7f3f8] p-4 sm:p-5">
                     <div className="flex items-center gap-2 text-[13px] font-semibold text-[#1d1d1d]">
                       <FileText
-                        className="size-4 text-[#4a154b]"
+                        className="size-4 text-[#111111]"
                         aria-hidden="true"
                       />
                       Customer notice draft

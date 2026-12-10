@@ -21,9 +21,9 @@ export function ShipmentStatusBadge({
   const styles: Record<ShipmentView["status"], string> = {
     at_risk: "border-[#cc4117]/35 bg-[#fff1ec] text-[#a93210]",
     on_time: "border-[#007a5a]/15 bg-[#edf7f1] text-[#007a5a]",
-    booked: "border-[#1d1d1d] bg-[#4a154b] text-white",
+    booked: "border-[#1d1d1d] bg-[#111111] text-white",
     escalated: "border-[#bba7bc]/40 bg-[#f4ede4] text-[#696969]",
-    archived: "border-[#e6e6e6] bg-[#f7f4f8] text-[#696969]",
+    archived: "border-[#e6e6e6] bg-[#F7F5F2] text-[#696969]",
   };
 
   return (
@@ -38,15 +38,15 @@ export function ShipmentStatusBadge({
 
 export function RunStatusBadge({ status }: { status: RunSummary["status"] }) {
   const styles: Record<RunSummary["status"], string> = {
-    needs_input: "border-[#bba7bc]/45 bg-[#f9f0ff] text-[#4a154b]",
-    running: "border-[#4a154b]/40 bg-[#f9f0ff] text-[#4a154b]",
+    needs_input: "border-[#bba7bc]/45 bg-[#F0EDE8] text-[#111111]",
+    running: "border-[#111111]/40 bg-[#F0EDE8] text-[#111111]",
     awaiting_approval: "border-[#bba7bc]/45 bg-[#f4ede4] text-[#696969]",
-    hold: "border-[#d8d0d9] bg-[#f7f4f8] text-[#1d1d1d]",
+    hold: "border-[#d8d0d9] bg-[#F7F5F2] text-[#1d1d1d]",
     escalate: "border-[#bba7bc]/45 bg-[#f4ede4] text-[#696969]",
     error: "border-[#cc4117]/35 bg-[#fff1ec] text-[#a93210]",
-    cancelled: "border-[#e6e6e6] bg-[#f7f4f8] text-[#696969]",
-    booked: "border-[#1d1d1d] bg-[#4a154b] text-white",
-    completed: "border-[#4a154b]/35 bg-[#f9f0ff] text-[#4a154b]",
+    cancelled: "border-[#e6e6e6] bg-[#F7F5F2] text-[#696969]",
+    booked: "border-[#1d1d1d] bg-[#111111] text-white",
+    completed: "border-[#111111]/35 bg-[#F0EDE8] text-[#111111]",
   };
 
   return (
@@ -69,8 +69,8 @@ export function DecisionBadge({
   }
 
   const styles: Record<DecisionReport["decision"], string> = {
-    recommend_reroute: "border-[#4a154b]/35 bg-[#f9f0ff] text-[#4a154b]",
-    hold: "border-[#d8d0d9] bg-[#f7f4f8] text-[#1d1d1d]",
+    recommend_reroute: "border-[#111111]/35 bg-[#F0EDE8] text-[#111111]",
+    hold: "border-[#d8d0d9] bg-[#F7F5F2] text-[#1d1d1d]",
     escalate: "border-[#bba7bc]/45 bg-[#f4ede4] text-[#696969]",
   };
 
@@ -90,10 +90,10 @@ export function CheckStatusBadge({
   status: SystemCheck["status"];
 }) {
   const styles: Record<SystemCheck["status"], string> = {
-    pass: "border-[#4a154b]/35 bg-[#f9f0ff] text-[#4a154b]",
+    pass: "border-[#111111]/35 bg-[#F0EDE8] text-[#111111]",
     warning: "border-[#bba7bc]/45 bg-[#f4ede4] text-[#696969]",
     fail: "border-[#cc4117]/35 bg-[#fff1ec] text-[#a93210]",
-    not_configured: "border-[#e6e6e6] bg-[#f7f4f8] text-[#696969]",
+    not_configured: "border-[#e6e6e6] bg-[#F7F5F2] text-[#696969]",
   };
 
   return (
@@ -113,7 +113,7 @@ export function TierBadge({ tier }: { tier: "standard" | "priority" }) {
       className={
         tier === "priority"
           ? "rounded-[8px] border-[#bba7bc]/40 bg-[#f4ede4] px-2 py-0.5 text-[11.5px] font-semibold text-[#696969]"
-          : "rounded-[8px] border-[#e6e6e6] bg-[#f7f4f8] px-2 py-0.5 text-[11.5px] font-semibold text-[#454245]"
+          : "rounded-[8px] border-[#e6e6e6] bg-[#F7F5F2] px-2 py-0.5 text-[11.5px] font-semibold text-[#454245]"
       }
     >
       {tier === "priority" ? "Priority" : "Standard"}
@@ -127,7 +127,7 @@ export function SourceBadge({ source }: { source: "example" | "workspace" }) {
       variant="outline"
       className={
         source === "workspace"
-          ? "rounded-[8px] border-[#4a154b]/35 bg-[#f9f0ff] px-2 py-0.5 text-[11.5px] font-semibold text-[#4a154b]"
+          ? "rounded-[8px] border-[#111111]/35 bg-[#F0EDE8] px-2 py-0.5 text-[11.5px] font-semibold text-[#111111]"
           : "rounded-[8px] border-[#e6e6e6] bg-[#f7f3f8] px-2 py-0.5 text-[11.5px] font-medium text-[#696969]"
       }
     >

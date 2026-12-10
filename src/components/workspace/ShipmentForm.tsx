@@ -453,7 +453,7 @@ export function ShipmentForm({
                   ? `/shipments/${encodeURIComponent(shipmentId)}/edit`
                   : "/shipments/new",
               )}`}
-              className="inline-flex h-10 items-center rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white hover:bg-black"
+              className="inline-flex h-10 items-center rounded-full bg-[#111111] px-5 text-[14px] font-semibold text-white hover:bg-black"
             >
               Sign in
             </Link>
@@ -1086,7 +1086,7 @@ export function ShipmentForm({
           <Button
             type="submit"
             disabled={submitting}
-            className="h-11 rounded-full bg-[#4a154b] px-6 text-[14px] font-semibold text-white hover:bg-[#4a154b]"
+            className="h-11 rounded-full bg-[#111111] px-6 text-[14px] font-semibold text-white hover:bg-[#111111]"
           >
             {submitting ? (
               <>

@@ -97,7 +97,7 @@ export function OptionsComparisonTable({
                     isChosen
                       ? 'bg-[#eeffff]/60 hover:bg-[#eeffff]/80 border-b border-[#e5e5e5]'
                       : isBaseline
-                        ? 'bg-[#fcfafc] hover:bg-[#f7f4f8] border-b border-[#e6e6e6]'
+                        ? 'bg-[#fcfafc] hover:bg-[#F7F5F2] border-b border-[#e6e6e6]'
                         : 'bg-white hover:bg-[#fcfafc] border-b border-[#efebef]'
                   }
                 >

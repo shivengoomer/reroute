@@ -117,7 +117,7 @@ export function ChecksView() {
               type="button"
               disabled={runningLive}
               onClick={() => void handleRunLiveChecks()}
-              className="h-10 rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white hover:bg-[#4a154b]"
+              className="h-10 rounded-full bg-[#111111] px-5 text-[14px] font-semibold text-white hover:bg-[#111111]"
             >
               {runningLive ? (
                 <>

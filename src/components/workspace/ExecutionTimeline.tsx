@@ -60,9 +60,9 @@ export function ExecutionTimeline({
           <Radio
             className={`size-4 ${
               phase === "running" || phase === "loading"
-                ? "animate-pulse text-[#4a154b]"
+                ? "animate-pulse text-[#111111]"
                 : phase === "success"
-                  ? "text-[#4a154b]"
+                  ? "text-[#111111]"
                   : phase === "error"
                     ? "text-[#cc4117]"
                     : "text-[#696969]"
@@ -78,14 +78,14 @@ export function ExecutionTimeline({
           variant="outline"
           className={
             phase === "running" || phase === "loading"
-              ? "border-[#4a154b]/40 bg-[#f9f0ff] text-[#4a154b]"
+              ? "border-[#111111]/40 bg-[#F0EDE8] text-[#111111]"
               : phase === "success"
-                ? "border-[#4a154b]/40 bg-[#f9f0ff] text-[#4a154b]"
+                ? "border-[#111111]/40 bg-[#F0EDE8] text-[#111111]"
                 : phase === "cancelled"
                   ? "border-[#bba7bc]/40 bg-[#f4ede4] text-[#696969]"
                   : phase === "error"
                     ? "border-[#cc4117]/40 bg-[#fff1ec] text-[#a93210]"
-                    : "border-[#e6e6e6] bg-[#f7f4f8] text-[#696969]"
+                    : "border-[#e6e6e6] bg-[#F7F5F2] text-[#696969]"
           }
         >
           {phase === "initial" && "Ready"}
@@ -101,7 +101,7 @@ export function ExecutionTimeline({
         <Progress
           value={progressValue}
           aria-label="Analysis execution progress"
-          className="h-1.5 bg-[#efebef] [&>[data-slot=progress-indicator]]:bg-[#4a154b]"
+          className="h-1.5 bg-[#efebef] [&>[data-slot=progress-indicator]]:bg-[#111111]"
         />
       </div>
 
@@ -164,7 +164,7 @@ export function ExecutionTimeline({
                 <div className="flex items-start gap-2.5 min-w-0">
                   {isStart && (
                     <Loader2
-                      className="mt-0.5 size-3.5 shrink-0 animate-spin text-[#4a154b]"
+                      className="mt-0.5 size-3.5 shrink-0 animate-spin text-[#111111]"
                       aria-hidden="true"
                     />
                   )}
@@ -176,7 +176,7 @@ export function ExecutionTimeline({
                       />
                     ) : (
                       <CheckCircle2
-                        className="mt-0.5 size-3.5 shrink-0 text-[#4a154b]"
+                        className="mt-0.5 size-3.5 shrink-0 text-[#111111]"
                         aria-hidden="true"
                       />
                     ))}

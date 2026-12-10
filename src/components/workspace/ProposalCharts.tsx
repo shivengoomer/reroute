@@ -72,7 +72,7 @@ export function ProposalCharts({
           </div>
           <div className="flex items-center gap-4 text-[12px] text-[#696969]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="size-2.5 rounded-xs bg-[#4a154b]" />
+              <span className="size-2.5 rounded-xs bg-[#111111]" />
               Booking
             </span>
             <span className="inline-flex items-center gap-1.5">
@@ -99,16 +99,16 @@ export function ProposalCharts({
               >
                 <span
                   className={`truncate font-medium ${
-                    row.isChosen ? "text-[#4a154b]" : "text-[#1d1d1d]"
+                    row.isChosen ? "text-[#111111]" : "text-[#1d1d1d]"
                   }`}
                 >
                   {row.label}
                 </span>
-                <div className="h-6 w-full overflow-hidden rounded-md bg-[#f7f4f8]">
+                <div className="h-6 w-full overflow-hidden rounded-md bg-[#F7F5F2]">
                   <div className="flex h-full w-full">
                     <div
                       style={{ width: `${bookingPct.toFixed(2)}%` }}
-                      className="h-full bg-[#4a154b] transition-[width] duration-300"
+                      className="h-full bg-[#111111] transition-[width] duration-300"
                       title={`Booking: ${formatCentsExact(row.bookingCents)}`}
                     />
                     <div
@@ -163,19 +163,19 @@ export function ProposalCharts({
               >
                 <span
                   className={`truncate font-medium ${
-                    row.isChosen ? "text-[#4a154b]" : "text-[#1d1d1d]"
+                    row.isChosen ? "text-[#111111]" : "text-[#1d1d1d]"
                   }`}
                 >
                   {row.label}
                 </span>
-                <div className="h-6 w-full overflow-hidden rounded-md bg-[#f7f4f8]">
+                <div className="h-6 w-full overflow-hidden rounded-md bg-[#F7F5F2]">
                   <div
                     style={{ width: `${widthPct.toFixed(2)}%` }}
                     className={`h-full rounded-md transition-[width] duration-300 ${
                       row.isChosen
-                        ? "bg-[#4a154b]"
+                        ? "bg-[#111111]"
                         : onTime
-                          ? "bg-[#4a154b]"
+                          ? "bg-[#111111]"
                           : "bg-[#c5a1ca]"
                     }`}
                   />

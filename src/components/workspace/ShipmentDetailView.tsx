@@ -222,7 +222,7 @@ export function ShipmentDetailView({ shipmentId, embedded = false }: { shipmentI
             {!isViewer && !isArchived && (
               <Link
                 href={`/console?scenario=${encodeURIComponent(shipment.id)}`}
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#4a154b] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#4a154b]"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#111111] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#111111]"
               >
                 <Terminal className="size-4" aria-hidden="true" />
                 Analyze in console
@@ -261,7 +261,7 @@ export function ShipmentDetailView({ shipmentId, embedded = false }: { shipmentI
       {isArchived && (
         <div
           role="status"
-          className="rounded-[16px] border border-[#e6e6e6] bg-[#f7f4f8] p-4 text-[14px] text-[#454245]"
+          className="rounded-[16px] border border-[#e6e6e6] bg-[#F7F5F2] p-4 text-[14px] text-[#454245]"
         >
           This shipment is archived. Archived shipments cannot be edited or run in
           the Recovery Console.
@@ -283,7 +283,7 @@ export function ShipmentDetailView({ shipmentId, embedded = false }: { shipmentI
           <dt className="text-[12px] font-medium text-[#696969]">Current ETA</dt>
           <dd
             className={`mt-1.5 font-sora text-[18px] ${
-              lateDays > 0 ? 'text-[#a93210]' : 'text-[#4a154b]'
+              lateDays > 0 ? 'text-[#a93210]' : 'text-[#111111]'
             }`}
           >
             {formatDay(shipment.currentEtaDays)}
@@ -338,7 +338,7 @@ export function ShipmentDetailView({ shipmentId, embedded = false }: { shipmentI
         <section className="rounded-[16px] border border-[#e6e6e6] bg-white p-5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-[13px] font-semibold text-[#1d1d1d]">
-              <ShieldAlert className="size-4 text-[#4a154b]" aria-hidden="true" />
+              <ShieldAlert className="size-4 text-[#111111]" aria-hidden="true" />
               Carrier note
             </div>
             <Badge
@@ -360,7 +360,7 @@ export function ShipmentDetailView({ shipmentId, embedded = false }: { shipmentI
       {shipment.latestRunId && (
         <section className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[#e6e6e6] bg-[#f7f3f8] px-5 py-4">
           <div className="flex items-center gap-2.5 text-[14px] text-[#1d1d1d]">
-            <History className="size-4 text-[#4a154b]" aria-hidden="true" />
+            <History className="size-4 text-[#111111]" aria-hidden="true" />
             <span>
               Latest analysis run:{' '}
               <code className="font-mono font-semibold">
@@ -377,7 +377,7 @@ export function ShipmentDetailView({ shipmentId, embedded = false }: { shipmentI
             </Link>
             <Link
               href={`/cases/${encodeURIComponent(shipment.id)}?run=${encodeURIComponent(shipment.latestRunId)}`}
-              className="inline-flex h-9 items-center rounded-full bg-[#4a154b] px-4 text-[13px] font-semibold text-white hover:bg-black"
+              className="inline-flex h-9 items-center rounded-full bg-[#111111] px-4 text-[13px] font-semibold text-white hover:bg-black"
             >
               Review investigation
             </Link>
@@ -461,7 +461,7 @@ export function ShipmentDetailView({ shipmentId, embedded = false }: { shipmentI
                       {withinBudget ? (
                         <Badge
                           variant="outline"
-                          className="rounded-[8px] border-[#4a154b]/35 bg-[#f9f0ff] text-[12px] font-semibold text-[#4a154b]"
+                          className="rounded-[8px] border-[#111111]/35 bg-[#F0EDE8] text-[12px] font-semibold text-[#111111]"
                         >
                           Within cap
                         </Badge>

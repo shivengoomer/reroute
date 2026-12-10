@@ -105,7 +105,7 @@ export function ApprovalBookingDialog({
             </Badge>
             <Badge
               variant="outline"
-              className="rounded-md border-[#e6e6e6] bg-[#f7f4f8] text-[#454245] text-[12px]"
+              className="rounded-md border-[#e6e6e6] bg-[#F7F5F2] text-[#454245] text-[12px]"
             >
               Simulated booking
             </Badge>
@@ -140,7 +140,7 @@ export function ApprovalBookingDialog({
             </div>
             <div>
               <dt className="text-[#696969]">Estimated arrival</dt>
-              <dd className="font-sora text-[18px] text-[#4a154b]">
+              <dd className="font-sora text-[18px] text-[#111111]">
                 {formatDay(chosenOption.etaDays)}
               </dd>
             </div>
@@ -152,7 +152,7 @@ export function ApprovalBookingDialog({
             </div>
             <div>
               <dt className="text-[#696969]">Total savings vs. hold</dt>
-              <dd className="font-mono font-semibold text-[#4a154b]">
+              <dd className="font-mono font-semibold text-[#111111]">
                 {formatCentsExact(proposal.savingsCents)}
               </dd>
             </div>
@@ -170,7 +170,7 @@ export function ApprovalBookingDialog({
         {booking ? (
           <div
             role="status"
-            className="flex items-start gap-2.5 rounded-xl border border-[#4a154b]/45 bg-[#f9f0ff] p-3.5 text-[14px] text-[#4a154b]"
+            className="flex items-start gap-2.5 rounded-xl border border-[#111111]/45 bg-[#F0EDE8] p-3.5 text-[14px] text-[#111111]"
           >
             <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <div>
@@ -184,7 +184,7 @@ export function ApprovalBookingDialog({
         ) : hasValidApproval ? (
           <div
             role="status"
-            className="flex items-start gap-2.5 rounded-xl border border-[#4a154b]/40 bg-[#f9f0ff] p-3.5 text-[13px] text-[#4a154b]"
+            className="flex items-start gap-2.5 rounded-xl border border-[#111111]/40 bg-[#F0EDE8] p-3.5 text-[13px] text-[#111111]"
           >
             <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <div>
