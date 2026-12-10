@@ -27,6 +27,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Bar, BarChart, Cell, XAxis } from "recharts";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
+import { SourceBadge as DataSourceBadge } from "@/components/ui/source-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RecoveryQueue } from "./RecoveryQueue";
 import { CorridorMapCard } from "./CorridorMapCard";
@@ -359,10 +367,6 @@ export function DashboardView() {
       color: "#111111",
     },
   ];
-  const totalPipelineCount = Math.max(
-    1,
-    pipelineSegments.reduce((acc, s) => acc + s.count, 0),
-  );
 
   return (
     <div className="space-y-6">
@@ -373,6 +377,7 @@ export function DashboardView() {
             <h1 className="text-[28px] font-semibold tracking-[-0.03em] text-[#111111]">
               Operations overview
             </h1>
+            <DataSourceBadge kind="live" />
             <Badge
               variant="outline"
               className="rounded-full border-black/[0.08] bg-white px-3 py-0.5 font-mono text-[12px] font-medium text-[#555555]"
@@ -590,14 +595,17 @@ export function DashboardView() {
         </Link>
       </div>
 
-      {/* Pipeline Stage Telemetry Bar */}
+      {/* Pipeline Stage Telemetry Chart (shadcn Charts / Recharts) */}
       <Card className="rounded-[20px] border-black/[0.08] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
         <CardContent className="p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-[14px] font-semibold text-[#111111]">
-                Recovery pipeline distribution
-              </p>
+              <div className="flex items-center gap-2">
+                <p className="text-[14px] font-semibold text-[#111111]">
+                  Recovery pipeline distribution
+                </p>
+                <DataSourceBadge kind="live" />
+              </div>
               <p className="text-[12px] text-[#555555]">
                 Live stage breakdown across{" "}
                 {pipelineSegments.reduce((acc, s) => acc + s.count, 0)} active
@@ -621,25 +629,30 @@ export function DashboardView() {
             </div>
           </div>
 
-          <div
-            className="clay-inset mt-4 flex h-3 w-full overflow-hidden rounded-full bg-[#F0EDE8]"
-            role="img"
-            aria-label="Pipeline stage distribution bar"
-          >
-            {pipelineSegments.map((seg) => {
-              if (seg.count === 0) return null;
-              const pct = (seg.count / totalPipelineCount) * 100;
-              return (
-                <div
-                  key={seg.label}
-                  style={{
-                    width: `${pct}%`,
-                    backgroundColor: seg.color,
-                  }}
-                  className="h-full transition-[width] duration-500 first:rounded-l-full last:rounded-r-full"
+          <div className="mt-4 h-36 w-full">
+            <ChartContainer
+              config={
+                {
+                  count: { label: "Shipments", color: "#3AA6B9" },
+                } satisfies ChartConfig
+              }
+              className="h-full w-full"
+            >
+              <BarChart data={pipelineSegments} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
+                <XAxis
+                  dataKey="label"
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fontSize: 12, fill: "#555555" }}
                 />
-              );
-            })}
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <Bar dataKey="count" radius={[8, 8, 8, 8]} maxBarSize={56}>
+                  {pipelineSegments.map((seg) => (
+                    <Cell key={seg.label} fill={seg.color} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ChartContainer>
           </div>
         </CardContent>
       </Card>
