@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { DM_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { Toaster } from '@/components/ui/sonner';
 
 const dmSans = DM_Sans({
   subsets: ['latin'],
@@ -32,6 +33,7 @@ export default function RootLayout({
     <html lang="en" className={`${dmSans.variable} ${jetbrainsMono.variable}`}>
       <body className="min-h-screen bg-[#F7F5F2] text-[#111111] antialiased selection:bg-[#3AA6B9]/20 selection:text-[#111111]">
         <TooltipProvider delayDuration={180}>{children}</TooltipProvider>
+        <Toaster position="bottom-right" />
       </body>
     </html>
   );

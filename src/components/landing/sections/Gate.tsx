@@ -48,7 +48,7 @@ export function GateSection({
 
         {/* Visual column (left): Flattened gate approval card */}
         <div className="md:order-1 md:col-span-7">
-          <div className="rounded-[20px] border border-black/[0.08] bg-white p-6 shadow-[0_8px_30px_rgba(0,0,0,0.06)] sm:p-7">
+          <div className="clay-card p-6 sm:p-7">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.06] pb-4">
               <div className="inline-flex items-center gap-2 font-mono text-[12px] text-[#555555]">
                 {approved ? (
@@ -120,7 +120,7 @@ export function GateSection({
                 <button
                   type="button"
                   onClick={onApprove}
-                  className="inline-flex h-11 items-center rounded-full bg-[#111111] px-6 text-[14px] font-medium text-white transition-colors hover:bg-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+                  className="clay-pill-dark inline-flex h-11 items-center px-6 text-[14px] font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
                 >
                   Approve exact quote
                 </button>

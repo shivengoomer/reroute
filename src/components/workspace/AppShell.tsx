@@ -41,6 +41,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { logoutUser } from '@/frontend/saas-api';
+import { CommandPalette } from './CommandPalette';
 import { useWorkspace } from './WorkspaceProvider';
 
 interface NavItem {
@@ -165,6 +166,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { data, user, loading, error, reload, pendingApprovalCount } = useWorkspace();
 
   const [collapsed, setCollapsed] = React.useState(false);
+  const [commandOpen, setCommandOpen] = React.useState(false);
   const [navFilter, setNavFilter] = React.useState('');
   const [isLoggingOut, setIsLoggingOut] = React.useState(false);
   const [logoutError, setLogoutError] = React.useState<string | null>(null);
@@ -241,7 +243,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           collapsed ? 'mx-auto h-9 w-9 justify-center' : 'h-8 justify-between px-2.5'
         } ${
           active
-            ? 'bg-[#F0EDE8] font-medium text-[#111111]'
+            ? 'clay-pill-light font-medium text-[#111111]'
             : 'text-[#444444] hover:bg-[#F7F5F2] hover:text-[#111111]'
         }`}
       >
@@ -374,7 +376,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   }}
                   placeholder="Search menu or cases..."
                   aria-label="Search sidebar menu or cases"
-                  className="h-8 w-full rounded-[9px] border border-black/[0.06] bg-[#F7F5F2] pl-8 pr-7 text-[12px] text-[#111111] placeholder:text-[#555555] focus:border-black/20 focus:bg-white focus:outline-none"
+                  className="clay-inset h-8 w-full rounded-[11px] border border-black/[0.06] bg-[#F7F5F2] pl-8 pr-7 text-[12px] text-[#111111] placeholder:text-[#555555] focus:border-black/20 focus:bg-white focus:outline-none"
                 />
                 <span
                   aria-hidden="true"
@@ -498,10 +500,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {!collapsed && (
               <Link
                 href="/console"
-                className="flex items-center justify-between rounded-[12px] bg-[#F7F5F2] px-3 py-2.5 transition-colors hover:bg-[#EFECE6]"
+                className="clay-card flex items-center justify-between rounded-[16px] px-3 py-2.5 transition-transform hover:-translate-y-0.5"
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-white text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
+                  <span className="clay-well inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] bg-white text-[#111111]">
                     <Sparkles className="h-3.5 w-3.5 text-[#185A66]" aria-hidden={true} />
                   </span>
                   <span className="min-w-0">
@@ -627,6 +629,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
 
               <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCommandOpen(true)}
+                  className="hidden h-8 items-center gap-2 px-3 text-xs text-[#555555] sm:inline-flex"
+                >
+                  <Search className="h-3.5 w-3.5" aria-hidden={true} />
+                  <span>Quick jump</span>
+                  <kbd className="rounded bg-[#F0EDE8] px-1.5 py-0.5 font-mono text-[11px] text-[#111111]">
+                    ⌘K
+                  </kbd>
+                </Button>
                 {hasAuthenticatedUser && (
                   <Button
                     asChild
@@ -816,6 +831,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </main>
         </div>
       </div>
+      <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
     </TooltipProvider>
   );
 }

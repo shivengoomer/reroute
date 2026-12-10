@@ -111,13 +111,15 @@ export function RecoveryQueue() {
             </div>
           )}
         </div>
-        <Link
-          href="/intake"
-          className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-        >
-          Import a carrier document
-          <ArrowRight className="size-3" />
-        </Link>
+        {items.length > 0 && (
+          <Link
+            href="/intake"
+            className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+          >
+            Import a carrier document
+            <ArrowRight className="size-3" />
+          </Link>
+        )}
       </CardContent>
     </Card>
   );

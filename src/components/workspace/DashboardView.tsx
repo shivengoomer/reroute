@@ -29,6 +29,8 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RecoveryQueue } from "./RecoveryQueue";
+import { CorridorMapCard } from "./CorridorMapCard";
+import { IndianWalkthroughCard } from "./IndianWalkthroughCard";
 import { SourceBadge, TierBadge } from "./StatusBadge";
 import { useWorkspace } from "./WorkspaceProvider";
 
@@ -396,7 +398,7 @@ export function DashboardView() {
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/console"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-black/[0.08] bg-white px-4 text-sm font-medium text-[#111111] transition-colors hover:border-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
+            className="clay-pill-light inline-flex h-10 items-center justify-center gap-2 px-4 text-sm font-medium transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
           >
             <Terminal className="h-4 w-4 text-[#185A66]" aria-hidden="true" />
             Agent Console
@@ -405,7 +407,7 @@ export function DashboardView() {
           {canMutate ? (
             <Link
               href="/intake"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#111111] px-5 text-sm font-medium text-white transition-colors hover:bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] focus-visible:ring-offset-2"
+              className="clay-pill-dark inline-flex h-10 items-center justify-center gap-2 px-5 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] focus-visible:ring-offset-2"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               New recovery case
@@ -467,7 +469,7 @@ export function DashboardView() {
               <CardTitle className="text-[12px] font-medium text-[#555555]">
                 Open cases
               </CardTitle>
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#F7F5F2] text-[#111111]">
+              <span className="clay-well inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#F7F5F2] text-[#111111]">
                 <FolderOpen className="h-4 w-4" aria-hidden="true" />
               </span>
             </CardHeader>
@@ -494,7 +496,7 @@ export function DashboardView() {
               <CardTitle className="text-[12px] font-medium text-[#555555]">
                 Waiting on operator
               </CardTitle>
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#E5A93C]/14 text-[#8A5200]">
+              <span className="clay-well inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#FBF2DF] text-[#8A5200]">
                 <Clock className="h-4 w-4" aria-hidden="true" />
               </span>
             </CardHeader>
@@ -505,6 +507,9 @@ export function DashboardView() {
                 </span>
                 <span className="font-mono text-[12px] text-[#8A5200]">
                   {metrics.verifyStageCount} facts · {metrics.quoteStageCount} gate
+                  {metrics.outcomeStageCount > 0
+                    ? ` · ${metrics.outcomeStageCount} close`
+                    : ""}
                 </span>
               </div>
               <p className="mt-1 text-[12px] text-[#555555]">
@@ -524,10 +529,10 @@ export function DashboardView() {
                 Awaiting approval
               </CardTitle>
               <span
-                className={`inline-flex h-8 w-8 items-center justify-center rounded-full ${
+                className={`clay-well inline-flex h-9 w-9 items-center justify-center rounded-full ${
                   metrics.awaitingApprovalCount > 0
-                    ? "bg-[#E5484D]/12 text-[#9F1D22]"
-                    : "bg-[#3AA6B9]/12 text-[#185A66]"
+                    ? "bg-[#FCE8E8] text-[#9F1D22]"
+                    : "bg-[#E4F4F7] text-[#185A66]"
                 }`}
               >
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
@@ -556,7 +561,7 @@ export function DashboardView() {
         </Link>
 
         <Link
-          href="/history"
+          href="/cases"
           className="group block rounded-[20px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
         >
           <Card className="h-full rounded-[20px] border-black/[0.08] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition-all group-hover:border-black/20 group-hover:shadow-[0_8px_28px_rgba(0,0,0,0.06)]">
@@ -564,7 +569,7 @@ export function DashboardView() {
               <CardTitle className="text-[12px] font-medium text-[#555555]">
                 Open SLA exposure
               </CardTitle>
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#3AA6B9]/14 text-[#185A66]">
+              <span className="clay-well inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#E4F4F7] text-[#185A66]">
                 <ShieldAlert className="h-4 w-4" aria-hidden="true" />
               </span>
             </CardHeader>
@@ -594,7 +599,9 @@ export function DashboardView() {
                 Recovery pipeline distribution
               </p>
               <p className="text-[12px] text-[#555555]">
-                Live stage breakdown across {casesWithStage.length} tracked shipments
+                Live stage breakdown across{" "}
+                {pipelineSegments.reduce((acc, s) => acc + s.count, 0)} active
+                &amp; closed shipments
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-4">
@@ -615,7 +622,7 @@ export function DashboardView() {
           </div>
 
           <div
-            className="mt-4 flex h-2.5 w-full overflow-hidden rounded-full bg-[#F0EDE8]"
+            className="clay-inset mt-4 flex h-3 w-full overflow-hidden rounded-full bg-[#F0EDE8]"
             role="img"
             aria-label="Pipeline stage distribution bar"
           >
@@ -636,6 +643,8 @@ export function DashboardView() {
           </div>
         </CardContent>
       </Card>
+
+      <CorridorMapCard />
 
       {isEmptyPrivateWorkspace ? (
         <Card className="rounded-[20px] border-black/[0.08] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
@@ -891,6 +900,8 @@ export function DashboardView() {
           </Card>
         </div>
       </div>
+
+      <IndianWalkthroughCard />
     </div>
   );
 }

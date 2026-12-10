@@ -26,7 +26,7 @@ export function DecisionSection({ progress }: { progress: number }) {
 
         {/* Visual column (right): Flattened 4-lane comparison card */}
         <div className="md:col-span-7">
-          <div className="overflow-hidden rounded-[20px] border border-black/[0.08] bg-white shadow-[0_8px_30px_rgba(0,0,0,0.06)]">
+          <div className="clay-card overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] px-6 py-4">
               <span className="rounded-full bg-[#3AA6B9]/14 px-3 py-1 font-mono text-[12px] font-medium text-[#185A66]">
                 {DECISION_CONTENT.savingsLabel}

@@ -40,12 +40,12 @@ export function InvestigationSection({ progress }: { progress: number }) {
             return (
               <div
                 key={tool.name}
-                className={`rounded-[20px] border bg-white p-4 shadow-[0_8px_30px_rgba(0,0,0,0.06)] transition-colors duration-300 ${
+                className={`clay-card p-4 transition-colors duration-300 ${
                   tool.quarantined
-                    ? "border-dashed border-[#E5484D]"
+                    ? "!border-dashed !border-[#E5484D]"
                     : lit
-                      ? "border-[#E5A93C]"
-                      : "border-black/[0.08]"
+                      ? "!border-[#E5A93C]"
+                      : ""
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">

@@ -28,7 +28,7 @@ export function ProofSection({
       <div className="relative z-20 mx-auto max-w-[1120px] space-y-14 px-5 pl-[88px] md:pl-8 sm:px-8">
         {/* Proof Table + Munich Arrival Door */}
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-          <div className="overflow-hidden rounded-[20px] border border-black/[0.08] bg-white shadow-[0_8px_30px_rgba(0,0,0,0.06)] lg:col-span-8">
+          <div className="clay-card overflow-hidden lg:col-span-8">
             <div className="flex items-center justify-between border-b border-black/[0.06] px-6 py-4">
               <p className="font-mono text-[13px] font-medium text-[#111111]">
                 SHP-2048 · Proof table
@@ -88,7 +88,7 @@ export function ProofSection({
           </div>
 
           {/* Flattened Munich Warehouse Arrival Card */}
-          <div className="flex flex-col justify-between overflow-hidden rounded-[20px] border border-black/[0.08] bg-white shadow-[0_8px_30px_rgba(0,0,0,0.06)] lg:col-span-4">
+          <div className="clay-card flex flex-col justify-between overflow-hidden lg:col-span-4">
             <div className="px-6 py-4">
               <p className="font-mono text-[12px] text-[#555555]">
                 MUNICH TERMINAL · BAY 04
@@ -190,7 +190,7 @@ export function ProofSection({
             {PROOF_CONTENT.evals.map((ev) => (
               <div
                 key={ev.id}
-                className="flex items-center justify-between rounded-[20px] border border-black/[0.08] bg-white px-4 py-3 shadow-[0_8px_30px_rgba(0,0,0,0.06)]"
+                className="clay-card flex items-center justify-between px-4 py-3"
               >
                 <span className="inline-flex items-center gap-2 text-[13px] font-medium text-[#111111]">
                   <Check className="size-4 text-[#185A66]" aria-hidden="true" />
@@ -212,13 +212,13 @@ export function ProofSection({
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <Link
               href={signedIn ? "/dashboard" : "/console?scenario=express"}
-              className="inline-flex h-11 items-center rounded-full bg-[#111111] px-6 text-[14px] font-medium text-white transition-colors hover:bg-black"
+              className="clay-pill-dark inline-flex h-11 items-center px-6 text-[14px] font-medium transition-all"
             >
               {signedIn ? "Open workspace ->" : "Run Scenario 1 ->"}
             </Link>
             <Link
               href="/evals"
-              className="inline-flex h-11 items-center rounded-full border border-black/[0.08] bg-white px-6 text-[14px] font-medium text-[#111111] transition-colors hover:border-[#111111]"
+              className="clay-pill-light inline-flex h-11 items-center px-6 text-[14px] font-medium transition-transform hover:-translate-y-0.5"
             >
               View 6/6 Evals
             </Link>

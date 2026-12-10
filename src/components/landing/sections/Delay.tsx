@@ -55,13 +55,13 @@ export function DelaySection({
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <Link
               href={signedIn ? "/dashboard" : "/console?scenario=express"}
-              className="inline-flex h-11 items-center rounded-full bg-[#111111] px-6 text-[14px] font-medium text-white transition-colors hover:bg-black"
+              className="clay-pill-dark inline-flex h-11 items-center px-6 text-[14px] font-medium transition-all"
             >
               {signedIn ? "Open workspace ->" : "Run Scenario 1 ->"}
             </Link>
             <Link
               href="/evals"
-              className="inline-flex h-11 items-center rounded-full border border-black/[0.08] bg-white px-6 text-[14px] font-medium text-[#111111] transition-colors hover:border-[#111111]"
+              className="clay-pill-light inline-flex h-11 items-center px-6 text-[14px] font-medium transition-transform hover:-translate-y-0.5"
             >
               View 6/6 Evals
             </Link>
@@ -70,7 +70,7 @@ export function DelaySection({
 
         {/* Visual column (right): Flattened Rotterdam Quay terminal card */}
         <div className="md:col-span-6">
-          <div className="overflow-hidden rounded-[20px] border border-black/[0.08] bg-white shadow-[0_8px_30px_rgba(0,0,0,0.06)]">
+          <div className="clay-card overflow-hidden">
             <div className="flex items-center justify-between px-6 py-4">
               <div>
                 <p className="font-mono text-[12px] text-[#555555]">

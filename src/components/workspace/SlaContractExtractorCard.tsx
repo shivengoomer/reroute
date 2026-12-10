@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { INDIAN_CONTRACT_SAMPLES } from "@/data/indian-sample-cases";
 import type { ValidatedSlaContract } from "@/lib/sla-contract";
 
 interface EditableTerms {
@@ -168,6 +169,25 @@ export function SlaContractExtractorCard({
       </CardHeader>
 
       <CardContent className="space-y-4 pt-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-[#555555]">
+            Load sample contract:
+          </span>
+          {INDIAN_CONTRACT_SAMPLES.map((sample) => (
+            <button
+              key={sample.id}
+              type="button"
+              onClick={() => {
+                setContractText(sample.text);
+                setError(null);
+              }}
+              className="clay-pill-light px-3 py-1 text-xs font-medium transition-transform hover:-translate-y-0.5"
+            >
+              {sample.label}
+            </button>
+          ))}
+        </div>
+
         <Textarea
           value={contractText}
           onChange={(e) => setContractText(e.target.value)}
