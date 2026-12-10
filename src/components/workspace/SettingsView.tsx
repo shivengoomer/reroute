@@ -9,9 +9,11 @@ import {
   ArrowRight,
   CheckCircle2,
   Loader2,
+  Moon,
   RefreshCw,
   Save,
   ShieldCheck,
+  Sun,
 } from "lucide-react";
 import {
   formatDollarsInputFromCents,
@@ -47,6 +49,17 @@ export function SettingsView() {
   const [saving, setSaving] = React.useState(false);
   const [saveError, setSaveError] = React.useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = React.useState(false);
+  const [themeMode, setThemeMode] = React.useState<"light" | "dark">("light");
+
+  const toggleTheme = (next: "light" | "dark") => {
+    setThemeMode(next);
+    document.documentElement.classList.toggle("dark", next === "dark");
+    try {
+      localStorage.setItem("reroute-theme", next);
+    } catch {
+      /* Ignore storage errors */
+    }
+  };
 
   const hydrateForm = React.useCallback((settings: WorkspaceSettings) => {
     setWorkspaceName(settings.workspaceName);
@@ -470,6 +483,37 @@ export function SettingsView() {
                 ))}
               </ul>
             )}
+          </section>
+
+          <section className="rounded-[16px] border border-[#e6e6e6] bg-white p-6 space-y-3">
+            <h2 className="font-sora text-[18px] text-[#111111]">
+              Appearance
+            </h2>
+            <p className="text-[13px] text-[#555555]">
+              Switch between light warm-paper mode and dark workspace mode.
+            </p>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant={themeMode === "light" ? "default" : "outline"}
+                size="sm"
+                onClick={() => toggleTheme("light")}
+                className="gap-1.5 text-xs"
+              >
+                <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+                Light
+              </Button>
+              <Button
+                type="button"
+                variant={themeMode === "dark" ? "default" : "outline"}
+                size="sm"
+                onClick={() => toggleTheme("dark")}
+                className="gap-1.5 text-xs"
+              >
+                <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+                Dark
+              </Button>
+            </div>
           </section>
         </div>
       )}

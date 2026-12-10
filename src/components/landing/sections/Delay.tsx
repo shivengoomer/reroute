@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import evalResults from "@/evals/results.json";
 import { DELAY_CONTENT } from "@/components/landing/content";
 
 export const DELAY_STOP = DELAY_CONTENT.stop;
@@ -63,7 +64,7 @@ export function DelaySection({
               href="/evals"
               className="clay-pill-light inline-flex h-11 items-center px-6 text-[14px] font-medium transition-transform hover:-translate-y-0.5"
             >
-              View 6/6 Evals
+              View {evalResults.correct}/{evalResults.total} Evals
             </Link>
           </div>
         </div>

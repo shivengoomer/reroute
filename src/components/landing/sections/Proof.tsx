@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
+import evalResults from "@/evals/results.json";
 import {
   LANDING_POSITIONING,
   PROOF_CONTENT,
@@ -177,7 +178,7 @@ export function ProofSection({
         <div>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#111111]">
-              6/6 evals passing
+              {evalResults.correct}/{evalResults.total} evals passing
             </h2>
             <Link
               href="/evals"
@@ -220,7 +221,7 @@ export function ProofSection({
               href="/evals"
               className="clay-pill-light inline-flex h-11 items-center px-6 text-[14px] font-medium transition-transform hover:-translate-y-0.5"
             >
-              View 6/6 Evals
+              View {evalResults.correct}/{evalResults.total} Evals
             </Link>
           </div>
         </div>

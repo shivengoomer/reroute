@@ -69,15 +69,31 @@ export async function systemChecks(connect = false): Promise<SystemCheck[]> {
         : "Local mode. Vercel WAF and provider spend cap must be verified before public paid use.",
       checkedAt,
     },
+    {
+      id: "osrm",
+      name: "OSRM routing API",
+      status: "warning",
+      detail: "Public demo server (router.project-osrm.org); run checks to probe reachability.",
+      checkedAt,
+    },
+    {
+      id: "weather",
+      name: "Open-Meteo weather API",
+      status: "warning",
+      detail: "Corridor forecast API (api.open-meteo.com); run checks to probe reachability.",
+      checkedAt,
+    },
   ];
   if (connect) {
     if (storageConfigured())
       try {
+        const dbStart = performance.now();
         await (await database()).db.command({ ping: 1 });
+        const dbMs = Math.round(performance.now() - dbStart);
         result[0] = {
           ...result[0],
           status: "pass",
-          detail: "Connected successfully to the isolated reroute database.",
+          detail: `Connected successfully to the isolated reroute database (${dbMs}ms).`,
         };
       } catch {
         result[0] = {
@@ -127,6 +143,54 @@ export async function systemChecks(connect = false): Promise<SystemCheck[]> {
             )
             .join("; ") +
           ". Tool use and schema output still require a live run.",
+      };
+    }
+
+    const osrmIdx = result.findIndex((r) => r.id === "osrm");
+    const weatherIdx = result.findIndex((r) => r.id === "weather");
+    const [osrmProbe, weatherProbe] = await Promise.all([
+      (async () => {
+        const t0 = performance.now();
+        try {
+          const r = await fetch(
+            "https://router.project-osrm.org/route/v1/driving/4.4777,51.9244;11.5820,48.1351?overview=false",
+            { signal: AbortSignal.timeout(3000), cache: "no-store" },
+          );
+          return { ok: r.ok, ms: Math.round(performance.now() - t0) };
+        } catch {
+          return { ok: false, ms: Math.round(performance.now() - t0) };
+        }
+      })(),
+      (async () => {
+        const t0 = performance.now();
+        try {
+          const r = await fetch(
+            "https://api.open-meteo.com/v1/forecast?latitude=51.9244&longitude=4.4777&current=weather_code",
+            { signal: AbortSignal.timeout(3000), cache: "no-store" },
+          );
+          return { ok: r.ok, ms: Math.round(performance.now() - t0) };
+        } catch {
+          return { ok: false, ms: Math.round(performance.now() - t0) };
+        }
+      })(),
+    ]);
+
+    if (osrmIdx !== -1) {
+      result[osrmIdx] = {
+        ...result[osrmIdx],
+        status: osrmProbe.ok ? "pass" : "warning",
+        detail: osrmProbe.ok
+          ? `OSRM demo server reachable (${osrmProbe.ms}ms).`
+          : `OSRM unreachable (${osrmProbe.ms}ms); seeded drive-time fallback active.`,
+      };
+    }
+    if (weatherIdx !== -1) {
+      result[weatherIdx] = {
+        ...result[weatherIdx],
+        status: weatherProbe.ok ? "pass" : "warning",
+        detail: weatherProbe.ok
+          ? `Open-Meteo forecast API reachable (${weatherProbe.ms}ms).`
+          : `Open-Meteo unreachable (${weatherProbe.ms}ms); seeded weather fallback active.`,
       };
     }
   }
