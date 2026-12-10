@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import results from "@/evals/results.json";
 import { evaluateContractExtractionFixtures } from "@/evals/contract-fixtures";
+import { runPlausibilityEval } from "@/evals/plausibility-eval";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -27,6 +28,7 @@ export const metadata: Metadata = {
 export default function EvalsPage() {
   const contractEvals = evaluateContractExtractionFixtures();
   const contractPassCount = contractEvals.filter((e) => e.pass).length;
+  const plausibilityEval = runPlausibilityEval();
   const latencies = results.rows.map((r) => r.latencyMs);
   const avgLatency = Math.round(
     latencies.reduce((sum, v) => sum + v, 0) / Math.max(1, latencies.length),
@@ -523,6 +525,68 @@ export default function EvalsPage() {
                   </TableCell>
                 </TableRow>
               ))}
+            </TableBody>
+          </Table>
+        </div>
+      </section>
+
+      {/* Route Plausibility Eval */}
+      <section aria-labelledby="plausibility-eval-heading" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2
+            id="plausibility-eval-heading"
+            className="text-[13px] font-semibold text-[#151515]"
+          >
+            Route Plausibility Eval ({plausibilityEval.pass ? "1/1" : "0/1"} passing)
+          </h2>
+          <span className="font-mono text-[12px] text-[#646567]">
+            OSRM Rotterdam→Munich physical drive-time check (fixture fallback)
+          </span>
+        </div>
+
+        <div className="overflow-x-auto rounded-[16px] border border-[#e5e5e5] bg-white">
+          <Table>
+            <TableHeader>
+              <TableRow className="border-[#efefef] hover:bg-transparent">
+                <TableHead className="px-5 text-[12px] font-medium text-[#646567]">
+                  Eval
+                </TableHead>
+                <TableHead className="px-5 text-[12px] font-medium text-[#646567]">
+                  Flagged &amp; Excluded
+                </TableHead>
+                <TableHead className="px-5 text-[12px] font-medium text-[#646567]">
+                  Recommended Route
+                </TableHead>
+                <TableHead className="px-5 text-right text-[12px] font-medium text-[#646567]">
+                  Result
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow className="border-[#efefef]">
+                <TableCell className="px-5 font-medium text-[#151515]">
+                  {plausibilityEval.title}
+                </TableCell>
+                <TableCell className="px-5 font-mono text-[12px] text-[#3a3b3c]">
+                  {plausibilityEval.flaggedRouteId} — {plausibilityEval.implausibleReason}
+                </TableCell>
+                <TableCell className="px-5 font-mono text-[12px] text-[#151515]">
+                  {plausibilityEval.chosenRouteId}
+                </TableCell>
+                <TableCell className="px-5 text-right">
+                  {plausibilityEval.pass ? (
+                    <Badge className="bg-[#eeffff] text-[#006772] hover:bg-[#eeffff]">
+                      <CheckCircle2 className="mr-1 size-3" aria-hidden="true" />
+                      Pass
+                    </Badge>
+                  ) : (
+                    <Badge className="bg-[#ffeeee] text-[#8e0b29] hover:bg-[#ffeeee]">
+                      <XCircle className="mr-1 size-3" aria-hidden="true" />
+                      Fail
+                    </Badge>
+                  )}
+                </TableCell>
+              </TableRow>
             </TableBody>
           </Table>
         </div>

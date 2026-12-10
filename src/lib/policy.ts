@@ -37,7 +37,8 @@ export function evaluatePolicy(scenario: PolicyScenario): PolicyResult {
     const priceCents = assertIntCents(route.priceCents, `route.${route.id}`);
     const penaltyCents = penalty(route.etaDays);
     const totalCents = priceCents + penaltyCents;
-    const feasible = priceCents <= scenario.budgetCapCents;
+    const plausible = route.plausible !== false;
+    const feasible = plausible && priceCents <= scenario.budgetCapCents;
     const improves = feasible && totalCents < holdBaseline;
     return {
       id: route.id,
@@ -47,6 +48,12 @@ export function evaluatePolicy(scenario: PolicyScenario): PolicyResult {
       etaDays: route.etaDays,
       feasible,
       improves,
+      ...(route.plausible === false
+        ? {
+            plausible: false,
+            implausibleReason: route.implausibleReason,
+          }
+        : {}),
     };
   });
 

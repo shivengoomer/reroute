@@ -13,6 +13,8 @@ export const routeSchema = z
     mode: z.string().min(1),
     priceCents: z.number().int().nonnegative(),
     etaDays: z.number().int().nonnegative(),
+    plausible: z.boolean().optional(),
+    implausibleReason: z.string().optional(),
   })
   .strict();
 export type PolicyRoute = z.infer<typeof routeSchema>;
@@ -45,6 +47,8 @@ export const policyOptionSchema = z
     etaDays: z.number().int().nonnegative(),
     feasible: z.boolean(),
     improves: z.boolean(),
+    plausible: z.boolean().optional(),
+    implausibleReason: z.string().optional(),
   })
   .strict();
 export type PolicyOption = z.infer<typeof policyOptionSchema>;
