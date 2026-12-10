@@ -38,6 +38,17 @@ Reroute separates investigation from arithmetic and execution:
 
 All carrier quotes and bookings are **simulated** behind a `CarrierAdapter` / mock booking boundary (`src/lib/carrier.ts`). A production deployment can swap in a live carrier API adapter behind that interface without changing policy, MCP schemas, or HMAC approval verification.
 
+## Live vs. Simulated Matrix
+
+- **Live**: MongoDB Atlas persistence + `external_cache` TTLs, Open-Meteo corridor weather (30m cache), OSRM road geometry & drive-time plausibility (6h cache; demo server not for production traffic), Nominatim geocoding autocomplete (24h cache), Groq/Gemini LLM via `/api/mcp`, `/checks` real connectivity probes.
+- **Simulated / Fixture Fallbacks**: Carrier quotes & `book_reroute` receipts (`Simulated`), seeded scenario fixtures (`evals`), and weather/OSRM fallbacks (`Fixture`) when upstream public APIs are unreachable.
+
+## Vercel Deployment Checklist
+
+1. Set required env vars from `.env.example`: `MONGODB_URI`, `MONGODB_DB=reroute`, `APPROVAL_SECRET` (32+ chars), `GROQ_API_KEY`, `GROQ_MODEL`, `APP_URL`, `LIVE_RUNS_ENABLED`, and optional `LANGFUSE_*` / `GOOGLE_CLIENT_*` / `RESEND_API_KEY`.
+2. In **MongoDB Atlas Network Access**, allow Vercel serverless egress (`0.0.0.0/0` or Vercel Static IPs).
+3. Serverless `maxDuration` is configured per route (`/api/agent`: `240s`, `/api/mcp` & `/api/book` & `/api/contracts/extract`: `60s`, `/api/intakes`: `45s`).
+
 ## Verification
 
 ```bash
