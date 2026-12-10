@@ -83,6 +83,12 @@ export type BookingDoc = Booking & {
   createdAt: string;
 };
 export type RateDoc = { _id: string; count: number; expiresAt: Date };
+export type ExternalCacheDoc = {
+  _id: string;
+  payload: unknown;
+  cachedAt: string;
+  expiresAt: Date;
+};
 const state = globalThis as typeof globalThis & {
   rerouteMongo?: Promise<MongoClient>;
   rerouteIndexes?: Promise<void>;
@@ -133,6 +139,7 @@ export async function database() {
     approvals: db.collection<ApprovalDoc>("approvals"),
     bookings: db.collection<BookingDoc>("bookings"),
     rates: db.collection<RateDoc>("rate_limits"),
+    externalCache: db.collection<ExternalCacheDoc>("external_cache"),
     intakes: db.collection<Intake & { _id: string; workspaceId: string }>(
       "intakes",
     ),
@@ -162,6 +169,10 @@ export async function database() {
           { unique: true },
         ),
         collections.rates.createIndex(
+          { expiresAt: 1 },
+          { expireAfterSeconds: 0 },
+        ),
+        collections.externalCache.createIndex(
           { expiresAt: 1 },
           { expireAfterSeconds: 0 },
         ),
