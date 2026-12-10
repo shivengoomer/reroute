@@ -2,8 +2,9 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowLeft, ExternalLink, RefreshCw } from "lucide-react";
+import { AlertCircle, ArrowLeft, CloudSun, ExternalLink, RefreshCw } from "lucide-react";
 import { fetchShipment } from "@/frontend/saas-api";
+import type { RouteWeatherResult } from "@/lib/route-weather";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -64,6 +65,24 @@ export function CaseWorkspaceView({
   const [requestedAutoStart, setRequestedAutoStart] = useState<
     "preview" | "live" | undefined
   >(autoStart);
+  const [routeWeather, setRouteWeather] = useState<RouteWeatherResult | null>(
+    null,
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/weather", { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload: RouteWeatherResult | null) => {
+        if (!controller.signal.aborted && payload) {
+          setRouteWeather(payload);
+        }
+      })
+      .catch(() => {
+        /* Weather signal is advisory only; never fail the case view. */
+      });
+    return () => controller.abort();
+  }, [shipmentId]);
 
 
   useEffect(() => {
@@ -204,7 +223,7 @@ export function CaseWorkspaceView({
 
   const sourceLabel =
     activeCase.source === "example" ? "Example case" : "Workspace case";
-  const workspaceLabel = isDemo ? "Example workspace" : "Private workspace";
+  const workspaceLabel = isDemo ? "Workspace" : "Private workspace";
 
   return (
     <div className="space-y-6">
@@ -327,6 +346,60 @@ export function CaseWorkspaceView({
         onChanged={handleCaseChanged}
         onInvestigate={handleInvestigate}
       />
+
+      {routeWeather ? (
+        <Card className="rounded-[16px] border-[#e6e6e6] bg-white shadow-none">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-3">
+            <div className="flex items-center gap-2">
+              <CloudSun className="h-4 w-4 text-[#185A66]" aria-hidden="true" />
+              <div>
+                <CardTitle className="text-sm font-semibold text-[#1d1c1d]">
+                  Route signals · {routeWeather.corridor}
+                </CardTitle>
+                <CardDescription className="text-xs text-[#616061]">
+                  Evidence only (excluded from server cost and policy math)
+                </CardDescription>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#616061]">
+              <Badge
+                variant="outline"
+                className="border-[#e6e6e6] bg-[#f7f5f2] font-mono text-xs text-[#1d1c1d]"
+              >
+                source: {routeWeather.source}
+              </Badge>
+              <span>{new Date(routeWeather.fetched_at).toLocaleTimeString()}</span>
+            </div>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-3 border-t border-[#e6e6e6] pt-4 sm:grid-cols-3">
+            {routeWeather.waypoints.map((wp) => (
+              <div
+                key={wp.waypoint}
+                className="flex items-center justify-between gap-2 rounded-xl border border-[#e6e6e6] bg-[#faf9f7] px-3.5 py-2.5"
+              >
+                <div>
+                  <p className="text-xs font-semibold text-[#1d1c1d]">
+                    {wp.waypoint}
+                  </p>
+                  <p className="text-xs text-[#616061]">{wp.condition}</p>
+                </div>
+                <Badge
+                  variant="outline"
+                  className={
+                    wp.severity === "severe"
+                      ? "border-[#E5484D]/40 bg-[#E5484D]/10 text-[#9F1D22]"
+                      : wp.severity === "advisory"
+                        ? "border-[#E5A93C]/40 bg-[#E5A93C]/10 text-[#8A5200]"
+                        : "border-[#3AA6B9]/40 bg-[#3AA6B9]/10 text-[#185A66]"
+                  }
+                >
+                  {wp.severity}
+                </Badge>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Tabs
         value={activeTab}
