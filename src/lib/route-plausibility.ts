@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readMongoCache, writeMongoCache } from "./mongo-cache";
 import { evaluatePolicy } from "./policy";
 import type { PolicyResult, PolicyScenario } from "./schemas";
 
@@ -93,6 +94,113 @@ export function checkRoadQuotePlausibility(args: {
     };
   }
   return { plausible: true };
+}
+
+const osrmGeometryResponseSchema = z.object({
+  code: z.string(),
+  routes: z
+    .array(
+      z.object({
+        duration: z.number().positive(),
+        distance: z.number().positive(),
+        geometry: z.object({
+          type: z.literal("LineString"),
+          coordinates: z.array(z.tuple([z.number(), z.number()])).min(2),
+        }),
+      }),
+    )
+    .min(1),
+});
+
+export interface CorridorGeometryResult {
+  corridorId: string;
+  coordinates: [number, number][];
+  driveHours: number;
+  distanceKm: number;
+  sourceKind: "live" | "cached" | "fixture";
+  cachedMinutesAgo?: number;
+  fetchedAt: string;
+}
+
+const CORRIDOR_COORDS: Record<
+  string,
+  { origin: [number, number]; dest: [number, number]; fallbackHours: number; fallbackKm: number }
+> = {
+  "jnpt-blr": { origin: [72.9513, 18.9499], dest: [77.5946, 12.9716], fallbackHours: 17.5, fallbackKm: 984 },
+  "mundra-ncr": { origin: [69.7213, 22.8395], dest: [77.209, 28.6139], fallbackHours: 19.2, fallbackKm: 1140 },
+  "chennai-hyd": { origin: [80.2707, 13.0827], dest: [78.4867, 17.385], fallbackHours: 11.4, fallbackKm: 628 },
+  "rtm-muc": { origin: [4.4777, 51.9244], dest: [11.582, 48.1351], fallbackHours: 8.7, fallbackKm: 832 },
+};
+
+const OSRM_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+
+export async function fetchCorridorGeometry(
+  corridorId: string,
+  signal?: AbortSignal,
+  fetcher: typeof fetch = fetch,
+): Promise<CorridorGeometryResult> {
+  const spec = CORRIDOR_COORDS[corridorId] ?? CORRIDOR_COORDS["rtm-muc"];
+  const cacheKey = `osrm:geom:v1:${corridorId}`;
+  if (fetcher === fetch) {
+    const cached = await readMongoCache<CorridorGeometryResult>(cacheKey);
+    if (cached) {
+      return {
+        ...cached.payload,
+        sourceKind: "cached",
+        cachedMinutesAgo: cached.minutesAgo,
+      };
+    }
+  }
+
+  const fetchedAt = new Date().toISOString();
+  const timeoutSignal = AbortSignal.timeout(3000);
+  const combinedSignal = signal
+    ? AbortSignal.any([signal, timeoutSignal])
+    : timeoutSignal;
+
+  const url = `https://router.project-osrm.org/route/v1/driving/${spec.origin[0]},${spec.origin[1]};${spec.dest[0]},${spec.dest[1]}?overview=full&geometries=geojson`;
+  try {
+    const res = await fetcher(url, {
+      method: "GET",
+      signal: combinedSignal,
+      headers: { Accept: "application/json" },
+    });
+    if (!res.ok) {
+      return {
+        corridorId,
+        coordinates: [spec.origin, spec.dest],
+        driveHours: spec.fallbackHours,
+        distanceKm: spec.fallbackKm,
+        sourceKind: "fixture",
+        fetchedAt,
+      };
+    }
+    const raw: unknown = await res.json();
+    const parsed = osrmGeometryResponseSchema.parse(raw);
+    const route = parsed.routes[0];
+    const result: CorridorGeometryResult = {
+      corridorId,
+      coordinates: route.geometry.coordinates,
+      driveHours: Math.round((route.duration / 3600) * 10) / 10,
+      distanceKm: Math.round(route.distance / 1000),
+      sourceKind: "live",
+      fetchedAt,
+    };
+    if (fetcher === fetch) {
+      await writeMongoCache(cacheKey, result, OSRM_CACHE_TTL_MS);
+    }
+    return result;
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return {
+      corridorId,
+      coordinates: [spec.origin, spec.dest],
+      driveHours: spec.fallbackHours,
+      distanceKm: spec.fallbackKm,
+      sourceKind: "fixture",
+      fetchedAt,
+    };
+  }
 }
 
 export function evaluatePolicyWithPlausibility(
