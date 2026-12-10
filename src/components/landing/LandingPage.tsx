@@ -30,6 +30,7 @@ import { RerouteOpening } from "./RerouteOpening";
 import { RecoveryStory } from "./RecoveryStory";
 import { SpotlightCard } from "./react-bits/SpotlightCard";
 import { Magnet } from "./react-bits/Magnet";
+import "./landing.css";
 
 function Reveal({
   children,
@@ -204,76 +205,74 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
           >
             <HeroBackdrop />
             <div className="relative mx-auto max-w-[1060px]">
-              <Reveal>
-                <h1
-                  id="hero-title"
-                  className="mx-auto max-w-[850px] text-[clamp(40px,5.3vw,72px)] font-medium leading-[1.04] tracking-[-.055em]"
-                >
-                  Delayed shipment.
-                  <br />
-                  <span className="text-[#8a8276]">
-                    A{" "}
-                    <em
-                      className="relative inline-block font-normal text-[#797064]"
-                      style={{
-                        fontFamily: 'Georgia, "Times New Roman", serif',
-                      }}
-                    >
-                      clear
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 170 28"
-                        preserveAspectRatio="none"
-                        className="pointer-events-none absolute -bottom-[.13em] -left-[5%] h-[.28em] w-[110%] overflow-visible"
-                      >
-                        <path
-                          d="M4 14C42 7 115 7 165 12"
-                          fill="none"
-                          stroke="#c7a672"
-                          strokeWidth="3"
-                          strokeLinecap="round"
-                        />
-                        <path
-                          d="M12 21C55 16 112 16 155 19"
-                          fill="none"
-                          stroke="#c7a672"
-                          strokeOpacity=".55"
-                          strokeWidth="1.8"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                    </em>{" "}
-                    way forward.
-                  </span>
-                </h1>
-                <p className="mx-auto mt-6 max-w-[520px] text-[16px] leading-[1.7] text-[#787166] sm:text-[17px]">
-                  Turn a carrier update into a verified recovery plan.
-                  <br className="hidden sm:block" /> AI investigates the
-                  options. Your team makes the call.
-                </p>
-                <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-                  <Magnet>
-                    <Link
-                      href={start}
-                      className="clay-pill-dark inline-flex h-12 items-center gap-3 px-6 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#006772]"
-                    >
-                      {signedIn ? "Open your workspace" : "Start your recovery"}
-                      <ArrowUpRight size={15} aria-hidden="true" />
-                    </Link>
-                  </Magnet>
-                  <a
-                    href="#how-it-works"
-                    className="inline-flex h-12 items-center gap-2 rounded-full border border-[#e5e0d7] bg-white/65 px-6 text-[13px] font-medium transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#006772]"
+              <h1
+                id="hero-title"
+                className="reroute-opening mx-auto max-w-[850px] text-[clamp(40px,5.3vw,72px)] font-medium leading-[1.04] tracking-[-.055em]"
+              >
+                Delayed shipment.
+                <br />
+                <span className="text-[#8a8276]">
+                  A{" "}
+                  <em
+                    className="relative inline-block font-normal text-[#797064]"
+                    style={{
+                      fontFamily: 'Georgia, "Times New Roman", serif',
+                    }}
                   >
-                    Take a closer look
-                    <ArrowDown size={13} aria-hidden="true" />
-                  </a>
-                </div>
-              </Reveal>
+                    clear
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 170 28"
+                      preserveAspectRatio="none"
+                      className="pointer-events-none absolute -bottom-[.13em] -left-[5%] h-[.28em] w-[110%] overflow-visible"
+                    >
+                      <path
+                        d="M4 14C42 7 115 7 165 12"
+                        fill="none"
+                        stroke="#c7a672"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                      />
+                      <path
+                        d="M12 21C55 16 112 16 155 19"
+                        fill="none"
+                        stroke="#c7a672"
+                        strokeOpacity=".55"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </em>{" "}
+                  way forward.
+                </span>
+              </h1>
+              <p className="reroute-opening reroute-opening-copy mx-auto mt-6 max-w-[520px] text-[16px] leading-[1.7] text-[#787166] sm:text-[17px]">
+                Turn a carrier update into a verified recovery plan.
+                <br className="hidden sm:block" /> AI investigates the
+                options. Your team makes the call.
+              </p>
+              <div className="reroute-opening reroute-opening-actions mt-7 flex flex-wrap items-center justify-center gap-3">
+                <Magnet>
+                  <Link
+                    href={start}
+                    className="clay-pill-dark inline-flex h-12 items-center gap-3 px-6 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#006772]"
+                  >
+                    {signedIn ? "Open your workspace" : "Start your recovery"}
+                    <ArrowUpRight size={15} aria-hidden="true" />
+                  </Link>
+                </Magnet>
+                <a
+                  href="#how-it-works"
+                  className="inline-flex h-12 items-center gap-2 rounded-full border border-[#e5e0d7] bg-white/65 px-6 text-[13px] font-medium transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#006772]"
+                >
+                  Take a closer look
+                  <ArrowDown size={13} aria-hidden="true" />
+                </a>
+              </div>
               <ProductVideo
                 scene="recovery-team"
                 priority
-                className="mx-auto mt-10 max-w-[1060px]"
+                className="reroute-opening reroute-opening-film mx-auto mt-10 max-w-[1060px]"
               />
               <div className="mx-auto mt-5 flex max-w-[700px] flex-wrap justify-center gap-x-7 gap-y-3 border-t border-[#e7e2d9] pt-6 text-[11px] text-[#7d766b]">
                 {[
