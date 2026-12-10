@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, ArrowLeft, CloudSun, ExternalLink, RefreshCw } from "lucide-react";
 import { fetchShipment } from "@/frontend/saas-api";
+import { SourceBadge } from "@/components/ui/source-badge";
 import type { RouteWeatherResult } from "@/lib/route-weather";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -362,12 +363,13 @@ export function CaseWorkspaceView({
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#555555]">
-              <Badge
-                variant="outline"
-                className="border-[#e6e6e6] bg-[#f7f5f2] font-mono text-xs text-[#111111]"
-              >
-                source: {routeWeather.source}
-              </Badge>
+              <SourceBadge
+                kind={
+                  routeWeather.sourceKind ??
+                  (routeWeather.source === "open-meteo" ? "live" : "fixture")
+                }
+                cachedMinutesAgo={routeWeather.cachedMinutesAgo}
+              />
               <span>{new Date(routeWeather.fetched_at).toLocaleTimeString()}</span>
             </div>
           </CardHeader>

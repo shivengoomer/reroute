@@ -2,6 +2,7 @@
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect } from "@/components/ui/native-select";
+import { LocationAutocompleteInput } from "./LocationAutocompleteInput";
 
 import * as React from "react";
 import Link from "next/link";
@@ -709,18 +710,13 @@ export function ShipmentForm({
               >
                 Origin
               </label>
-              <Input
+              <LocationAutocompleteInput
                 id="ship-origin"
-                type="text"
-                required
-                minLength={2}
-                maxLength={120}
-                placeholder="Shanghai"
+                placeholder="JNPT (Nhava Sheva) or Rotterdam"
                 value={effectiveDraft.origin}
-                onChange={(e) =>
-                  updateDraft((p) => ({ ...p, origin: e.target.value }))
+                onChange={(next) =>
+                  updateDraft((p) => ({ ...p, origin: next }))
                 }
-                className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 text-[14px] text-[#1d1d1d] focus:border-[#1d1d1d] focus:outline-none"
               />
             </div>
 
@@ -731,18 +727,13 @@ export function ShipmentForm({
               >
                 Destination
               </label>
-              <Input
+              <LocationAutocompleteInput
                 id="ship-destination"
-                type="text"
-                required
-                minLength={2}
-                maxLength={120}
-                placeholder="Rotterdam"
+                placeholder="Bengaluru or Munich"
                 value={effectiveDraft.destination}
-                onChange={(e) =>
-                  updateDraft((p) => ({ ...p, destination: e.target.value }))
+                onChange={(next) =>
+                  updateDraft((p) => ({ ...p, destination: next }))
                 }
-                className="h-10 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 text-[14px] text-[#1d1d1d] focus:border-[#1d1d1d] focus:outline-none"
               />
             </div>
 
