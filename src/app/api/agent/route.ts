@@ -6,9 +6,8 @@ import { startActiveObservation } from "@langfuse/tracing";
 import { pauseRunForInput } from "@/lib/workflow-service";
 import { runAgent } from "@/lib/agent";
 import { assertOrigin, sessionFor } from "@/lib/security";
-import { getAuthUserFromRequest, requirePermission } from "@/lib/auth";
+import { requireUser, requirePermission } from "@/lib/auth";
 import { beginRun, finishRun } from "@/lib/operations";
-import { getScenario } from "@/data/scenarios";
 import { errorResponse, readJson, ServiceError } from "@/lib/http";
 import type { AgentEvent } from "@/lib/contracts";
 export const runtime = "nodejs";
@@ -16,6 +15,8 @@ export const maxDuration = 240;
 export async function POST(request: Request) {
   try {
     assertOrigin(request);
+    const user = await requireUser(request);
+    requirePermission(user, "write");
     const { scenarioId } = z
       .object({ scenarioId: z.string().min(1).max(100) })
       .strict()
@@ -50,9 +51,6 @@ export async function POST(request: Request) {
           429,
         );
     }
-    const user = await getAuthUserFromRequest(request);
-    if (user) requirePermission(user, "write");
-    else getScenario(scenarioId);
     const session = sessionFor(request),
       runId = randomUUID();
     const record = user

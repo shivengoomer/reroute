@@ -1,6 +1,5 @@
 import { z } from "zod";
 import {
-  getAuthUserFromRequest,
   requireUser,
   requirePermission,
 } from "@/lib/auth";
@@ -14,7 +13,7 @@ export async function GET(request: Request, context: Params) {
     return Response.json({
       shipment: await getShipment(
         (await context.params).id,
-        await getAuthUserFromRequest(request),
+        await requireUser(request),
       ),
     });
   } catch (error) {

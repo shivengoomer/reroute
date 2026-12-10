@@ -19,6 +19,7 @@ export type UserDoc = AppUser & {
   passwordHash: string;
   salt: string;
   createdAt: string;
+  googleSub?: string;
 };
 export type SessionDoc = {
   _id: string;
@@ -122,6 +123,8 @@ export async function database() {
   const db = client.db("reroute");
   const collections = {
     users: db.collection<UserDoc>("users"),
+    passwordResets: db.collection<{_id:string;userId:string;expiresAt:Date;createdAt:Date}>("password_resets"),
+    oauthStates: db.collection<{_id:string;nonce:string;verifier:string;next:string;expiresAt:Date}>("oauth_states"),
     sessions: db.collection<SessionDoc>("sessions"),
     workspaces: db.collection<WorkspaceDoc>("workspaces"),
     shipments: db.collection<ShipmentDoc>("shipments"),
@@ -139,6 +142,10 @@ export async function database() {
       await Promise.all([
         collections.intakes.createIndex({ workspaceId: 1, updatedAt: -1 }),
         collections.users.createIndex({ email: 1 }, { unique: true }),
+        collections.users.createIndex({googleSub:1},{unique:true,sparse:true}),
+        collections.passwordResets.createIndex({expiresAt:1},{expireAfterSeconds:0}),
+        collections.passwordResets.createIndex({userId:1}),
+        collections.oauthStates.createIndex({expiresAt:1},{expireAfterSeconds:0}),
         collections.sessions.createIndex(
           { expiresAt: 1 },
           { expireAfterSeconds: 0 },

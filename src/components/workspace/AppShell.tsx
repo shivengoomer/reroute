@@ -1,25 +1,31 @@
-"use client";
+'use client';
 
-import React, { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import * as React from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import {
+  AlertCircle,
+  ArrowUpRight,
+  Briefcase,
   CheckSquare,
-  ChevronLeft,
+  ChevronDown,
   ChevronRight,
-  FolderKanban,
+  FlaskConical,
   History,
   LayoutDashboard,
-  LogIn,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
+  RefreshCw,
+  Search,
   Settings,
-  ShieldCheck,
-} from "lucide-react";
-import { fetchAuthMe, logoutUser } from "@/frontend/saas-api";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+  SlidersHorizontal,
+  Sparkles,
+  Terminal,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,600 +33,789 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Skeleton } from "@/components/ui/skeleton";
-
-interface ShellUser {
-  name: string;
-  email: string;
-  role: string;
-}
+} from '@/components/ui/dropdown-menu';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { logoutUser } from '@/frontend/saas-api';
+import { useWorkspace } from './WorkspaceProvider';
 
 interface NavItem {
   label: string;
   href: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
   isActive: (pathname: string) => boolean;
+  showPendingBadge?: boolean;
+  hasChevron?: boolean;
 }
 
-const PRIMARY_NAV: readonly NavItem[] = [
+const OPERATIONS_NAV: readonly NavItem[] = [
   {
-    label: "Overview",
-    href: "/dashboard",
+    label: 'Overview',
+    href: '/dashboard',
     icon: LayoutDashboard,
-    isActive: (pathname) => pathname === "/dashboard" || pathname === "/",
+    isActive: (pathname) => pathname === '/dashboard' || pathname.startsWith('/dashboard/'),
   },
   {
-    label: "Recovery cases",
-    href: "/cases",
-    icon: FolderKanban,
+    label: 'Cases',
+    href: '/cases',
+    icon: Briefcase,
+    hasChevron: true,
     isActive: (pathname) =>
-      pathname === "/cases" ||
-      pathname.startsWith("/cases/") ||
-      pathname === "/shipments" ||
-      pathname.startsWith("/shipments/") ||
-      pathname === "/console" ||
-      pathname.startsWith("/console/"),
+      pathname === '/cases' ||
+      pathname.startsWith('/cases/') ||
+      pathname === '/shipments' ||
+      pathname.startsWith('/shipments/'),
   },
   {
-    label: "Approvals",
-    href: "/approvals",
+    label: 'Approvals',
+    href: '/approvals',
     icon: CheckSquare,
-    isActive: (pathname) =>
-      pathname === "/approvals" || pathname.startsWith("/approvals/"),
+    showPendingBadge: true,
+    isActive: (pathname) => pathname === '/approvals' || pathname.startsWith('/approvals/'),
   },
   {
-    label: "History",
-    href: "/history",
+    label: 'History',
+    href: '/history',
     icon: History,
-    isActive: (pathname) =>
-      pathname === "/history" ||
-      pathname.startsWith("/history/") ||
-      pathname === "/runs" ||
-      pathname.startsWith("/runs/") ||
-      pathname === "/activity" ||
-      pathname.startsWith("/activity/"),
+    isActive: (pathname) => pathname === '/history' || pathname.startsWith('/history/'),
   },
 ];
 
-const SECONDARY_NAV: readonly NavItem[] = [
+const RECOVERY_NAV: readonly NavItem[] = [
   {
-    label: "Settings",
-    href: "/settings",
+    label: 'Agent Console',
+    href: '/console',
+    icon: Terminal,
+    hasChevron: true,
+    isActive: (pathname) => pathname === '/console' || pathname.startsWith('/console/'),
+  },
+  {
+    label: 'New Intake',
+    href: '/intake',
+    icon: Plus,
+    isActive: (pathname) => pathname === '/intake' || pathname.startsWith('/intake/'),
+  },
+  {
+    label: 'Eval Suite',
+    href: '/evals',
+    icon: FlaskConical,
+    isActive: (pathname) => pathname === '/evals' || pathname.startsWith('/evals/'),
+  },
+];
+
+const WORKSPACE_NAV: readonly NavItem[] = [
+  {
+    label: 'Settings',
+    href: '/settings',
     icon: Settings,
-    isActive: (pathname) =>
-      pathname === "/settings" || pathname.startsWith("/settings/"),
+    isActive: (pathname) => pathname === '/settings' || pathname.startsWith('/settings/'),
   },
   {
-    label: "System checks",
-    href: "/checks",
-    icon: ShieldCheck,
-    isActive: (pathname) =>
-      pathname === "/checks" ||
-      pathname.startsWith("/checks/") ||
-      pathname === "/evals" ||
-      pathname.startsWith("/evals/"),
+    label: 'System checks',
+    href: '/checks',
+    icon: SlidersHorizontal,
+    isActive: (pathname) => pathname === '/checks' || pathname.startsWith('/checks/'),
   },
 ];
 
-function extractShellUser(payload: unknown): ShellUser | null {
-  if (typeof payload !== "object" || payload === null) {
-    return null;
+function formatErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message.trim().length > 0) {
+    return err.message;
   }
-  if ("user" in payload) {
-    return extractShellUser(payload.user);
+  if (typeof err === 'string' && err.trim().length > 0) {
+    return err;
   }
-  if (
-    "name" in payload &&
-    typeof payload.name === "string" &&
-    "email" in payload &&
-    typeof payload.email === "string" &&
-    "role" in payload &&
-    typeof payload.role === "string"
-  ) {
-    return {
-      name: payload.name,
-      email: payload.email,
-      role: payload.role,
-    };
+  if (typeof err === 'object' && err !== null && 'message' in err) {
+    const maybeMessage = err.message;
+    if (typeof maybeMessage === 'string' && maybeMessage.trim().length > 0) {
+      return maybeMessage;
+    }
   }
-  return null;
+  return fallback;
+}
+
+function getInitials(name: string | undefined, email: string | undefined): string {
+  const source = (name || email || '').trim();
+  if (!source) {
+    return 'U';
+  }
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0].charAt(0)}${parts[1].charAt(0)}`.toUpperCase();
+  }
+  return source.slice(0, 2).toUpperCase();
+}
+
+function getSectionLabel(pathname: string): string {
+  const allItems = [...OPERATIONS_NAV, ...RECOVERY_NAV, ...WORKSPACE_NAV];
+  const match = allItems.find((item) => item.isActive(pathname));
+  if (match) {
+    return match.label;
+  }
+  return 'Workspace';
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
+  const pathname = usePathname() || '/dashboard';
   const router = useRouter();
+  const { data, user, loading, error, reload, pendingApprovalCount } = useWorkspace();
 
-  const [user, setUser] = useState<ShellUser | null>(null);
-  const [authLoading, setAuthLoading] = useState<boolean>(true);
-  const [authError, setAuthError] = useState<string | null>(null);
-  const [loggingOut, setLoggingOut] = useState<boolean>(false);
-  const [collapsed, setCollapsed] = useState<boolean>(false);
-  const [authReloadTick, setAuthReloadTick] = useState<number>(0);
+  const [collapsed, setCollapsed] = React.useState(false);
+  const [navFilter, setNavFilter] = React.useState('');
+  const [isLoggingOut, setIsLoggingOut] = React.useState(false);
+  const [logoutError, setLogoutError] = React.useState<string | null>(null);
+  const searchInputRef = React.useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    let activeController = new AbortController();
-
-    const loadAuth = async (signal: AbortSignal) => {
-      setAuthLoading(true);
-      setAuthError(null);
-      try {
-        const response = await fetchAuthMe(signal);
-        if (signal.aborted) {
-          return;
-        }
-        setUser(extractShellUser(response));
-        setAuthLoading(false);
-      } catch (err: unknown) {
-        if (signal.aborted) {
-          return;
-        }
-        if (err instanceof DOMException && err.name === "AbortError") {
-          return;
-        }
-        setAuthError(
-          err instanceof Error ? err.message : "Unable to verify session.",
-        );
-        setAuthLoading(false);
+  React.useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.key === '/' &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        document.activeElement?.tagName !== 'INPUT' &&
+        document.activeElement?.tagName !== 'TEXTAREA'
+      ) {
+        e.preventDefault();
+        setCollapsed(false);
+        requestAnimationFrame(() => searchInputRef.current?.focus());
       }
     };
-
-    void loadAuth(activeController.signal);
-
-    const handleAuthChanged = () => {
-      activeController.abort();
-      activeController = new AbortController();
-      void loadAuth(activeController.signal);
-    };
-
-    window.addEventListener("reroute:auth-changed", handleAuthChanged);
-    return () => {
-      activeController.abort();
-      window.removeEventListener("reroute:auth-changed", handleAuthChanged);
-    };
-  }, [authReloadTick]);
-
-  const handleRetryAuth = useCallback(() => {
-    setAuthReloadTick((prev) => prev + 1);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const handleLogout = useCallback(async () => {
-    if (loggingOut) {
-      return;
-    }
-    setLoggingOut(true);
-    setAuthError(null);
+  const workspaceName =
+    data &&
+    typeof data === 'object' &&
+    'settings' in data &&
+    data.settings &&
+    typeof data.settings === 'object' &&
+    'workspaceName' in data.settings &&
+    typeof data.settings.workspaceName === 'string'
+      ? data.settings.workspaceName.trim()
+      : '';
+
+  const hasError = Boolean(error);
+  const hasAuthenticatedUser = Boolean(user && !hasError);
+  const sectionLabel = getSectionLabel(pathname);
+  const initials = user ? getInitials(user.name, user.email) : '';
+
+  const normalizedFilter = navFilter.trim().toLowerCase();
+  const filterItems = (items: readonly NavItem[]) =>
+    normalizedFilter
+      ? items.filter((item) => item.label.toLowerCase().includes(normalizedFilter))
+      : items;
+
+  async function handleLogout() {
+    if (isLoggingOut) return;
+    setLogoutError(null);
+    setIsLoggingOut(true);
     try {
       await logoutUser();
-      setUser(null);
-      window.dispatchEvent(new Event("reroute:auth-changed"));
-      router.push("/dashboard");
+      window.dispatchEvent(new Event('reroute:auth-changed'));
+      router.replace('/login');
       router.refresh();
     } catch (err: unknown) {
-      setAuthError(
-        err instanceof Error
-          ? err.message
-          : "Could not sign out. Please try again.",
-      );
+      setLogoutError(formatErrorMessage(err, 'Unable to sign out. Please try again.'));
     } finally {
-      setLoggingOut(false);
+      setIsLoggingOut(false);
     }
-  }, [loggingOut, router]);
+  }
 
-  const isIntakeActive = pathname === "/intake" || pathname.startsWith("/intake/");
+  function renderNavLink(item: NavItem) {
+    const Icon = item.icon;
+    const active = item.isActive(pathname);
+    const showBadge = Boolean(item.showPendingBadge && pendingApprovalCount > 0);
 
-  return (
-    <div className="min-h-screen bg-[#f7f4f8] text-[#1d1c1d] md:flex">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[4px] focus:bg-[#4a154b] focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
-      >
-        Skip to main content
-      </a>
-
-      <aside
-        aria-label="Primary workspace sidebar"
-        className={`hidden shrink-0 flex-col border-r border-[#e6e6e6] bg-white transition-[width] duration-150 md:flex ${
-          collapsed ? "w-[76px]" : "w-64"
+    const linkContent = (
+      <Link
+        href={item.href}
+        aria-current={active ? 'page' : undefined}
+        aria-label={collapsed ? item.label : undefined}
+        className={`group flex items-center rounded-[9px] text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] focus-visible:ring-offset-2 ${
+          collapsed ? 'mx-auto h-9 w-9 justify-center' : 'h-8 justify-between px-2.5'
+        } ${
+          active
+            ? 'bg-[#F0EDE8] font-medium text-[#111111]'
+            : 'text-[#444444] hover:bg-[#F7F5F2] hover:text-[#111111]'
         }`}
       >
-        <div className="flex h-16 items-center justify-between border-b border-[#e6e6e6] px-3">
-          {collapsed ? (
-            <Link
-              href="/dashboard"
-              aria-label="Reroute overview"
-              className="mx-auto flex h-9 w-9 items-center justify-center rounded-[8px] bg-[#4a154b] text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2"
-            >
-              R
-            </Link>
-          ) : (
-            <Link
-              href="/dashboard"
-              className="flex items-center gap-2.5 rounded-[8px] px-1.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2"
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#4a154b] text-sm font-semibold text-white">
-                R
-              </span>
-              <span className="text-base font-semibold tracking-tight text-[#1d1c1d]">
-                Reroute
-              </span>
-            </Link>
-          )}
+        <span className="flex min-w-0 items-center gap-2.5">
+          <Icon
+            className={`h-4 w-4 shrink-0 ${
+              active ? 'text-[#111111]' : 'text-[#555555] group-hover:text-[#111111]'
+            }`}
+            aria-hidden={true}
+          />
+          {!collapsed && <span className="truncate">{item.label}</span>}
+          {collapsed && <span className="sr-only">{item.label}</span>}
+        </span>
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={() => setCollapsed((prev) => !prev)}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            aria-expanded={!collapsed}
-            className="h-8 w-8 text-[#616061] hover:bg-[#f9f0ff] hover:text-[#4a154b]"
-          >
-            {collapsed ? (
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            )}
-          </Button>
-        </div>
+        {!collapsed && showBadge && (
+          <span className="ml-2 inline-flex min-w-[20px] items-center justify-center rounded-full bg-[#111111] px-1.5 py-0.5 font-mono text-[12px] font-medium leading-none text-white">
+            {pendingApprovalCount}
+          </span>
+        )}
+        {!collapsed && !showBadge && item.hasChevron && (
+          <ChevronRight
+            className="h-3.5 w-3.5 shrink-0 text-[#555555] opacity-70 transition-transform group-hover:translate-x-0.5"
+            aria-hidden={true}
+          />
+        )}
+        {collapsed && showBadge && (
+          <span className="sr-only"> ({pendingApprovalCount} pending)</span>
+        )}
+      </Link>
+    );
 
-        <div className="p-3">
-          <Link
-            href="/intake"
-            aria-label="New recovery case"
-            title={collapsed ? "New recovery case" : undefined}
-            aria-current={isIntakeActive ? "page" : undefined}
-            className={`flex items-center justify-center gap-2 rounded-[8px] bg-[#4a154b] px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-[#3b103c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2 ${
-              collapsed ? "h-10 w-10 px-0 mx-auto" : "w-full"
+    if (!collapsed) {
+      return <div key={item.href}>{linkContent}</div>;
+    }
+
+    return (
+      <Tooltip key={item.href}>
+        <TooltipTrigger asChild>{linkContent}</TooltipTrigger>
+        <TooltipContent side="right" className="text-xs">
+          <span>{item.label}</span>
+          {showBadge ? <span className="ml-1.5 font-medium">({pendingApprovalCount})</span> : null}
+        </TooltipContent>
+      </Tooltip>
+    );
+  }
+
+  const filteredOps = filterItems(OPERATIONS_NAV);
+  const filteredRecovery = filterItems(RECOVERY_NAV);
+  const filteredWorkspace = filterItems(WORKSPACE_NAV);
+
+  return (
+    <TooltipProvider delayDuration={150}>
+      <div className="flex min-h-screen flex-col bg-[#F7F5F2] text-[#111111] md:flex-row">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-[#111111] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+        >
+          Skip to main content
+        </a>
+
+        {/* Discovery-style Collapsible Desktop Sidebar */}
+        <aside
+          aria-label="Workspace navigation"
+          className={`hidden transition-[width] duration-200 md:sticky md:top-0 md:flex md:h-screen md:shrink-0 md:flex-col md:border-r md:border-black/[0.08] md:bg-white ${
+            collapsed ? 'md:w-[68px]' : 'md:w-[248px]'
+          }`}
+        >
+          {/* Top Brand + Collapse Square Button */}
+          <div
+            className={`flex items-center justify-between px-3.5 pt-3.5 pb-2.5 ${
+              collapsed ? 'flex-col gap-2.5 px-2' : 'gap-2'
             }`}
           >
-            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {!collapsed ? <span>New recovery case</span> : null}
-          </Link>
-        </div>
-
-        <nav
-          aria-label="Primary destinations"
-          className="flex-1 space-y-6 overflow-y-auto px-3 py-2"
-        >
-          <ul className="space-y-1">
-            {PRIMARY_NAV.map((item) => {
-              const active = item.isActive(pathname);
-              const Icon = item.icon;
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    aria-label={collapsed ? item.label : undefined}
-                    title={collapsed ? item.label : undefined}
-                    aria-current={active ? "page" : undefined}
-                    className={`flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2 ${
-                      collapsed ? "justify-center px-2" : ""
-                    } ${
-                      active
-                        ? "bg-[#f9f0ff] text-[#4a154b]"
-                        : "text-[#454245] hover:bg-[#f7f4f8] hover:text-[#1d1c1d]"
-                    }`}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    {!collapsed ? <span>{item.label}</span> : null}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-
-          <div className="border-t border-[#e6e6e6] pt-4">
-            {!collapsed ? (
-              <p className="mb-2 px-3 text-xs font-medium uppercase tracking-wide text-[#616061]">
-                Workspace
-              </p>
-            ) : null}
-            <ul className="space-y-1">
-              {SECONDARY_NAV.map((item) => {
-                const active = item.isActive(pathname);
-                const Icon = item.icon;
-                return (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      aria-label={collapsed ? item.label : undefined}
-                      title={collapsed ? item.label : undefined}
-                      aria-current={active ? "page" : undefined}
-                      className={`flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2 ${
-                        collapsed ? "justify-center px-2" : ""
-                      } ${
-                        active
-                          ? "bg-[#f9f0ff] text-[#4a154b]"
-                          : "text-[#454245] hover:bg-[#f7f4f8] hover:text-[#1d1c1d]"
-                      }`}
-                    >
-                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      {!collapsed ? <span>{item.label}</span> : null}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </nav>
-
-        <div className="border-t border-[#e6e6e6] p-3 space-y-3">
-          {authLoading ? (
-            <div className="space-y-2" aria-label="Loading workspace session">
-              <Skeleton className="h-4 w-28" />
-              {!collapsed ? <Skeleton className="h-3 w-36" /> : null}
-            </div>
-          ) : authError ? (
-            <div className="space-y-2 rounded-[12px] border border-[#e6e6e6] bg-[#f7f4f8] p-2.5">
-              {!collapsed ? (
-                <p className="text-xs text-[#616061]">{authError}</p>
-              ) : null}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleRetryAuth}
-                aria-label="Retry checking session"
-                className="w-full border-[#e6e6e6] bg-white text-xs text-[#1d1c1d] hover:bg-[#f9f0ff]"
-              >
-                {collapsed ? "Retry" : "Retry session"}
-              </Button>
-            </div>
-          ) : user ? (
-            <div className="space-y-2">
-              {!collapsed ? (
-                <div className="rounded-[12px] border border-[#e6e6e6] bg-[#f7f4f8] p-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-[#4a154b]">
-                      Private workspace
-                    </span>
-                    <Badge
-                      variant="secondary"
-                      className="bg-[#f9f0ff] text-[#4a154b] border border-[#e6e6e6] text-[11px] capitalize"
-                    >
-                      {user.role}
-                    </Badge>
-                  </div>
-                  <p className="mt-1 truncate text-sm font-medium text-[#1d1c1d]">
-                    {user.name}
-                  </p>
-                  <p className="truncate text-xs text-[#616061]">{user.email}</p>
-                  <div className="mt-2.5 flex items-center gap-2">
-                    <Link
-                      href="/settings"
-                      className="inline-flex flex-1 items-center justify-center rounded-[4px] border border-[#e6e6e6] bg-white px-2 py-1 text-xs font-medium text-[#1d1c1d] hover:bg-[#f9f0ff] hover:text-[#4a154b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b]"
-                    >
-                      Account settings
-                    </Link>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={loggingOut}
-                      onClick={() => void handleLogout()}
-                      aria-label="Sign out"
-                      className="h-7 px-2 text-xs text-[#616061] hover:bg-[#f9f0ff] hover:text-[#4a154b]"
-                    >
-                      <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span className="sr-only">Sign out</span>
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    disabled={loggingOut}
-                    onClick={() => void handleLogout()}
-                    aria-label="Sign out"
-                    title={`Sign out (${user.name})`}
-                    className="h-9 w-9 text-[#616061] hover:bg-[#f9f0ff] hover:text-[#4a154b]"
-                  >
-                    <LogOut className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {!collapsed ? (
-                <div className="rounded-[12px] border border-[#e6e6e6] bg-[#f7f4f8] p-2.5">
-                  <p className="text-xs font-medium text-[#616061]">
-                    Example workspace
-                  </p>
-                  <p className="mt-0.5 text-xs text-[#616061]">
-                    Sign in to save private cases and approvals.
-                  </p>
-                  <Link
-                    href="/auth"
-                    className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-[4px] border border-[#e6e6e6] bg-[#f9f0ff] px-2.5 py-1.5 text-xs font-medium text-[#4a154b] hover:bg-[#f0dcfa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b]"
-                  >
-                    <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Sign in</span>
-                  </Link>
-                </div>
-              ) : (
-                <Link
-                  href="/auth"
-                  aria-label="Sign in"
-                  title="Sign in"
-                  className="mx-auto flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#e6e6e6] bg-[#f9f0ff] text-[#4a154b] hover:bg-[#f0dcfa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b]"
-                >
-                  <LogIn className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              )}
-            </div>
-          )}
-
-          {!collapsed ? (
-            <div className="flex items-center justify-between pt-1">
-              <Badge
-                variant="outline"
-                className="border-[#e6e6e6] bg-white text-[11px] font-normal text-[#616061]"
-              >
-                Simulated bookings
-              </Badge>
-            </div>
-          ) : null}
-        </div>
-      </aside>
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between border-b border-[#e6e6e6] bg-white px-4 md:hidden">
-          <Link
-            href="/dashboard"
-            className="flex items-center gap-2 rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b]"
-          >
-            <span className="flex h-7 w-7 items-center justify-center rounded-[6px] bg-[#4a154b] text-xs font-semibold text-white">
-              R
-            </span>
-            <span className="text-sm font-semibold text-[#1d1c1d]">Reroute</span>
-          </Link>
-
-          <div className="flex items-center gap-2">
             <Link
-              href="/intake"
-              className="inline-flex items-center gap-1 rounded-full bg-[#4a154b] px-2.5 py-1.5 text-xs font-medium text-white hover:bg-[#3b103c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b]"
+              href="/"
+              aria-label="Reroute public home"
+              className="inline-flex min-w-0 items-center gap-2.5 rounded-[8px] text-[15px] font-semibold tracking-tight text-[#111111] hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
             >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>New case</span>
+              <span
+                aria-hidden={true}
+                className="relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-[#111111] text-xs font-semibold text-white"
+              >
+                R
+                <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full border border-white bg-[#3AA6B9]" />
+              </span>
+              {!collapsed && <span className="truncate">Reroute</span>}
             </Link>
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+            <Tooltip>
+              <TooltipTrigger asChild>
                 <Button
                   type="button"
                   variant="outline"
                   size="icon"
-                  aria-label="Open navigation menu"
-                  className="h-8 w-8 border-[#e6e6e6] bg-white text-[#1d1c1d] hover:bg-[#f9f0ff] hover:text-[#4a154b]"
+                  onClick={() => setCollapsed((prev) => !prev)}
+                  aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                  aria-expanded={!collapsed}
+                  className="h-7 w-7 shrink-0 rounded-[8px] border-black/[0.08] bg-white text-[#555555] hover:bg-[#F7F5F2] hover:text-[#111111]"
                 >
-                  <Menu className="h-4 w-4" aria-hidden="true" />
+                  {collapsed ? (
+                    <PanelLeftOpen className="h-3.5 w-3.5" aria-hidden={true} />
+                  ) : (
+                    <PanelLeftClose className="h-3.5 w-3.5" aria-hidden={true} />
+                  )}
                 </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64 bg-white">
-                <DropdownMenuLabel className="text-xs text-[#616061]">
-                  {user ? "Private workspace" : "Example workspace"}
-                </DropdownMenuLabel>
-                {user ? (
-                  <div className="px-2 pb-2">
-                    <p className="truncate text-sm font-medium text-[#1d1c1d]">
-                      {user.name}
-                    </p>
-                    <p className="truncate text-xs text-[#616061]">
-                      {user.email} · {user.role}
-                    </p>
-                  </div>
-                ) : null}
-                <DropdownMenuSeparator />
+              </TooltipTrigger>
+              <TooltipContent side="right" className="text-xs">
+                {collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              </TooltipContent>
+            </Tooltip>
+          </div>
 
-                <DropdownMenuItem asChild>
-                  <Link href="/intake" className="font-medium text-[#4a154b]">
-                    <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-                    New recovery case
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
+          {/* Search Pill + Quick-Mode Strip */}
+          {!collapsed && (
+            <div className="space-y-2.5 px-3.5 pb-3">
+              <div className="relative flex items-center">
+                <Search
+                  className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#555555]"
+                  aria-hidden={true}
+                />
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  value={navFilter}
+                  onChange={(e) => setNavFilter(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && navFilter.trim()) {
+                      router.push(`/cases?q=${encodeURIComponent(navFilter.trim())}`);
+                    }
+                  }}
+                  placeholder="Search menu or cases..."
+                  aria-label="Search sidebar menu or cases"
+                  className="h-8 w-full rounded-[9px] border border-black/[0.06] bg-[#F7F5F2] pl-8 pr-7 text-[12px] text-[#111111] placeholder:text-[#555555] focus:border-black/20 focus:bg-white focus:outline-none"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-2 rounded-[4px] border border-black/[0.08] bg-white px-1 font-mono text-[12px] leading-[16px] text-[#555555]"
+                >
+                  /
+                </span>
+              </div>
 
-                {PRIMARY_NAV.map((item) => {
-                  const Icon = item.icon;
-                  const active = item.isActive(pathname);
-                  return (
-                    <DropdownMenuItem key={item.href} asChild>
-                      <Link
-                        href={item.href}
-                        aria-current={active ? "page" : undefined}
-                        className={
-                          active ? "bg-[#f9f0ff] font-medium text-[#4a154b]" : ""
-                        }
-                      >
-                        <Icon className="mr-2 h-4 w-4" aria-hidden="true" />
-                        {item.label}
-                      </Link>
-                    </DropdownMenuItem>
-                  );
-                })}
-                <DropdownMenuSeparator />
-
-                {SECONDARY_NAV.map((item) => {
-                  const Icon = item.icon;
-                  const active = item.isActive(pathname);
-                  return (
-                    <DropdownMenuItem key={item.href} asChild>
-                      <Link
-                        href={item.href}
-                        aria-current={active ? "page" : undefined}
-                        className={
-                          active ? "bg-[#f9f0ff] font-medium text-[#4a154b]" : ""
-                        }
-                      >
-                        <Icon className="mr-2 h-4 w-4" aria-hidden="true" />
-                        {item.label}
-                      </Link>
-                    </DropdownMenuItem>
-                  );
-                })}
-                <DropdownMenuSeparator />
-
-                {authLoading ? (
-                  <DropdownMenuItem disabled>Checking session…</DropdownMenuItem>
-                ) : user ? (
-                  <>
-                    <DropdownMenuItem asChild>
-                      <Link href="/settings">
-                        <Settings className="mr-2 h-4 w-4" aria-hidden="true" />
-                        Account settings
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      disabled={loggingOut}
-                      onSelect={() => void handleLogout()}
+              <div className="flex items-center justify-between gap-1 rounded-[10px] bg-[#F7F5F2] p-1">
+                <Link
+                  href="/dashboard"
+                  className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-[7px] px-2 py-1 text-[12px] font-medium transition-colors ${
+                    pathname === '/dashboard'
+                      ? 'bg-white text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                      : 'text-[#555555] hover:text-[#111111]'
+                  }`}
+                >
+                  <LayoutDashboard className="h-3.5 w-3.5" aria-hidden={true} />
+                  <span>Explore</span>
+                </Link>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Link
+                      href="/console"
+                      aria-label="Agent Console"
+                      className={`inline-flex h-7 w-7 items-center justify-center rounded-[7px] transition-colors ${
+                        pathname.startsWith('/console')
+                          ? 'bg-white text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                          : 'text-[#555555] hover:bg-white/70 hover:text-[#111111]'
+                      }`}
                     >
-                      <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
-                      {loggingOut ? "Signing out…" : "Sign out"}
-                    </DropdownMenuItem>
-                  </>
-                ) : (
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden={true} />
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="text-xs">
+                    Agent Console
+                  </TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Link
+                      href="/history"
+                      aria-label="Run History"
+                      className={`inline-flex h-7 w-7 items-center justify-center rounded-[7px] transition-colors ${
+                        pathname.startsWith('/history')
+                          ? 'bg-white text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                          : 'text-[#555555] hover:bg-white/70 hover:text-[#111111]'
+                      }`}
+                    >
+                      <History className="h-3.5 w-3.5" aria-hidden={true} />
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="text-xs">
+                    History
+                  </TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Link
+                      href="/approvals"
+                      aria-label="Pending Approvals"
+                      className={`inline-flex h-7 w-7 items-center justify-center rounded-[7px] transition-colors ${
+                        pathname.startsWith('/approvals')
+                          ? 'bg-white text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                          : 'text-[#555555] hover:bg-white/70 hover:text-[#111111]'
+                      }`}
+                    >
+                      <CheckSquare className="h-3.5 w-3.5" aria-hidden={true} />
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="text-xs">
+                    Approvals
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+            </div>
+          )}
+
+          {/* Grouped Navigation Lists */}
+          <nav
+            aria-label="Primary"
+            className="flex-1 space-y-4 overflow-y-auto px-3 py-1"
+          >
+            {filteredOps.length > 0 && (
+              <div className="space-y-0.5">
+                {!collapsed && (
+                  <p className="px-2.5 pb-1 font-mono text-[12px] font-medium tracking-[0.04em] text-[#555555]">
+                    OPERATIONS
+                  </p>
+                )}
+                {filteredOps.map((item) => renderNavLink(item))}
+              </div>
+            )}
+
+            {filteredRecovery.length > 0 && (
+              <div className="space-y-0.5">
+                {!collapsed && (
+                  <p className="px-2.5 pb-1 font-mono text-[12px] font-medium tracking-[0.04em] text-[#555555]">
+                    RECOVERY &amp; TOOLS
+                  </p>
+                )}
+                {filteredRecovery.map((item) => renderNavLink(item))}
+              </div>
+            )}
+
+            {filteredWorkspace.length > 0 && (
+              <div className="space-y-0.5">
+                {!collapsed && (
+                  <p className="px-2.5 pb-1 font-mono text-[12px] font-medium tracking-[0.04em] text-[#555555]">
+                    WORKSPACE
+                  </p>
+                )}
+                {filteredWorkspace.map((item) => renderNavLink(item))}
+              </div>
+            )}
+          </nav>
+
+          {/* Bottom Pinned Utility Cards */}
+          <div className="mt-auto space-y-2 border-t border-black/[0.06] px-3 py-3">
+            {!collapsed && (
+              <Link
+                href="/console"
+                className="flex items-center justify-between rounded-[12px] bg-[#F7F5F2] px-3 py-2.5 transition-colors hover:bg-[#EFECE6]"
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-white text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
+                    <Sparkles className="h-3.5 w-3.5 text-[#185A66]" aria-hidden={true} />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-[12px] font-semibold text-[#111111]">
+                      Live Agent Console
+                    </span>
+                    <span className="block truncate text-[12px] text-[#555555]">
+                      Run deterministic policy
+                    </span>
+                  </span>
+                </span>
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#555555]" aria-hidden={true} />
+              </Link>
+            )}
+
+            {hasAuthenticatedUser && user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    disabled={isLoggingOut}
+                    aria-label={`Account menu for ${user.name}`}
+                    className={`flex w-full items-center rounded-[12px] border border-black/[0.08] bg-white text-left transition-colors hover:bg-[#F7F5F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] disabled:opacity-60 ${
+                      collapsed ? 'justify-center p-1.5' : 'justify-between gap-2 px-2.5 py-2'
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        aria-hidden={true}
+                        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#111111] text-[12px] font-medium text-white"
+                      >
+                        {initials}
+                      </span>
+                      {!collapsed && (
+                        <span className="min-w-0">
+                          <span className="block truncate text-[12px] font-medium text-[#111111]">
+                            {user.name}
+                          </span>
+                          <span className="block truncate text-[12px] text-[#555555]">
+                            {workspaceName || user.email}
+                          </span>
+                        </span>
+                      )}
+                    </span>
+                    {!collapsed && (
+                      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[#555555]" aria-hidden={true} />
+                    )}
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent side="top" align="start" className="w-56 border-black/[0.08] bg-white">
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-0.5">
+                      <p className="truncate text-sm font-medium text-[#111111]">{user.name}</p>
+                      <p className="truncate text-xs text-[#555555]">{user.email}</p>
+                      {user.role && (
+                        <p className="text-xs capitalize text-[#555555]">{user.role}</p>
+                      )}
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
-                    <Link href="/auth">
-                      <LogIn className="mr-2 h-4 w-4" aria-hidden="true" />
-                      Sign in
+                    <Link href="/settings" className="cursor-pointer">
+                      <Settings className="mr-2 h-4 w-4 text-[#555555]" aria-hidden={true} />
+                      Settings
                     </Link>
                   </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    disabled={isLoggingOut}
+                    onSelect={(event) => {
+                      event.preventDefault();
+                      void handleLogout();
+                    }}
+                    className="cursor-pointer text-[#9F1D22] focus:text-[#9F1D22]"
+                  >
+                    <LogOut className="mr-2 h-4 w-4" aria-hidden={true} />
+                    {isLoggingOut ? 'Signing out...' : 'Sign out'}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
+
+            {!collapsed && (
+              <div className="flex items-center justify-between px-1 pt-0.5 text-[12px] text-[#555555]">
+                <Link href="/api/health" className="hover:text-[#111111]">
+                  API Health -&gt;
+                </Link>
+                <Link href="/" className="hover:text-[#111111]">
+                  Overview
+                </Link>
+              </div>
+            )}
+          </div>
+        </aside>
+
+        {/* Main Column */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Compact Header Strip */}
+          <header className="sticky top-0 z-30 border-b border-black/[0.06] bg-white/95 backdrop-blur-sm">
+            <div className="mx-auto flex h-14 w-full max-w-[1400px] items-center justify-between gap-3 px-6 sm:px-8 lg:px-10">
+              <div className="flex min-w-0 items-center gap-3">
+                <Link
+                  href="/"
+                  aria-label="Reroute public home"
+                  className="inline-flex items-center gap-2 rounded-[6px] text-sm font-semibold text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] md:hidden"
+                >
+                  <span
+                    aria-hidden={true}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-[6px] bg-[#111111] text-xs font-semibold text-white"
+                  >
+                    R
+                  </span>
+                  <span>Reroute</span>
+                </Link>
+                <span className="hidden truncate text-sm font-medium text-[#111111] md:inline">
+                  {sectionLabel}
+                </span>
+                {hasAuthenticatedUser && workspaceName && (
+                  <span className="hidden truncate border-l border-black/[0.08] pl-3 text-xs text-[#555555] sm:inline md:hidden">
+                    {workspaceName}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                {hasAuthenticatedUser && (
+                  <Button
+                    asChild
+                    size="sm"
+                    className="h-8 rounded-full bg-[#111111] px-3.5 text-xs font-medium text-white hover:bg-black"
+                  >
+                    <Link href="/intake">
+                      <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden={true} />
+                      New case
+                    </Link>
+                  </Button>
                 )}
 
-                {authError ? (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={handleRetryAuth}>
-                      Retry session check
-                    </DropdownMenuItem>
-                  </>
-                ) : null}
+                {/* Mobile Menu */}
+                <div className="md:hidden">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        aria-label="Open navigation menu"
+                        className="h-8 w-8 border-black/[0.08] bg-white text-[#111111]"
+                      >
+                        <Menu className="h-4 w-4" aria-hidden={true} />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-64 border-black/[0.08] bg-white">
+                      {hasAuthenticatedUser && user && (
+                        <>
+                          <DropdownMenuLabel className="font-normal">
+                            <div className="flex flex-col space-y-0.5">
+                              <p className="truncate text-sm font-medium text-[#111111]">{user.name}</p>
+                              <p className="truncate text-xs text-[#555555]">{user.email}</p>
+                              {workspaceName && (
+                                <p className="truncate text-xs text-[#555555]">{workspaceName}</p>
+                              )}
+                            </div>
+                          </DropdownMenuLabel>
+                          <DropdownMenuSeparator />
+                        </>
+                      )}
 
-                <DropdownMenuSeparator />
-                <div className="px-2 py-1.5">
-                  <Badge
-                    variant="outline"
-                    className="border-[#e6e6e6] text-[11px] font-normal text-[#616061]"
-                  >
-                    Simulated bookings
-                  </Badge>
+                      {[...OPERATIONS_NAV, ...RECOVERY_NAV, ...WORKSPACE_NAV].map((item) => {
+                        const Icon = item.icon;
+                        const active = item.isActive(pathname);
+                        const showBadge = Boolean(item.showPendingBadge && pendingApprovalCount > 0);
+                        return (
+                          <DropdownMenuItem key={item.href} asChild>
+                            <Link
+                              href={item.href}
+                              aria-current={active ? 'page' : undefined}
+                              className={`flex cursor-pointer items-center justify-between ${
+                                active ? 'bg-[#F0EDE8] font-medium text-[#111111]' : ''
+                              }`}
+                            >
+                              <span className="flex items-center gap-2">
+                                <Icon className="h-4 w-4" aria-hidden={true} />
+                                <span>{item.label}</span>
+                              </span>
+                              {showBadge && (
+                                <span className="rounded-full bg-[#111111] px-1.5 py-0.5 font-mono text-[12px] font-medium leading-none text-white">
+                                  {pendingApprovalCount}
+                                </span>
+                              )}
+                            </Link>
+                          </DropdownMenuItem>
+                        );
+                      })}
+
+                      {hasAuthenticatedUser && (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            disabled={isLoggingOut}
+                            onSelect={(event) => {
+                              event.preventDefault();
+                              void handleLogout();
+                            }}
+                            className="cursor-pointer text-[#9F1D22] focus:text-[#9F1D22]"
+                          >
+                            <LogOut className="mr-2 h-4 w-4" aria-hidden={true} />
+                            {isLoggingOut ? 'Signing out...' : 'Sign out'}
+                          </DropdownMenuItem>
+                        </>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </header>
+              </div>
+            </div>
+          </header>
 
-        <main id="main-content" className="flex-1">
-          <div className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">
-            {children}
-          </div>
-        </main>
+          {/* Logout Error Banner */}
+          {logoutError && (
+            <div
+              role="alert"
+              className="mx-auto mt-4 w-full max-w-[1400px] px-6 sm:px-8 lg:px-10"
+            >
+              <div className="flex items-center justify-between gap-3 rounded-[12px] border border-[#E5484D]/30 bg-[#E5484D]/[0.06] px-4 py-2.5 text-sm text-[#9F1D22]">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4 shrink-0" aria-hidden={true} />
+                  <span>{logoutError}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLogoutError(null)}
+                  className="text-xs font-medium underline underline-offset-2 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Main Content Area */}
+          <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+            <div className="mx-auto w-full max-w-[1400px] px-6 py-6 sm:px-8 lg:px-10 lg:py-8">
+              {hasError ? (
+                <section
+                  role="alert"
+                  aria-labelledby="workspace-error-title"
+                  className="mx-auto max-w-lg rounded-2xl border border-black/[0.08] bg-white p-6"
+                >
+                  <div className="flex items-start gap-3">
+                    <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#9F1D22]" aria-hidden={true} />
+                    <div className="space-y-3">
+                      <div>
+                        <h1 id="workspace-error-title" className="text-base font-semibold text-[#111111]">
+                          Workspace session unavailable
+                        </h1>
+                        <p className="mt-1 text-sm text-[#555555]">
+                          {formatErrorMessage(
+                            error,
+                            'Your session may have expired or the workspace could not be loaded.'
+                          )}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => void reload()}
+                          className="border-black/[0.08] bg-white text-[#111111] hover:bg-[#F7F5F2]"
+                        >
+                          <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden={true} />
+                          Retry
+                        </Button>
+                        <Button
+                          asChild
+                          size="sm"
+                          className="rounded-full bg-[#111111] text-white hover:bg-black"
+                        >
+                          <Link href="/login">Sign in again</Link>
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              ) : loading && !hasAuthenticatedUser ? (
+                <div aria-busy="true" aria-live="polite" className="space-y-4">
+                  <div className="h-7 w-48 rounded-[6px] bg-[#EAE6DF]" />
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                    <div className="h-28 rounded-2xl border border-black/[0.08] bg-white" />
+                    <div className="h-28 rounded-2xl border border-black/[0.08] bg-white" />
+                    <div className="h-28 rounded-2xl border border-black/[0.08] bg-white" />
+                  </div>
+                  <p className="text-sm text-[#555555]">Loading workspace...</p>
+                </div>
+              ) : hasAuthenticatedUser ? (
+                children
+              ) : (
+                <section className="mx-auto max-w-lg rounded-2xl border border-black/[0.08] bg-white p-6">
+                  <h1 className="text-base font-semibold text-[#111111]">Sign in required</h1>
+                  <p className="mt-1 text-sm text-[#555555]">
+                    Sign in with an active workspace account to view protected recovery records.
+                  </p>
+                  <div className="mt-4">
+                    <Button asChild size="sm" className="rounded-full bg-[#111111] text-white hover:bg-black">
+                      <Link href="/login">Go to sign in</Link>
+                    </Button>
+                  </div>
+                </section>
+              )}
+            </div>
+          </main>
+        </div>
       </div>
-    </div>
+    </TooltipProvider>
   );
 }

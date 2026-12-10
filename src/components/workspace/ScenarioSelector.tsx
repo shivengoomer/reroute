@@ -99,7 +99,7 @@ export function ScenarioSelector({
                 variant="secondary"
                 className="border-0 bg-[#eeffff] text-[10px] font-medium text-[#006772]"
               >
-                {privateRecord ? "Private shipment" : "Seeded example"}
+                {privateRecord ? "Private shipment" : "Imported record"}
               </Badge>
               <Badge variant="outline" className="text-[10px] font-normal">
                 {selected.shipment.customerTier === "priority"

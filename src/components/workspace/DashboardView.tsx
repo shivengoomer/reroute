@@ -5,14 +5,16 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowRight,
-  CheckCircle2,
+  ArrowUpRight,
   Clock,
   FolderOpen,
   History,
   Layers,
   Plus,
   RefreshCw,
+  ShieldAlert,
   ShieldCheck,
+  Terminal,
 } from "lucide-react";
 import { formatCentsExact, formatDateTime } from "@/frontend/format";
 import { workflowStage } from "@/lib/workflow-state";
@@ -47,51 +49,60 @@ const WAITING_STAGES = new Set<WorkflowStage>([
 
 const STAGE_META: Record<
   WorkflowStage,
-  { label: string; badgeClass: string; hint: string }
+  { label: string; badgeClass: string; dotColor: string; hint: string }
 > = {
   verify_facts: {
     label: "Verify facts",
-    badgeClass: "border-[#e6d4f0] bg-[#f9f0ff] text-[#4a154b]",
+    badgeClass: "border-[#E5A93C]/40 bg-[#E5A93C]/10 text-[#8A5200]",
+    dotColor: "#E5A93C",
     hint: "Confirm case facts before AI analysis",
   },
   needs_input: {
     label: "Needs input",
-    badgeClass: "border-[#f3d4a0] bg-[#fff8eb] text-[#8a5200]",
+    badgeClass: "border-[#E5484D]/35 bg-[#E5484D]/10 text-[#9F1D22]",
+    dotColor: "#E5484D",
     hint: "Resolve missing route or shipment details",
   },
   ready: {
     label: "Ready for AI",
-    badgeClass: "border-[#d6e4f5] bg-[#f3f8ff] text-[#1d4e89]",
+    badgeClass: "border-[#3AA6B9]/35 bg-[#3AA6B9]/12 text-[#185A66]",
+    dotColor: "#3AA6B9",
     hint: "Open case to run AI investigation",
   },
   running: {
     label: "Analyzing",
-    badgeClass: "border-[#e6d4f0] bg-[#f9f0ff] text-[#4a154b]",
+    badgeClass: "border-[#3AA6B9]/40 bg-[#3AA6B9]/15 text-[#185A66]",
+    dotColor: "#3AA6B9",
     hint: "AI investigation in progress",
   },
   review_decision: {
     label: "Review decision",
-    badgeClass: "border-[#f3d4a0] bg-[#fff8eb] text-[#8a5200]",
+    badgeClass: "border-[#E5A93C]/40 bg-[#E5A93C]/10 text-[#8A5200]",
+    dotColor: "#E5A93C",
     hint: "Review policy outcome inside case",
   },
   awaiting_approval: {
     label: "Awaiting approval",
-    badgeClass: "border-[#e6b8d2] bg-[#fdf2f8] text-[#831843]",
+    badgeClass: "border-[#E5484D]/35 bg-[#E5484D]/10 text-[#9F1D22]",
+    dotColor: "#E5484D",
     hint: "Manager approval required before booking",
   },
   verify_outcome: {
     label: "Verify outcome",
-    badgeClass: "border-[#cce3d4] bg-[#f2fbf5] text-[#146c38]",
+    badgeClass: "border-[#3AA6B9]/35 bg-[#3AA6B9]/12 text-[#185A66]",
+    dotColor: "#3AA6B9",
     hint: "Confirm delivery and close case",
   },
   closed: {
     label: "Closed",
-    badgeClass: "border-[#dcd6df] bg-[#f7f4f8] text-[#4a484c]",
+    badgeClass: "border-black/[0.1] bg-[#F7F5F2] text-[#444444]",
+    dotColor: "#111111",
     hint: "Case outcome verified",
   },
   archived: {
     label: "Archived",
-    badgeClass: "border-[#e5dfe8] bg-[#f7f4f8] text-[#616061]",
+    badgeClass: "border-black/[0.08] bg-[#F7F5F2] text-[#555555]",
+    dotColor: "#777777",
     hint: "Archived case",
   },
 };
@@ -110,16 +121,25 @@ interface CaseWithStage {
   stage: WorkflowStage;
 }
 
+function getExposureCents(shipment: ShipmentItem): number {
+  const delayDays = Math.max(0, shipment.currentEtaDays - shipment.deadlineDays);
+  if (delayDays > 0 && shipment.penaltyPerDayCents > 0) {
+    return delayDays * shipment.penaltyPerDayCents;
+  }
+  return 0;
+}
+
 function getCostExposure(shipment: ShipmentItem): {
   label: string;
   value: string;
   isPenalty: boolean;
 } {
   const delayDays = Math.max(0, shipment.currentEtaDays - shipment.deadlineDays);
-  if (delayDays > 0 && shipment.penaltyPerDayCents > 0) {
+  const exposureCents = getExposureCents(shipment);
+  if (exposureCents > 0) {
     return {
       label: `${delayDays}d delay exposure`,
-      value: formatCentsExact(delayDays * shipment.penaltyPerDayCents),
+      value: formatCentsExact(exposureCents),
       isPenalty: true,
     };
   }
@@ -166,16 +186,40 @@ export function DashboardView() {
     let waitingCount = 0;
     let closedCount = 0;
     let awaitingStageCount = 0;
+    let totalExposureCents = 0;
+    let verifyStageCount = 0;
+    let quoteStageCount = 0;
+    let outcomeStageCount = 0;
+    let aiStageCount = 0;
 
     for (const item of casesWithStage) {
-      if (item.stage !== "closed" && item.stage !== "archived") {
+      const isClosedOrArchived =
+        item.stage === "closed" || item.stage === "archived";
+
+      if (!isClosedOrArchived) {
         openCount += 1;
+        totalExposureCents += getExposureCents(item.shipment);
       }
       if (WAITING_STAGES.has(item.stage)) {
         waitingCount += 1;
       }
+      if (item.stage === "verify_facts" || item.stage === "needs_input") {
+        verifyStageCount += 1;
+      }
+      if (item.stage === "ready" || item.stage === "running") {
+        aiStageCount += 1;
+      }
+      if (
+        item.stage === "review_decision" ||
+        item.stage === "awaiting_approval"
+      ) {
+        quoteStageCount += 1;
+      }
       if (item.stage === "awaiting_approval") {
         awaitingStageCount += 1;
+      }
+      if (item.stage === "verify_outcome") {
+        outcomeStageCount += 1;
       }
       if (item.stage === "closed") {
         closedCount += 1;
@@ -188,6 +232,11 @@ export function DashboardView() {
       awaitingApprovalCount:
         pendingApprovalCount > 0 ? pendingApprovalCount : awaitingStageCount,
       closedCount,
+      totalExposureCents,
+      verifyStageCount,
+      aiStageCount,
+      quoteStageCount,
+      outcomeStageCount,
     };
   }, [casesWithStage, pendingApprovalCount]);
 
@@ -229,22 +278,23 @@ export function DashboardView() {
       <div className="space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-2">
-            <Skeleton className="h-8 w-40 rounded" />
-            <Skeleton className="h-4 w-72 rounded" />
+            <Skeleton className="h-8 w-44 rounded-lg" />
+            <Skeleton className="h-4 w-80 rounded-lg" />
           </div>
           <Skeleton className="h-10 w-44 rounded-full" />
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Skeleton className="h-28 rounded-2xl" />
-          <Skeleton className="h-28 rounded-2xl" />
-          <Skeleton className="h-28 rounded-2xl" />
-          <Skeleton className="h-28 rounded-2xl" />
+          <Skeleton className="h-32 rounded-[20px]" />
+          <Skeleton className="h-32 rounded-[20px]" />
+          <Skeleton className="h-32 rounded-[20px]" />
+          <Skeleton className="h-32 rounded-[20px]" />
         </div>
+        <Skeleton className="h-24 rounded-[20px]" />
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <Skeleton className="h-96 rounded-2xl lg:col-span-7" />
+          <Skeleton className="h-96 rounded-[20px] lg:col-span-7" />
           <div className="space-y-6 lg:col-span-5">
-            <Skeleton className="h-72 rounded-2xl" />
-            <Skeleton className="h-44 rounded-2xl" />
+            <Skeleton className="h-72 rounded-[20px]" />
+            <Skeleton className="h-44 rounded-[20px]" />
           </div>
         </div>
       </div>
@@ -253,15 +303,15 @@ export function DashboardView() {
 
   if (error && !data) {
     return (
-      <Card className="rounded-2xl border-[#e5dfe8] bg-white shadow-none">
+      <Card className="rounded-[20px] border-black/[0.08] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
         <CardHeader>
-          <div className="flex items-center gap-2 text-[#831843]">
+          <div className="flex items-center gap-2 text-[#9F1D22]">
             <AlertTriangle className="h-5 w-5" aria-hidden="true" />
-            <CardTitle className="text-lg font-semibold text-[#1d1c1d]">
+            <CardTitle className="text-lg font-semibold text-[#111111]">
               Unable to load workspace overview
             </CardTitle>
           </div>
-          <CardDescription className="text-sm text-[#616061]">
+          <CardDescription className="text-sm text-[#555555]">
             {error}
           </CardDescription>
         </CardHeader>
@@ -269,7 +319,7 @@ export function DashboardView() {
           <Button
             type="button"
             onClick={() => void reload()}
-            className="rounded-full bg-[#4a154b] px-5 text-white hover:bg-[#3a103b]"
+            className="rounded-full bg-[#111111] px-5 text-white hover:bg-black"
           >
             <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
             Retry
@@ -282,20 +332,48 @@ export function DashboardView() {
   const isGuestView = !user || isDemo;
   const isEmptyPrivateWorkspace = !isDemo && casesWithStage.length === 0;
   const snapshotLabel = isGuestView
-    ? "Example workspace"
+    ? "Workspace"
     : data?.settings.workspaceName ?? "Workspace";
+
+  const pipelineSegments = [
+    {
+      label: "Verify & Input",
+      count: metrics.verifyStageCount,
+      color: "#E5A93C",
+    },
+    {
+      label: "AI Analysis",
+      count: metrics.aiStageCount,
+      color: "#3AA6B9",
+    },
+    {
+      label: "Quote Gate",
+      count: metrics.quoteStageCount,
+      color: "#E5484D",
+    },
+    {
+      label: "Verify & Closed",
+      count: metrics.outcomeStageCount + metrics.closedCount,
+      color: "#111111",
+    },
+  ];
+  const totalPipelineCount = Math.max(
+    1,
+    pipelineSegments.reduce((acc, s) => acc + s.count, 0),
+  );
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 border-b border-[#e5dfe8] pb-5 sm:flex-row sm:items-end sm:justify-between">
+      {/* Executive Header */}
+      <div className="flex flex-col gap-4 border-b border-black/[0.06] pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight text-[#1d1c1d]">
-              Overview
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[28px] font-semibold tracking-[-0.03em] text-[#111111]">
+              Operations overview
             </h1>
             <Badge
               variant="outline"
-              className="rounded-full border-[#e5dfe8] bg-[#f7f4f8] px-2.5 py-0.5 text-xs font-medium text-[#616061]"
+              className="rounded-full border-black/[0.08] bg-white px-3 py-0.5 font-mono text-[12px] font-medium text-[#555555]"
             >
               {snapshotLabel}
               {refreshing ? " · Refreshing" : ""}
@@ -303,23 +381,31 @@ export function DashboardView() {
             {user && !isDemo && !canMutate ? (
               <Badge
                 variant="outline"
-                className="rounded-full border-[#e6d4f0] bg-[#f9f0ff] px-2.5 py-0.5 text-xs font-medium text-[#4a154b]"
+                className="rounded-full border-[#3AA6B9]/35 bg-[#3AA6B9]/10 px-3 py-0.5 text-[12px] font-medium text-[#185A66]"
               >
                 Viewer access
               </Badge>
             ) : null}
           </div>
-          <p className="max-w-2xl text-sm text-[#616061]">
-            Manage shipment recovery cases, review human checkpoints, and
-            track carrier booking approvals.
+          <p className="max-w-2xl text-[15px] leading-relaxed text-[#555555]">
+            Monitor SLA penalty exposure, verify read-only carrier facts, and
+            approve deterministic reroute quotes.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/console"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-black/[0.08] bg-white px-4 text-sm font-medium text-[#111111] transition-colors hover:border-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
+          >
+            <Terminal className="h-4 w-4 text-[#185A66]" aria-hidden="true" />
+            Agent Console
+          </Link>
+
           {canMutate ? (
             <Link
               href="/intake"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#4a154b] px-5 text-sm font-medium text-white transition-colors hover:bg-[#3a103b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#111111] px-5 text-sm font-medium text-white transition-colors hover:bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] focus-visible:ring-offset-2"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               New recovery case
@@ -329,15 +415,15 @@ export function DashboardView() {
               {firstExampleCase ? (
                 <Link
                   href={`/cases/${encodeURIComponent(firstExampleCase.id)}`}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[#e6d4f0] bg-[#f9f0ff] px-4 text-sm font-medium text-[#4a154b] transition-colors hover:bg-[#f1e0fc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[#3AA6B9]/40 bg-[#3AA6B9]/10 px-4 text-sm font-medium text-[#185A66] transition-colors hover:bg-[#3AA6B9]/18"
                 >
                   Open example case
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               ) : null}
               <Link
-                href="/auth?mode=register"
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#4a154b] px-5 text-sm font-medium text-white transition-colors hover:bg-[#3a103b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2"
+                href="/signup"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#111111] px-5 text-sm font-medium text-white transition-colors hover:bg-black"
               >
                 Create workspace
               </Link>
@@ -345,7 +431,7 @@ export function DashboardView() {
           ) : (
             <Link
               href="/cases"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[#e6d4f0] bg-[#f9f0ff] px-4 text-sm font-medium text-[#4a154b] transition-colors hover:bg-[#f1e0fc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#111111] px-5 text-sm font-medium text-white transition-colors hover:bg-black"
             >
               View recovery cases
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -355,14 +441,14 @@ export function DashboardView() {
       </div>
 
       {error && data ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e6b8d2] bg-[#fdf2f8] px-4 py-3 text-sm text-[#831843]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[#E5484D]/35 bg-[#E5484D]/[0.06] px-4 py-3 text-sm text-[#9F1D22]">
           <span>Could not refresh workspace snapshot: {error}</span>
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => void reload()}
-            className="rounded-full border-[#e6b8d2] bg-white text-[#831843] hover:bg-[#f9f0ff]"
+            className="rounded-full border-[#E5484D]/35 bg-white text-[#9F1D22] hover:bg-[#F7F5F2]"
           >
             <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             Retry
@@ -370,27 +456,30 @@ export function DashboardView() {
         </div>
       ) : null}
 
+      {/* Executive KPI Strip */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Link
           href="/cases"
-          className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2"
+          className="group block rounded-[20px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
         >
-          <Card className="h-full rounded-2xl border-[#e5dfe8] bg-white shadow-none transition-colors group-hover:border-[#4a154b]/40 group-hover:bg-[#f7f4f8]/60">
+          <Card className="h-full rounded-[20px] border-black/[0.08] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition-all group-hover:border-black/20 group-hover:shadow-[0_8px_28px_rgba(0,0,0,0.06)]">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xs font-medium uppercase tracking-wide text-[#616061]">
+              <CardTitle className="text-[12px] font-medium text-[#555555]">
                 Open cases
               </CardTitle>
-              <FolderOpen
-                className="h-4 w-4 text-[#4a154b]"
-                aria-hidden="true"
-              />
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#F7F5F2] text-[#111111]">
+                <FolderOpen className="h-4 w-4" aria-hidden="true" />
+              </span>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-semibold text-[#1d1c1d]">
-                {metrics.openCount}
+              <div className="flex items-baseline justify-between">
+                <span className="font-mono text-[30px] font-semibold tracking-tight text-[#111111]">
+                  {metrics.openCount}
+                </span>
+                <ArrowUpRight className="h-4 w-4 text-[#555555] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
               </div>
-              <p className="mt-1 text-xs text-[#616061]">
-                Excludes closed and archived
+              <p className="mt-1 text-[12px] text-[#555555]">
+                Active shipments in pipeline
               </p>
             </CardContent>
           </Card>
@@ -398,21 +487,28 @@ export function DashboardView() {
 
         <Link
           href="/cases"
-          className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2"
+          className="group block rounded-[20px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
         >
-          <Card className="h-full rounded-2xl border-[#e5dfe8] bg-white shadow-none transition-colors group-hover:border-[#4a154b]/40 group-hover:bg-[#f7f4f8]/60">
+          <Card className="h-full rounded-[20px] border-black/[0.08] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition-all group-hover:border-black/20 group-hover:shadow-[0_8px_28px_rgba(0,0,0,0.06)]">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xs font-medium uppercase tracking-wide text-[#616061]">
-                Waiting on you
+              <CardTitle className="text-[12px] font-medium text-[#555555]">
+                Waiting on operator
               </CardTitle>
-              <Clock className="h-4 w-4 text-[#4a154b]" aria-hidden="true" />
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#E5A93C]/14 text-[#8A5200]">
+                <Clock className="h-4 w-4" aria-hidden="true" />
+              </span>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-semibold text-[#1d1c1d]">
-                {metrics.waitingCount}
+              <div className="flex items-baseline justify-between">
+                <span className="font-mono text-[30px] font-semibold tracking-tight text-[#111111]">
+                  {metrics.waitingCount}
+                </span>
+                <span className="font-mono text-[12px] text-[#8A5200]">
+                  {metrics.verifyStageCount} facts · {metrics.quoteStageCount} gate
+                </span>
               </div>
-              <p className="mt-1 text-xs text-[#616061]">
-                Fact checks, approvals, or closure
+              <p className="mt-1 text-[12px] text-[#555555]">
+                Checkpoints awaiting review
               </p>
             </CardContent>
           </Card>
@@ -420,24 +516,40 @@ export function DashboardView() {
 
         <Link
           href="/approvals"
-          className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2"
+          className="group block rounded-[20px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
         >
-          <Card className="h-full rounded-2xl border-[#e5dfe8] bg-white shadow-none transition-colors group-hover:border-[#4a154b]/40 group-hover:bg-[#f7f4f8]/60">
+          <Card className="h-full rounded-[20px] border-black/[0.08] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition-all group-hover:border-black/20 group-hover:shadow-[0_8px_28px_rgba(0,0,0,0.06)]">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xs font-medium uppercase tracking-wide text-[#616061]">
+              <CardTitle className="text-[12px] font-medium text-[#555555]">
                 Awaiting approval
               </CardTitle>
-              <ShieldCheck
-                className="h-4 w-4 text-[#4a154b]"
-                aria-hidden="true"
-              />
+              <span
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-full ${
+                  metrics.awaitingApprovalCount > 0
+                    ? "bg-[#E5484D]/12 text-[#9F1D22]"
+                    : "bg-[#3AA6B9]/12 text-[#185A66]"
+                }`}
+              >
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              </span>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-semibold text-[#1d1c1d]">
-                {metrics.awaitingApprovalCount}
+              <div className="flex items-baseline justify-between">
+                <span className="font-mono text-[30px] font-semibold tracking-tight text-[#111111]">
+                  {metrics.awaitingApprovalCount}
+                </span>
+                {metrics.awaitingApprovalCount > 0 ? (
+                  <span className="rounded-full bg-[#E5484D]/12 px-2.5 py-0.5 font-mono text-[12px] font-medium text-[#9F1D22]">
+                    Action needed
+                  </span>
+                ) : (
+                  <span className="font-mono text-[12px] text-[#185A66]">
+                    Clear
+                  </span>
+                )}
               </div>
-              <p className="mt-1 text-xs text-[#616061]">
-                Quotes held for booking sign-off
+              <p className="mt-1 text-[12px] text-[#555555]">
+                Quotes locked until exact sign-off
               </p>
             </CardContent>
           </Card>
@@ -445,37 +557,93 @@ export function DashboardView() {
 
         <Link
           href="/history"
-          className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2"
+          className="group block rounded-[20px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
         >
-          <Card className="h-full rounded-2xl border-[#e5dfe8] bg-white shadow-none transition-colors group-hover:border-[#4a154b]/40 group-hover:bg-[#f7f4f8]/60">
+          <Card className="h-full rounded-[20px] border-black/[0.08] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition-all group-hover:border-black/20 group-hover:shadow-[0_8px_28px_rgba(0,0,0,0.06)]">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xs font-medium uppercase tracking-wide text-[#616061]">
-                Closed outcomes
+              <CardTitle className="text-[12px] font-medium text-[#555555]">
+                Open SLA exposure
               </CardTitle>
-              <CheckCircle2
-                className="h-4 w-4 text-[#4a154b]"
-                aria-hidden="true"
-              />
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#3AA6B9]/14 text-[#185A66]">
+                <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+              </span>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-semibold text-[#1d1c1d]">
-                {metrics.closedCount}
+              <div className="flex items-baseline justify-between">
+                <span className="font-mono text-[26px] font-semibold tracking-tight text-[#111111]">
+                  {formatCentsExact(metrics.totalExposureCents)}
+                </span>
+                <span className="font-mono text-[12px] text-[#185A66]">
+                  {metrics.closedCount} closed
+                </span>
               </div>
-              <p className="mt-1 text-xs text-[#616061]">
-                Verified case resolutions
+              <p className="mt-1 text-[12px] text-[#555555]">
+                Penalty at risk across open delays
               </p>
             </CardContent>
           </Card>
         </Link>
       </div>
 
+      {/* Pipeline Stage Telemetry Bar */}
+      <Card className="rounded-[20px] border-black/[0.08] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
+        <CardContent className="p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-[14px] font-semibold text-[#111111]">
+                Recovery pipeline distribution
+              </p>
+              <p className="text-[12px] text-[#555555]">
+                Live stage breakdown across {casesWithStage.length} tracked shipments
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-4">
+              {pipelineSegments.map((seg) => (
+                <div key={seg.label} className="inline-flex items-center gap-2 text-[12px]">
+                  <span
+                    className="size-2.5 rounded-full"
+                    style={{ backgroundColor: seg.color }}
+                    aria-hidden="true"
+                  />
+                  <span className="text-[#555555]">{seg.label}</span>
+                  <span className="font-mono font-semibold text-[#111111]">
+                    {seg.count}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div
+            className="mt-4 flex h-2.5 w-full overflow-hidden rounded-full bg-[#F0EDE8]"
+            role="img"
+            aria-label="Pipeline stage distribution bar"
+          >
+            {pipelineSegments.map((seg) => {
+              if (seg.count === 0) return null;
+              const pct = (seg.count / totalPipelineCount) * 100;
+              return (
+                <div
+                  key={seg.label}
+                  style={{
+                    width: `${pct}%`,
+                    backgroundColor: seg.color,
+                  }}
+                  className="h-full transition-[width] duration-500 first:rounded-l-full last:rounded-r-full"
+                />
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
       {isEmptyPrivateWorkspace ? (
-        <Card className="rounded-2xl border-[#e5dfe8] bg-white shadow-none">
+        <Card className="rounded-[20px] border-black/[0.08] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
           <CardHeader>
-            <CardTitle className="text-lg font-semibold text-[#1d1c1d]">
+            <CardTitle className="text-lg font-semibold text-[#111111]">
               Start your first recovery case
             </CardTitle>
-            <CardDescription className="max-w-xl text-sm text-[#616061]">
+            <CardDescription className="max-w-xl text-sm text-[#555555]">
               Your private workspace has no shipment cases yet. Submit a delayed
               shipment to verify facts, investigate reroute quotes, and approve
               recovery.
@@ -485,7 +653,7 @@ export function DashboardView() {
             {canMutate ? (
               <Link
                 href="/intake"
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#4a154b] px-5 text-sm font-medium text-white transition-colors hover:bg-[#3a103b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#111111] px-5 text-sm font-medium text-white transition-colors hover:bg-black"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 New recovery case
@@ -493,9 +661,9 @@ export function DashboardView() {
             ) : null}
             <Link
               href="/console"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[#e6d4f0] bg-[#f9f0ff] px-4 text-sm font-medium text-[#4a154b] transition-colors hover:bg-[#f1e0fc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-black/[0.08] bg-white px-4 text-sm font-medium text-[#111111] transition-colors hover:border-[#111111]"
             >
-              Examples
+              Open Agent Console
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </CardContent>
@@ -508,48 +676,50 @@ export function DashboardView() {
         </div>
 
         <div className="min-w-0 space-y-6 lg:col-span-5">
-          <Card className="rounded-2xl border-[#e5dfe8] bg-white shadow-none">
-            <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
+          {/* Flattened Active Cases Feed */}
+          <Card className="overflow-hidden rounded-[20px] border-black/[0.08] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-black/[0.06] pb-4">
               <div>
-                <CardTitle className="text-base font-semibold text-[#1d1c1d]">
+                <CardTitle className="text-base font-semibold text-[#111111]">
                   Recent active cases
                 </CardTitle>
-                <CardDescription className="text-xs text-[#616061]">
-                  Latest open shipments by workflow step
+                <CardDescription className="text-[12px] text-[#555555]">
+                  Latest open shipments by workflow checkpoint
                 </CardDescription>
               </div>
               <Link
                 href="/cases"
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[#4a154b] hover:bg-[#f9f0ff]"
+                className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[12px] font-medium text-[#111111] hover:bg-[#F7F5F2]"
               >
                 All cases
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </CardHeader>
-            <CardContent className="space-y-3">
-              {recentActiveCases.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-[#e5dfe8] bg-[#f7f4f8] p-4 text-sm text-[#616061]">
-                  <p>No active cases in this workspace.</p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {canMutate ? (
-                      <Link
-                        href="/intake"
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[#4a154b] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#3a103b]"
-                      >
-                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                        New recovery case
-                      </Link>
-                    ) : null}
+
+            {recentActiveCases.length === 0 ? (
+              <CardContent className="p-5 text-sm text-[#555555]">
+                <p>No active cases in this workspace.</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {canMutate ? (
                     <Link
-                      href="/cases"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#e6d4f0] bg-[#f9f0ff] px-3.5 py-1.5 text-xs font-medium text-[#4a154b] hover:bg-[#f1e0fc]"
+                      href="/intake"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] px-4 py-1.5 text-[12px] font-medium text-white hover:bg-black"
                     >
-                      Browse cases
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      New recovery case
                     </Link>
-                  </div>
+                  ) : null}
+                  <Link
+                    href="/cases"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] bg-white px-4 py-1.5 text-[12px] font-medium text-[#111111] hover:border-[#111111]"
+                  >
+                    Browse cases
+                  </Link>
                 </div>
-              ) : (
-                recentActiveCases.map(({ shipment, stage }) => {
+              </CardContent>
+            ) : (
+              <div className="divide-y divide-black/[0.06]">
+                {recentActiveCases.map(({ shipment, stage }) => {
                   const stageMeta = STAGE_META[stage];
                   const costExposure = getCostExposure(shipment);
                   const caseHref = `/cases/${encodeURIComponent(shipment.id)}`;
@@ -557,161 +727,167 @@ export function DashboardView() {
                     <Link
                       key={shipment.id}
                       href={caseHref}
-                      className="block rounded-2xl border border-[#e5dfe8] bg-white p-3.5 transition-colors hover:border-[#4a154b]/40 hover:bg-[#f7f4f8]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b]"
+                      className="block px-5 py-4 transition-colors hover:bg-[#F7F5F2]/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-sm font-semibold text-[#1d1c1d]">
+                            <span className="font-mono text-[13px] font-semibold text-[#111111]">
                               {shipment.reference}
                             </span>
                             <SourceBadge source={shipment.source} />
                             <TierBadge tier={shipment.customerTier} />
                           </div>
-                          <p className="mt-0.5 truncate text-xs text-[#616061]">
-                            {shipment.customerName} · {shipment.origin} to{" "}
+                          <p className="mt-0.5 truncate text-[12px] text-[#555555]">
+                            {shipment.customerName} · {shipment.origin} →{" "}
                             {shipment.destination}
                           </p>
                         </div>
                         <Badge
                           variant="outline"
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${stageMeta.badgeClass}`}
+                          className={`rounded-full px-2.5 py-0.5 text-[12px] font-medium ${stageMeta.badgeClass}`}
                         >
                           {stageMeta.label}
                         </Badge>
                       </div>
 
-                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#f0ebf2] pt-2 text-xs">
-                        <span className="text-[#616061]">
+                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                        <span className="text-[#555555]">
                           {costExposure.label}:{" "}
                           <span
-                            className={
+                            className={`font-mono ${
                               costExposure.isPenalty
-                                ? "font-semibold text-[#831843]"
-                                : "font-medium text-[#1d1c1d]"
-                            }
+                                ? "font-semibold text-[#9F1D22]"
+                                : "font-medium text-[#111111]"
+                            }`}
                           >
                             {costExposure.value}
                           </span>
                         </span>
-                        <span className="inline-flex items-center gap-1 font-medium text-[#4a154b]">
-                          {stage === "ready"
-                            ? "Run AI in case"
-                            : "Open case"}
-                          <ArrowRight
-                            className="h-3.5 w-3.5"
-                            aria-hidden="true"
-                          />
+                        <span className="inline-flex items-center gap-1 font-medium text-[#185A66]">
+                          {stage === "ready" ? "Run AI in case" : "Open case"}
+                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </span>
                       </div>
                     </Link>
                   );
-                })
-              )}
-            </CardContent>
+                })}
+              </div>
+            )}
           </Card>
 
-          <Card className="rounded-2xl border-[#e5dfe8] bg-[#f7f4f8] shadow-none">
-            <CardHeader className="pb-2">
+          {/* Flattened Three Human Checkpoints Rail */}
+          <Card className="overflow-hidden rounded-[20px] border-black/[0.08] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
+            <CardHeader className="border-b border-black/[0.06] pb-4">
               <div className="flex items-center gap-2">
-                <Layers
-                  className="h-4 w-4 text-[#4a154b]"
-                  aria-hidden="true"
-                />
-                <CardTitle className="text-sm font-semibold text-[#1d1c1d]">
-                  Three human checkpoints
+                <Layers className="h-4 w-4 text-[#185A66]" aria-hidden="true" />
+                <CardTitle className="text-base font-semibold text-[#111111]">
+                  Human-in-the-loop gates
                 </CardTitle>
               </div>
-              <CardDescription className="text-xs text-[#616061]">
-                AI investigates via visible MCP tools while all monetary
-                calculations run in server code.
+              <CardDescription className="text-[12px] text-[#555555]">
+                AI investigates via read-only MCP tools; server policy computes
+                every cent.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2.5 text-xs text-[#1d1c1d]">
-              <div className="rounded-xl border border-[#e5dfe8] bg-white px-3 py-2">
-                <span className="font-semibold text-[#4a154b]">1. Facts</span>
-                <span className="text-[#616061]">
-                  {" "}
-                  — Verify shipment details and route quotes before analysis.
+            <div className="divide-y divide-black/[0.06]">
+              <div className="flex items-start justify-between gap-3 px-5 py-3.5">
+                <div>
+                  <p className="text-[13px] font-semibold text-[#111111]">
+                    1. Verify facts
+                  </p>
+                  <p className="text-[12px] text-[#555555]">
+                    Confirm shipment ETA, SLA, and carrier quotes before analysis.
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-full bg-[#F7F5F2] px-2.5 py-0.5 font-mono text-[12px] font-medium text-[#111111]">
+                  {metrics.verifyStageCount}
                 </span>
               </div>
-              <div className="rounded-xl border border-[#e5dfe8] bg-white px-3 py-2">
-                <span className="font-semibold text-[#4a154b]">2. Quote</span>
-                <span className="text-[#616061]">
-                  {" "}
-                  — Carrier booking remains locked until explicit approval.
+              <div className="flex items-start justify-between gap-3 px-5 py-3.5">
+                <div>
+                  <p className="text-[13px] font-semibold text-[#111111]">
+                    2. Exact-quote approval
+                  </p>
+                  <p className="text-[12px] text-[#555555]">
+                    Carrier booking stays locked until explicit operator sign-off.
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-full bg-[#F7F5F2] px-2.5 py-0.5 font-mono text-[12px] font-medium text-[#111111]">
+                  {metrics.quoteStageCount}
                 </span>
               </div>
-              <div className="rounded-xl border border-[#e5dfe8] bg-white px-3 py-2">
-                <span className="font-semibold text-[#4a154b]">
-                  3. Outcome
-                </span>
-                <span className="text-[#616061]">
-                  {" "}
-                  — Verify the decision or mock receipt and close the case separately from
-                  transit status.
+              <div className="flex items-start justify-between gap-3 px-5 py-3.5">
+                <div>
+                  <p className="text-[13px] font-semibold text-[#111111]">
+                    3. Outcome closure
+                  </p>
+                  <p className="text-[12px] text-[#555555]">
+                    Confirm booking receipt or hold decision to close the case.
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-full bg-[#F7F5F2] px-2.5 py-0.5 font-mono text-[12px] font-medium text-[#111111]">
+                  {metrics.outcomeStageCount}
                 </span>
               </div>
-            </CardContent>
+            </div>
           </Card>
 
-          <Card className="rounded-2xl border-[#e5dfe8] bg-white shadow-none">
-            <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
+          {/* Flattened Recent Outcomes */}
+          <Card className="overflow-hidden rounded-[20px] border-black/[0.08] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-black/[0.06] pb-4">
               <div className="flex items-center gap-2">
-                <History
-                  className="h-4 w-4 text-[#4a154b]"
-                  aria-hidden="true"
-                />
-                <CardTitle className="text-sm font-semibold text-[#1d1c1d]">
+                <History className="h-4 w-4 text-[#111111]" aria-hidden="true" />
+                <CardTitle className="text-base font-semibold text-[#111111]">
                   Recent outcomes
                 </CardTitle>
               </div>
               <Link
                 href="/history"
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[#4a154b] hover:bg-[#f9f0ff]"
+                className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[12px] font-medium text-[#111111] hover:bg-[#F7F5F2]"
               >
                 History
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </CardHeader>
-            <CardContent>
-              {recentOutcomes.length === 0 ? (
-                <p className="text-xs text-[#616061]">
+            {recentOutcomes.length === 0 ? (
+              <CardContent className="p-5">
+                <p className="text-[13px] text-[#555555]">
                   No closed or archived outcomes yet. Completed recovery decisions
                   and booking records appear in{" "}
                   <Link
                     href="/history"
-                    className="font-medium text-[#4a154b] underline-offset-2 hover:underline"
+                    className="font-medium text-[#185A66] underline-offset-2 hover:underline"
                   >
                     History
                   </Link>
                   .
                 </p>
-              ) : (
-                <div className="space-y-2.5">
-                  {recentOutcomes.map(({ shipment, stage }) => (
-                    <Link
-                      key={shipment.id}
-                      href={`/cases/${encodeURIComponent(shipment.id)}`}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-[#e5dfe8] px-3 py-2 text-xs transition-colors hover:bg-[#f7f4f8]"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate font-medium text-[#1d1c1d]">
-                          {shipment.reference} · {shipment.customerName}
-                        </p>
-                        <p className="truncate text-[#616061]">
-                          {STAGE_META[stage].label} · Transport:{" "}
-                          {TRANSPORT_STATUS_LABEL[shipment.status]}
-                        </p>
-                      </div>
-                      <span className="shrink-0 text-[11px] text-[#616061]">
-                        {formatDateTime(shipment.updatedAt)}
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </CardContent>
+              </CardContent>
+            ) : (
+              <div className="divide-y divide-black/[0.06]">
+                {recentOutcomes.map(({ shipment, stage }) => (
+                  <Link
+                    key={shipment.id}
+                    href={`/cases/${encodeURIComponent(shipment.id)}`}
+                    className="flex items-center justify-between gap-3 px-5 py-3.5 text-[12px] transition-colors hover:bg-[#F7F5F2]"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-mono font-medium text-[#111111]">
+                        {shipment.reference} · {shipment.customerName}
+                      </p>
+                      <p className="truncate text-[#555555]">
+                        {STAGE_META[stage].label} · Transport:{" "}
+                        {TRANSPORT_STATUS_LABEL[shipment.status]}
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-mono text-[12px] text-[#555555]">
+                      {formatDateTime(shipment.updatedAt)}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
           </Card>
         </div>
       </div>

@@ -1,12 +1,11 @@
-import { publicScenarios } from "@/data/scenarios";
 import { claims, sign, sessionFor } from "@/lib/security";
-import { getAuthUserFromRequest } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { database } from "@/lib/database";
 import { shipmentScenario } from "@/lib/operations";
 import { errorResponse } from "@/lib/http";
 export async function GET(request: Request) {
   try {
-    const user = await getAuthUserFromRequest(request);
+    const user = await requireUser(request);
     const privateScenarios = user
       ? (
           await (
@@ -21,7 +20,7 @@ export async function GET(request: Request) {
         ).map(shipmentScenario)
       : [];
     const response = Response.json(
-      { scenarios: [...privateScenarios, ...publicScenarios()] },
+      { scenarios: privateScenarios },
       { headers: { "Cache-Control": "no-store" } },
     );
     try {

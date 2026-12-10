@@ -216,7 +216,7 @@ export function ShipmentsListView() {
               <strong className="font-semibold text-[#1d1d1d]">
                 Demo mode:
               </strong>{" "}
-              Seeded examples are read-only. Sign in to create, edit, or archive
+              Imported records are read-only. Sign in to create, edit, or archive
               private workspace shipments.
             </p>
           </div>
@@ -291,7 +291,7 @@ export function ShipmentsListView() {
           <SelectContent className="bg-white border-[#e6e6e6]">
             <SelectItem value="all">All sources</SelectItem>
             <SelectItem value="workspace">Private records</SelectItem>
-            <SelectItem value="example">Seeded examples</SelectItem>
+            <SelectItem value="example">Imported records</SelectItem>
           </SelectContent>
         </Select>
       </div>

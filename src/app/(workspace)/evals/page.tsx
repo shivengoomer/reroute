@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import results from "@/evals/results.json";
+import { evaluateContractExtractionFixtures } from "@/evals/contract-fixtures";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -24,6 +25,8 @@ export const metadata: Metadata = {
 };
 
 export default function EvalsPage() {
+  const contractEvals = evaluateContractExtractionFixtures();
+  const contractPassCount = contractEvals.filter((e) => e.pass).length;
   const latencies = results.rows.map((r) => r.latencyMs);
   const avgLatency = Math.round(
     latencies.reduce((sum, v) => sum + v, 0) / Math.max(1, latencies.length),
@@ -51,7 +54,9 @@ export default function EvalsPage() {
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#e5e5e5] bg-white px-3 text-[12px] font-medium text-[#3a3b3c]">
             <span className="text-[#646567]">Scope</span>
-            <span className="text-[#151515]">6 Scenarios</span>
+            <span className="text-[#151515]">
+              {results.total} Scenarios · {contractEvals.length} SLA Contracts
+            </span>
           </div>
           <div className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#e5e5e5] bg-white px-3 text-[12px] font-medium text-[#3a3b3c]">
             <span className="text-[#646567]">Boundary</span>
@@ -435,6 +440,73 @@ export default function EvalsPage() {
                   <TableCell className="px-5 text-[#646567]">{row.tokens}</TableCell>
                   <TableCell className="px-5 text-[#646567]">
                     {row.latencyMs} ms
+                  </TableCell>
+                  <TableCell className="px-5 text-right">
+                    {row.pass ? (
+                      <Badge className="bg-[#eeffff] text-[#006772] hover:bg-[#eeffff]">
+                        <CheckCircle2 className="mr-1 size-3" aria-hidden="true" />
+                        Pass
+                      </Badge>
+                    ) : (
+                      <Badge className="bg-[#ffeeee] text-[#8e0b29] hover:bg-[#ffeeee]">
+                        <XCircle className="mr-1 size-3" aria-hidden="true" />
+                        Fail
+                      </Badge>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </section>
+
+      {/* SLA Contract Extraction Evals */}
+      <section aria-labelledby="contract-evals-heading" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2
+            id="contract-evals-heading"
+            className="text-[13px] font-semibold text-[#151515]"
+          >
+            SLA Contract Extraction Evals ({contractPassCount}/{contractEvals.length} passing)
+          </h2>
+          <span className="font-mono text-[12px] text-[#646567]">
+            3 ground-truth contracts + 1 prompt-injection quarantine
+          </span>
+        </div>
+
+        <div className="overflow-x-auto rounded-[16px] border border-[#e5e5e5] bg-white">
+          <Table>
+            <TableHeader>
+              <TableRow className="border-[#efefef] hover:bg-transparent">
+                <TableHead className="px-5 text-[12px] font-medium text-[#646567]">
+                  Contract Fixture
+                </TableHead>
+                <TableHead className="px-5 text-[12px] font-medium text-[#646567]">
+                  Injection Quarantined
+                </TableHead>
+                <TableHead className="px-5 text-[12px] font-medium text-[#646567]">
+                  Verified Citations
+                </TableHead>
+                <TableHead className="px-5 text-right text-[12px] font-medium text-[#646567]">
+                  Result
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {contractEvals.map((row) => (
+                <TableRow key={row.id} className="border-[#efefef]">
+                  <TableCell className="px-5 font-medium text-[#151515]">
+                    {row.title}
+                    <span className="ml-2 text-[12px] text-[#646567]">
+                      ({row.id})
+                    </span>
+                  </TableCell>
+                  <TableCell className="px-5 font-mono text-[12px] text-[#3a3b3c]">
+                    {row.injectionDetected ? "Quarantined" : "None"}
+                  </TableCell>
+                  <TableCell className="px-5 font-mono text-[12px] text-[#3a3b3c]">
+                    {row.canProceedToReroute ? "All verified" : "needs_confirmation"}
                   </TableCell>
                   <TableCell className="px-5 text-right">
                     {row.pass ? (

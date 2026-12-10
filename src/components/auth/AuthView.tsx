@@ -1,578 +1,917 @@
-"use client";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
-import { safeNextPath } from "@/frontend/safe-values";
+'use client';
 
-import * as React from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import * as React from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { AlertCircle, ArrowLeft, CheckCircle2, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import {
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  Loader2,
-  LogOut,
-} from "lucide-react";
-import {
-  fetchAuthMe,
-  loginUser,
-  logoutUser,
-  registerUser,
-} from "@/frontend/saas-api";
-import type { AppUser } from "@/lib/saas-contracts";
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { loginUser, registerUser } from '@/frontend/saas-api';
+import { safeNextPath } from '@/frontend/safe-values';
+import { BlurText } from '@/components/reactbits/BlurText';
+import { SpotlightCard } from '@/components/reactbits/SpotlightCard';
+import { CompanionFigure, IsometricRouteStackArt } from '@/components/landing/LandingArt';
 
-export function AuthView({
-  initialMode = "login",
-  nextPath,
-}: {
-  initialMode?: "login" | "register";
+export type AuthMode = 'login' | 'register' | 'forgot' | 'reset';
+
+export interface AuthViewProps {
+  initialMode?: AuthMode;
   nextPath?: string | null;
-}) {
-  const router = useRouter();
-  const [mode, setMode] = React.useState<"login" | "register">(initialMode);
-  const [name, setName] = React.useState("");
-  const [workspaceName, setWorkspaceName] = React.useState("");
-  const [email, setEmail] = React.useState("");
-  const [password, setPassword] = React.useState("");
-  const [showPassword, setShowPassword] = React.useState(false);
+  resetToken?: string | null;
+  googleEnabled?: boolean;
+  recoveryEnabled?: boolean;
+  authError?: string | null;
+}
 
-  const [submitting, setSubmitting] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
-  const [currentUser, setCurrentUser] = React.useState<AppUser | null>(null);
-  const [storageConfigured, setStorageConfigured] = React.useState(true);
-  const [checkingSession, setCheckingSession] = React.useState(true);
-
-  const loadSession = React.useCallback(async (signal?: AbortSignal) => {
-    setCheckingSession(true);
-    try {
-      const res = await fetchAuthMe(signal);
-      if (signal?.aborted) return;
-      setCurrentUser(res.user);
-      setStorageConfigured(res.storageConfigured);
-    } catch {
-      if (signal?.aborted) return;
-      setCurrentUser(null);
-      setStorageConfigured(false);
-    } finally {
-      if (!signal?.aborted) {
-        setCheckingSession(false);
-      }
-    }
-  }, []);
-
-  React.useEffect(() => {
-    const controller = new AbortController();
-    void fetchAuthMe(controller.signal)
-      .then((res) => {
-        if (controller.signal.aborted) return;
-        setCurrentUser(res.user);
-        setStorageConfigured(res.storageConfigured);
-      })
-      .catch(() => {
-        if (controller.signal.aborted) return;
-        setCurrentUser(null);
-        setStorageConfigured(false);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setCheckingSession(false);
-        }
-      });
-    return () => controller.abort();
-  }, []);
-
-  function validateClientInput(): string | null {
-    const trimmedEmail = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      return "Enter a valid work email address.";
-    }
-    if (mode === "register") {
-      if (name.trim().length < 2 || name.trim().length > 80) {
-        return "Full name must be between 2 and 80 characters.";
-      }
-      if (workspaceName.trim().length < 2 || workspaceName.trim().length > 80) {
-        return "Workspace name must be between 2 and 80 characters.";
-      }
-      if (password.length < 12) {
-        return "Password must be at least 12 characters long.";
-      }
-    } else if (password.length < 1) {
-      return "Enter your password.";
-    }
+function extractApiString(payload: unknown, key: 'message' | 'error'): string | null {
+  if (typeof payload !== 'object' || payload === null) {
     return null;
   }
+  if (key === 'message' && 'message' in payload && typeof payload.message === 'string') {
+    const trimmed = payload.message.trim();
+    return trimmed.length > 0 ? trimmed : null;
+  }
+  if (key === 'error' && 'error' in payload) {
+    if (typeof payload.error === 'string') {
+      const trimmed = payload.error.trim();
+      return trimmed.length > 0 ? trimmed : null;
+    }
+    if (
+      typeof payload.error === 'object' &&
+      payload.error !== null &&
+      'message' in payload.error &&
+      typeof payload.error.message === 'string'
+    ) {
+      const trimmed = payload.error.message.trim();
+      return trimmed.length > 0 ? trimmed : null;
+    }
+  }
+  return null;
+}
 
-  async function handleFormSubmit(event: React.FormEvent<HTMLFormElement>) {
+function extractErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message.trim().length > 0) {
+    return err.message;
+  }
+  if (typeof err === 'string' && err.trim().length > 0) {
+    return err;
+  }
+  const fromPayload = extractApiString(err, 'error') ?? extractApiString(err, 'message');
+  if (fromPayload) {
+    return fromPayload;
+  }
+  return fallback;
+}
+
+async function readJsonSafely(res: Response): Promise<unknown> {
+  try {
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+function buildAuthLink(basePath: string, nextParam: string | null | undefined, safeTarget: string): string {
+  if (typeof nextParam === 'string' && nextParam.trim().length > 0) {
+    return `${basePath}?next=${encodeURIComponent(safeTarget)}`;
+  }
+  return basePath;
+}
+
+export function AuthView({
+  initialMode = 'login',
+  nextPath = null,
+  resetToken = null,
+  googleEnabled = false,
+  recoveryEnabled = false,
+  authError = null,
+}: AuthViewProps) {
+  const router = useRouter();
+  const resolvedNextPath = safeNextPath(nextPath) || '/dashboard';
+
+  const [name, setName] = React.useState('');
+  const [workspaceName, setWorkspaceName] = React.useState('');
+  const [email, setEmail] = React.useState('');
+  const [password, setPassword] = React.useState('');
+  const [showPassword, setShowPassword] = React.useState(false);
+
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [formError, setFormError] = React.useState<string | null>(null);
+  const [hasSubmitted, setHasSubmitted] = React.useState(false);
+  const [forgotSuccessMessage, setForgotSuccessMessage] = React.useState<string | null>(null);
+  const [resetSuccessMessage, setResetSuccessMessage] = React.useState<string | null>(null);
+
+  const loginHref = buildAuthLink('/login', nextPath, resolvedNextPath);
+  const signupHref = buildAuthLink('/signup', nextPath, resolvedNextPath);
+  const forgotHref = buildAuthLink('/forgot-password', nextPath, resolvedNextPath);
+  const googleHref = `/api/auth/google?next=${encodeURIComponent(resolvedNextPath)}`;
+
+  const displayedError = formError ?? (hasSubmitted ? null : authError);
+
+  async function handleLoginSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting) return;
+    setHasSubmitted(true);
+    setFormError(null);
 
-    const validationError = validateClientInput();
-    if (validationError) {
-      setError(validationError);
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setFormError('Enter your work email address.');
+      return;
+    }
+    if (password.length < 1) {
+      setFormError('Enter your password.');
       return;
     }
 
-    setSubmitting(true);
-    setError(null);
-
+    setIsSubmitting(true);
     try {
-      const user =
-        mode === "login"
-          ? await loginUser({ email: email.trim(), password })
-          : await registerUser({
-              name: name.trim(),
-              email: email.trim(),
-              password,
-              workspaceName: workspaceName.trim(),
-            });
-
-      setCurrentUser(user);
-      window.dispatchEvent(new Event("reroute:auth-changed"));
-      router.push(safeNextPath(nextPath));
+      await loginUser({ email: trimmedEmail, password });
+      window.dispatchEvent(new Event('reroute:auth-changed'));
+      router.replace(resolvedNextPath);
       router.refresh();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Authentication failed. Check your credentials and try again.",
-      );
+    } catch (err: unknown) {
+      setFormError(extractErrorMessage(err, 'Unable to sign in. Check your email and password.'));
     } finally {
-      setSubmitting(false);
+      setIsSubmitting(false);
     }
   }
 
-  async function handleLogout() {
-    if (submitting) return;
-    setSubmitting(true);
-    setError(null);
+  async function handleRegisterSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setHasSubmitted(true);
+    setFormError(null);
+
+    const trimmedName = name.trim();
+    const trimmedWorkspace = workspaceName.trim();
+    const trimmedEmail = email.trim();
+
+    if (!trimmedName) {
+      setFormError('Enter your full name.');
+      return;
+    }
+    if (!trimmedWorkspace) {
+      setFormError('Enter a workspace name.');
+      return;
+    }
+    if (!trimmedEmail) {
+      setFormError('Enter your work email address.');
+      return;
+    }
+    if (password.length < 12 || password.length > 128) {
+      setFormError('Password must be between 12 and 128 characters.');
+      return;
+    }
+
+    setIsSubmitting(true);
     try {
-      await logoutUser();
-      setCurrentUser(null);
-      window.dispatchEvent(new Event("reroute:auth-changed"));
+      await registerUser({
+        name: trimmedName,
+        email: trimmedEmail,
+        password,
+        workspaceName: trimmedWorkspace,
+      });
+      window.dispatchEvent(new Event('reroute:auth-changed'));
+      router.replace(resolvedNextPath);
       router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to sign out.");
+    } catch (err: unknown) {
+      setFormError(extractErrorMessage(err, 'Unable to create your workspace. Please try again.'));
     } finally {
-      setSubmitting(false);
+      setIsSubmitting(false);
     }
   }
+
+  async function handleForgotSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setHasSubmitted(true);
+    setFormError(null);
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setFormError('Enter your email address.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const response = await fetch('/api/auth/password/forgot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: trimmedEmail }),
+      });
+      const payload = await readJsonSafely(response);
+      if (!response.ok) {
+        setFormError(
+          extractApiString(payload, 'error') ??
+            extractApiString(payload, 'message') ??
+            'Unable to process password recovery right now.'
+        );
+        return;
+      }
+      const message =
+        extractApiString(payload, 'message') ??
+        'If an account exists for that email address, a password reset link has been sent.';
+      setForgotSuccessMessage(message);
+    } catch (err: unknown) {
+      setFormError(extractErrorMessage(err, 'Unable to reach the server. Please try again.'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleResetSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setHasSubmitted(true);
+    setFormError(null);
+
+    if (!resetToken || resetToken.trim().length === 0) {
+      setFormError('This password reset link is missing or invalid.');
+      return;
+    }
+    if (password.length < 12 || password.length > 128) {
+      setFormError('Password must be between 12 and 128 characters.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const response = await fetch('/api/auth/password/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: resetToken, password }),
+      });
+      const payload = await readJsonSafely(response);
+      if (!response.ok) {
+        setFormError(
+          extractApiString(payload, 'error') ??
+            extractApiString(payload, 'message') ??
+            'Unable to reset password. Request a new link and try again.'
+        );
+        return;
+      }
+      const message =
+        extractApiString(payload, 'message') ?? 'Your password has been updated. You can sign in now.';
+      setResetSuccessMessage(message);
+    } catch (err: unknown) {
+      setFormError(extractErrorMessage(err, 'Unable to reach the server. Please try again.'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  const hasValidResetToken = Boolean(resetToken && resetToken.trim().length > 0);
 
   return (
-    <div className="min-h-screen bg-white text-[#1d1d1d]">
-      <header className="mx-auto flex h-16 max-w-[1180px] items-center justify-between border-b border-[#efebef] px-4 sm:px-8">
+    <div className="min-h-screen bg-[#faf8f5] text-[#151515] flex flex-col lg:grid lg:grid-cols-12">
+      {/* Mobile Top Bar */}
+      <header className="flex items-center justify-between border-b border-[#ece9e2] bg-white px-6 py-3.5 lg:hidden">
         <Link
-          href="/dashboard"
-          className="inline-flex items-center gap-2.5 rounded-md py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d1d1d]"
+          href="/"
+          className="inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-[#151515] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#151515]"
         >
-          <span className="flex size-7 items-center justify-center rounded-lg bg-[#4a154b]">
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 32 32"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M6 22C11 22 11.5 10 17.5 10H24"
-                stroke="#ffffff"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-              />
-              <path
-                d="M21 7L25 10L21 13"
-                stroke="#ffffff"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <circle cx="7" cy="22" r="2.4" fill="#bba7bc" />
+          <span
+            aria-hidden="true"
+            className="inline-flex size-7 items-center justify-center rounded-lg bg-[#151515]"
+          >
+            <svg width="15" height="15" viewBox="0 0 32 32" fill="none">
+              <path d="M6 22C11 22 11.5 10 17.5 10H24" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" />
+              <path d="M21 7L25 10L21 13" stroke="#01d7e4" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="7" cy="22" r="2.4" fill="#eaa700" />
             </svg>
           </span>
-          <span className="font-sora text-[16px] tracking-[-0.02em] text-[#1d1d1d]">
-            Reroute
-          </span>
+          <span className="font-sora">Reroute</span>
         </Link>
-
         <Link
-          href="/dashboard"
-          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#e6e6e6] bg-white px-4 text-[13px] font-medium text-[#1d1d1d] transition-colors hover:bg-[#f7f3f8]"
+          href="/"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#646567] hover:text-[#151515]"
         >
-          Explore demo workspace
-          <ArrowRight className="size-3.5" aria-hidden="true" />
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          Back to home
         </Link>
       </header>
 
-      <main className="mx-auto grid max-w-[1080px] gap-10 px-4 py-10 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-14 lg:py-16">
-        <section className="recovery-atmosphere hidden min-h-[450px] flex-col justify-between rounded-2xl p-10 lg:flex">
-          <div>
-            <p className="mb-6 text-xs font-bold uppercase tracking-[1px] text-[#006772]">
-              Your operations workspace
+      {/* Desktop Calm Brand & Art Column */}
+      <div className="hidden lg:col-span-5 lg:flex lg:flex-col lg:justify-between lg:border-r lg:border-[#ece9e2] lg:bg-white lg:p-10">
+        <div className="space-y-8">
+          <div className="flex items-center justify-between">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2.5 rounded-sm text-base font-medium tracking-tight text-[#151515] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#151515] focus-visible:ring-offset-2"
+            >
+              <span
+                aria-hidden="true"
+                className="inline-flex size-7 items-center justify-center rounded-lg bg-[#151515]"
+              >
+                <svg width="15" height="15" viewBox="0 0 32 32" fill="none">
+                  <path d="M6 22C11 22 11.5 10 17.5 10H24" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" />
+                  <path d="M21 7L25 10L21 13" stroke="#01d7e4" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx="7" cy="22" r="2.4" fill="#eaa700" />
+                </svg>
+              </span>
+              <span className="font-sora">Reroute</span>
+            </Link>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#e5e2dc] bg-[#faf8f5] px-3 py-1.5 text-xs font-medium text-[#3a3b3c] transition-colors hover:border-[#151515] hover:text-[#151515]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              Back to home
+            </Link>
+          </div>
+
+          <div className="max-w-sm space-y-3 pt-4">
+            <p className="inline-flex items-center gap-2 text-xs font-semibold text-[#646567]">
+              <span className="size-2 rounded-full bg-[#00bbcb]" />
+              Shipment recovery workspace
             </p>
-            <h2 className="max-w-xs text-[40px] font-bold leading-[1.12] tracking-[-1px]">
-              Keep every move
-              <br />
-              in view.
+            <h2 className="font-sora text-[26px] font-medium leading-[1.15] tracking-[-0.03em] text-[#151515]">
+              <BlurText text="Recover delayed shipments with verified facts." />
             </h2>
-            <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-[#696969]">
-              Bring shipments, recovery decisions, and approvals together. A
-              clearer picture of what needs you next.
+            <p className="text-sm leading-relaxed text-[#646567]">
+              Keep source records, AI evidence investigation, deterministic cent-exact route pricing,
+              and human sign-off inside one auditable case timeline.
             </p>
           </div>
-          <div className="mt-8 space-y-4 border-t border-[#e3d7e5] pt-6">
-            {[
-              "Review delayed shipments in one place",
-              "Compare routes with your recovery agent",
-              "Approve every booking before it happens",
-            ].map((item) => (
-              <p
-                key={item}
-                className="flex items-center gap-3 text-[13px] text-[#454245]"
-              >
-                <CheckCircle2 className="size-4 shrink-0 text-[#006772]" />
-                {item}
-              </p>
-            ))}
-          </div>
-        </section>
 
-        <section className="rounded-[16px] border border-[#e6e6e6] bg-white p-6 sm:p-8">
-          {!currentUser && (
-            <div className="mb-6">
-              <h1 className="text-[27px] font-bold tracking-[-0.6px]">
-                {mode === "login"
-                  ? "Welcome back."
-                  : "Make room for better decisions."}
-              </h1>
-              <p className="mt-2 text-sm text-[#696969]">
-                {mode === "login"
-                  ? "Sign in to your Reroute workspace."
-                  : "Create your private operations workspace."}
-              </p>
-            </div>
-          )}
-          {checkingSession ? (
-            <div className="space-y-4 py-4" aria-label="Checking active session">
-              <Skeleton className="h-10 w-full rounded-full" />
-              <div className="space-y-2 pt-2">
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-11 w-full rounded-[12px]" />
+          {/* 3D AI Companions + Isometric Route Stack Card */}
+          <SpotlightCard spotlightColor="rgba(0, 187, 203, 0.14)" className="bg-[#faf8f5] p-5">
+            <div className="flex items-end justify-between gap-2">
+              <div className="flex items-end gap-1.5">
+                <CompanionFigure primary="#00bbcb" secondary="#006772" accent="#eeffff" glasses className="h-20 w-16" />
+                <CompanionFigure primary="#eaa700" secondary="#7a4200" accent="#fff7e0" headset className="h-20 w-16" />
               </div>
-              <div className="space-y-2">
-                <Skeleton className="h-4 w-20" />
-                <Skeleton className="h-11 w-full rounded-[12px]" />
-              </div>
-              <Skeleton className="mt-2 h-12 w-full rounded-full" />
-            </div>
-          ) : !storageConfigured && !currentUser ? (
-            <div className="space-y-5 py-2">
-              <div
-                role="alert"
-                className="flex items-start gap-3 rounded-[12px] border border-[#bba7bc]/45 bg-[#f4ede4] p-4 text-[14px] text-[#696969]"
-              >
-                <AlertTriangle
-                  className="mt-0.5 size-4 shrink-0"
-                  aria-hidden="true"
-                />
-                <div>
-                  <p className="font-semibold text-[#1d1d1d]">
-                    Database storage is not configured
-                  </p>
-                  <p className="mt-1 leading-[1.55]">
-                    Private workspaces and native account sign-in require{" "}
-                    <code className="font-mono text-[12px]">MONGODB_URI</code>{" "}
-                    to be configured on the server.
-                  </p>
-                </div>
-              </div>
-
-              <p className="text-[14px] leading-[1.6] text-[#696969]">
-                You can still explore all six seeded operational scenarios,
-                deterministic SLA cost comparisons, and the recovery console in
-                demo mode.
-              </p>
-
-              <div className="flex flex-wrap gap-3">
-                <Link
-                  href="/dashboard"
-                  className="inline-flex h-11 items-center gap-2 rounded-full bg-[#4a154b] px-6 text-[14px] font-semibold text-white transition-colors hover:bg-[#611f69]"
-                >
-                  Explore demo workspace
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => void loadSession()}
-                  className="inline-flex h-11 items-center rounded-full border border-[#d8d0d9] bg-white px-5 text-[14px] font-medium text-[#1d1d1d] hover:bg-[#f7f3f8]"
-                >
-                  Retry check
-                </button>
+              <div className="w-40">
+                <IsometricRouteStackArt />
               </div>
             </div>
-          ) : currentUser ? (
-            <div className="space-y-6 py-2">
-              <div className="inline-flex items-center gap-2 rounded-[8px] border border-[#b7eef2] bg-[#eeffff] px-3 py-1 text-[12px] font-semibold text-[#006772]">
-                <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                Signed in
-              </div>
-              <div>
-                <h2 className="font-sora text-[24px] text-[#1d1d1d]">
-                  {currentUser.name}
-                </h2>
-                <p className="mt-1 text-[14px] text-[#696969]">
-                  {currentUser.email} ·{" "}
-                  <span className="capitalize font-medium text-[#1d1d1d]">
-                    {currentUser.role}
-                  </span>
-                </p>
-              </div>
-
-              {error && (
-                <div
-                  role="alert"
-                  className="rounded-[12px] border border-[#cc4117]/40 bg-[#fff1ec] px-4 py-3 text-[13px] font-medium text-[#a93210]"
-                >
-                  {error}
-                </div>
-              )}
-
-              <div className="flex flex-col gap-3 pt-1 sm:flex-row">
-                <Link
-                  href="/dashboard"
-                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#4a154b] px-6 text-[14px] font-semibold text-white transition-colors hover:bg-[#611f69]"
-                >
-                  Open dashboard
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </Link>
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => void handleLogout()}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#d8d0d9] bg-white px-5 text-[14px] font-medium text-[#1d1d1d] transition-colors hover:bg-[#f7f3f8] disabled:opacity-60"
-                >
-                  <LogOut className="size-4" aria-hidden="true" />
-                  Sign out
-                </button>
-              </div>
+            <div className="mt-3 flex items-center justify-between border-t border-[#ece9e2] pt-3 text-xs text-[#555555]">
+              <span>Read-only MCP analysis</span>
+              <span className="font-medium text-[#006772]">Exact-price human gate</span>
             </div>
-          ) : (
-            <>
-              <div
-                role="tablist"
-                aria-label="Authentication mode"
-                className="mb-6 grid grid-cols-2 rounded-full border border-[#e6e6e6] bg-[#f7f3f8] p-1"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === "login"}
-                  onClick={() => {
-                    setMode("login");
-                    setError(null);
-                  }}
-                  className={`h-9 rounded-full text-[14px] font-semibold transition-colors ${
-                    mode === "login"
-                      ? "bg-white text-[#1d1d1d] shadow-xs"
-                      : "text-[#696969] hover:text-[#1d1d1d]"
-                  }`}
-                >
-                  Sign in
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === "register"}
-                  onClick={() => {
-                    setMode("register");
-                    setError(null);
-                  }}
-                  className={`h-9 rounded-full text-[14px] font-semibold transition-colors ${
-                    mode === "register"
-                      ? "bg-white text-[#1d1d1d] shadow-xs"
-                      : "text-[#696969] hover:text-[#1d1d1d]"
-                  }`}
-                >
-                  Create workspace
-                </button>
-              </div>
+          </SpotlightCard>
+        </div>
 
-              {error ? (
-                <div
-                  role="alert"
-                  className="mb-5 rounded-[12px] border border-[#cc4117]/40 bg-[#fff1ec] px-4 py-3 text-[13px] font-medium text-[#a93210]"
-                >
-                  {error}
-                </div>
-              ) : null}
+        <p className="text-xs text-[#646567]">
+          Carrier bookings are simulated; customer notices remain drafts.
+        </p>
+      </div>
 
-              <form
-                onSubmit={handleFormSubmit}
-                className="space-y-4"
-                noValidate
-              >
-                {mode === "register" ? (
-                  <>
-                    <div>
-                      <label
-                        htmlFor="auth-name"
-                        className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]"
+      {/* Right Focused Form Column */}
+      <main className="flex flex-1 items-center justify-center px-6 py-10 sm:px-8 lg:col-span-7">
+        <div className="w-full max-w-[430px]">
+          <SpotlightCard className="rounded-[22px] border-[#e5e2dc] shadow-[0_24px_64px_-32px_rgba(0,0,0,0.14)]">
+          <Card className="border-0 bg-transparent shadow-none">
+            {initialMode === 'login' && (
+              <>
+                <CardHeader className="space-y-1.5 pb-4">
+                  <CardTitle>
+                    <h1 className="text-xl font-semibold tracking-tight text-[#1d1c1d]">
+                      Sign in to Reroute
+                    </h1>
+                  </CardTitle>
+                  <CardDescription className="text-sm text-[#4a4550]">
+                    Access your team&apos;s delayed shipment recovery cases.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {displayedError && (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2 rounded-[6px] border border-[#f2c6ca] bg-[#fdf3f4] px-3 py-2.5 text-sm text-[#7a1c24]"
+                    >
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{displayedError}</span>
+                    </div>
+                  )}
+
+                  {googleEnabled && (
+                    <>
+                      <a
+                        href={googleHref}
+                        aria-disabled={isSubmitting}
+                        className={`flex h-10 w-full items-center justify-center gap-2.5 rounded-[4px] border border-[#d6d0da] bg-white px-4 text-sm font-medium text-[#1d1c1d] hover:bg-[#faf9fb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2 ${
+                          isSubmitting ? 'pointer-events-none opacity-60' : ''
+                        }`}
                       >
-                        Full name
-                      </label>
+                        <span
+                          aria-hidden="true"
+                          className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#d6d0da] text-xs font-semibold text-[#1d1c1d]"
+                        >
+                          G
+                        </span>
+                        <span>Continue with Google</span>
+                      </a>
+                      <div className="relative flex items-center py-1">
+                        <div className="flex-grow border-t border-[#e6e2e8]" />
+                        <span className="mx-3 shrink text-xs text-[#5c5761]">
+                          or continue with email
+                        </span>
+                        <div className="flex-grow border-t border-[#e6e2e8]" />
+                      </div>
+                    </>
+                  )}
+
+                  <form onSubmit={handleLoginSubmit} noValidate className="space-y-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="auth-login-email" className="text-xs font-medium text-[#1d1c1d]">
+                        Work email
+                      </Label>
                       <Input
-                        id="auth-name"
-                        type="text"
+                        id="auth-login-email"
+                        name="email"
+                        type="email"
+                        autoComplete="email"
                         required
-                        minLength={2}
-                        maxLength={80}
+                        disabled={isSubmitting}
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="coordinator@company.com"
+                        className="h-10 rounded-[4px] border-[#d6d0da] bg-white text-sm placeholder:text-[#555555]"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="auth-login-password" className="text-xs font-medium text-[#1d1c1d]">
+                          Password
+                        </Label>
+                        <Link
+                          href={forgotHref}
+                          className="text-xs font-medium text-[#151515] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#151515] rounded-[2px]"
+                        >
+                          Forgot password?
+                        </Link>
+                      </div>
+                      <div className="relative">
+                        <Input
+                          id="auth-login-password"
+                          name="password"
+                          type={showPassword ? 'text' : 'password'}
+                          autoComplete="current-password"
+                          required
+                          minLength={1}
+                          disabled={isSubmitting}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          className="h-10 rounded-[4px] border-[#d6d0da] bg-white pr-10 text-sm"
+                        />
+                        <button
+                          type="button"
+                          disabled={isSubmitting}
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          aria-pressed={showPassword}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-[4px] p-1 text-[#5c5761] hover:text-[#1d1c1d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] disabled:opacity-50"
+                        >
+                          {showPassword ? (
+                            <EyeOff className="h-4 w-4" aria-hidden="true" />
+                          ) : (
+                            <Eye className="h-4 w-4" aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    <Button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="h-10 w-full bg-[#151515] text-sm font-medium text-white hover:bg-black"
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                          Signing in...
+                        </>
+                      ) : (
+                        'Sign in'
+                      )}
+                    </Button>
+                  </form>
+
+                  <p className="pt-2 text-center text-xs text-[#4a4550]">
+                    New to Reroute?{' '}
+                    <Link
+                      href={signupHref}
+                      className="font-medium text-[#151515] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#151515] rounded-[2px]"
+                    >
+                      Create workspace
+                    </Link>
+                  </p>
+                </CardContent>
+              </>
+            )}
+
+            {initialMode === 'register' && (
+              <>
+                <CardHeader className="space-y-1.5 pb-4">
+                  <CardTitle>
+                    <h1 className="text-xl font-semibold tracking-tight text-[#1d1c1d]">
+                      Create your workspace
+                    </h1>
+                  </CardTitle>
+                  <CardDescription className="text-sm text-[#4a4550]">
+                    Set up your coordinator account and team workspace.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {displayedError && (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2 rounded-[6px] border border-[#f2c6ca] bg-[#fdf3f4] px-3 py-2.5 text-sm text-[#7a1c24]"
+                    >
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{displayedError}</span>
+                    </div>
+                  )}
+
+                  {googleEnabled && (
+                    <>
+                      <a
+                        href={googleHref}
+                        aria-disabled={isSubmitting}
+                        className={`flex h-10 w-full items-center justify-center gap-2.5 rounded-[4px] border border-[#d6d0da] bg-white px-4 text-sm font-medium text-[#1d1c1d] hover:bg-[#faf9fb] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] focus-visible:ring-offset-2 ${
+                          isSubmitting ? 'pointer-events-none opacity-60' : ''
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#d6d0da] text-xs font-semibold text-[#1d1c1d]"
+                        >
+                          G
+                        </span>
+                        <span>Continue with Google</span>
+                      </a>
+                      <div className="relative flex items-center py-1">
+                        <div className="flex-grow border-t border-[#e6e2e8]" />
+                        <span className="mx-3 shrink text-xs text-[#5c5761]">
+                          or create with email
+                        </span>
+                        <div className="flex-grow border-t border-[#e6e2e8]" />
+                      </div>
+                    </>
+                  )}
+
+                  <form onSubmit={handleRegisterSubmit} noValidate className="space-y-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="auth-register-name" className="text-xs font-medium text-[#1d1c1d]">
+                        Full name
+                      </Label>
+                      <Input
+                        id="auth-register-name"
+                        name="name"
+                        type="text"
                         autoComplete="name"
-                        placeholder="Jordan Patel"
+                        required
+                        disabled={isSubmitting}
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        className="h-11 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 text-[14px] text-[#1d1d1d] placeholder:text-[#999] focus:border-[#1d1d1d] focus:outline-none"
+                        placeholder="Jordan Lee"
+                        className="h-10 rounded-[4px] border-[#d6d0da] bg-white text-sm"
                       />
                     </div>
 
-                    <div>
-                      <label
-                        htmlFor="auth-workspace"
-                        className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]"
-                      >
+                    <div className="space-y-1.5">
+                      <Label htmlFor="auth-register-workspace" className="text-xs font-medium text-[#1d1c1d]">
                         Workspace name
-                      </label>
+                      </Label>
                       <Input
-                        id="auth-workspace"
+                        id="auth-register-workspace"
+                        name="workspaceName"
                         type="text"
-                        required
-                        minLength={2}
-                        maxLength={80}
                         autoComplete="organization"
-                        placeholder="North Sea Logistics Ops"
+                        required
+                        disabled={isSubmitting}
                         value={workspaceName}
                         onChange={(e) => setWorkspaceName(e.target.value)}
-                        className="h-11 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 text-[14px] text-[#1d1d1d] placeholder:text-[#999] focus:border-[#1d1d1d] focus:outline-none"
+                        placeholder="Northwind Logistics"
+                        className="h-10 rounded-[4px] border-[#d6d0da] bg-white text-sm"
                       />
                     </div>
-                  </>
-                ) : null}
 
-                <div>
-                  <label
-                    htmlFor="auth-email"
-                    className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]"
-                  >
-                    Work email
-                  </label>
-                  <Input
-                    id="auth-email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    placeholder="ops@company.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="h-11 w-full rounded-[12px] border border-[#d8d0d9] bg-white px-3.5 text-[14px] text-[#1d1d1d] placeholder:text-[#999] focus:border-[#1d1d1d] focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="auth-password"
-                    className="mb-1.5 block text-[13px] font-semibold text-[#1d1d1d]"
-                  >
-                    Password
-                  </label>
-                  <div className="relative">
-                    <Input
-                      id="auth-password"
-                      type={showPassword ? "text" : "password"}
-                      required
-                      minLength={mode === "register" ? 12 : 1}
-                      autoComplete={
-                        mode === "login" ? "current-password" : "new-password"
-                      }
-                      placeholder={
-                        mode === "login"
-                          ? "Enter your password"
-                          : "At least 12 characters"
-                      }
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="h-11 w-full rounded-[12px] border border-[#d8d0d9] bg-white pr-11 pl-3.5 text-[14px] text-[#1d1d1d] placeholder:text-[#999] focus:border-[#1d1d1d] focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((prev) => !prev)}
-                      aria-label={
-                        showPassword ? "Hide password" : "Show password"
-                      }
-                      className="absolute inset-y-0 right-1 flex w-9 items-center justify-center text-[#696969] hover:text-[#1d1d1d]"
-                    >
-                      {showPassword ? (
-                        <EyeOff className="size-4" aria-hidden="true" />
-                      ) : (
-                        <Eye className="size-4" aria-hidden="true" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="mt-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#4a154b] px-6 text-[14px] font-semibold text-white transition-colors hover:bg-[#611f69] disabled:opacity-60"
-                >
-                  {submitting ? (
-                    <>
-                      <Loader2
-                        className="size-4 animate-spin"
-                        aria-hidden="true"
+                    <div className="space-y-1.5">
+                      <Label htmlFor="auth-register-email" className="text-xs font-medium text-[#1d1c1d]">
+                        Work email
+                      </Label>
+                      <Input
+                        id="auth-register-email"
+                        name="email"
+                        type="email"
+                        autoComplete="email"
+                        required
+                        disabled={isSubmitting}
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="coordinator@company.com"
+                        className="h-10 rounded-[4px] border-[#d6d0da] bg-white text-sm placeholder:text-[#555555]"
                       />
-                      {mode === "login" ? "Signing in…" : "Creating workspace…"}
-                    </>
-                  ) : mode === "login" ? (
-                    "Sign in"
-                  ) : (
-                    "Create workspace & sign in"
-                  )}
-                </button>
-              </form>
+                    </div>
 
-              <p className="mt-5 text-center text-[13px] text-[#696969]">
-                {mode === "login" ? (
-                  <>
-                    New to Reroute?{" "}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMode("register");
-                        setError(null);
-                      }}
-                      className="font-semibold text-[#1d1d1d] underline-offset-4 hover:underline"
+                    <div className="space-y-1.5">
+                      <Label htmlFor="auth-register-password" className="text-xs font-medium text-[#1d1c1d]">
+                        Password
+                      </Label>
+                      <div className="relative">
+                        <Input
+                          id="auth-register-password"
+                          name="password"
+                          type={showPassword ? 'text' : 'password'}
+                          autoComplete="new-password"
+                          required
+                          minLength={12}
+                          maxLength={128}
+                          disabled={isSubmitting}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          aria-describedby="auth-register-password-hint"
+                          className="h-10 rounded-[4px] border-[#d6d0da] bg-white pr-10 text-sm"
+                        />
+                        <button
+                          type="button"
+                          disabled={isSubmitting}
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          aria-pressed={showPassword}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-[4px] p-1 text-[#5c5761] hover:text-[#1d1c1d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] disabled:opacity-50"
+                        >
+                          {showPassword ? (
+                            <EyeOff className="h-4 w-4" aria-hidden="true" />
+                          ) : (
+                            <Eye className="h-4 w-4" aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+                      <p id="auth-register-password-hint" className="text-xs text-[#5c5761]">
+                        Use 12 to 128 characters.
+                      </p>
+                    </div>
+
+                    <Button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="h-10 w-full bg-[#151515] text-sm font-medium text-white hover:bg-black"
                     >
-                      Create a workspace
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    Already have an account?{" "}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMode("login");
-                        setError(null);
-                      }}
-                      className="font-semibold text-[#1d1d1d] underline-offset-4 hover:underline"
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                          Creating workspace...
+                        </>
+                      ) : (
+                        'Create workspace'
+                      )}
+                    </Button>
+                  </form>
+
+                  <p className="pt-2 text-center text-xs text-[#4a4550]">
+                    Already have an account?{' '}
+                    <Link
+                      href={loginHref}
+                      className="font-medium text-[#151515] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#151515] rounded-[2px]"
                     >
                       Sign in
-                    </button>
-                  </>
-                )}
-              </p>
-            </>
-          )}
-        </section>
+                    </Link>
+                  </p>
+                </CardContent>
+              </>
+            )}
+
+            {initialMode === 'forgot' && (
+              <>
+                <CardHeader className="space-y-1.5 pb-4">
+                  <CardTitle>
+                    <h1 className="text-xl font-semibold tracking-tight text-[#1d1c1d]">
+                      Reset your password
+                    </h1>
+                  </CardTitle>
+                  <CardDescription className="text-sm text-[#4a4550]">
+                    Request a password reset link for your account.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {!recoveryEnabled ? (
+                    <div className="space-y-4">
+                      <div
+                        role="status"
+                        className="rounded-[8px] border border-[#e6e2e8] bg-[#faf9fb] px-4 py-3 text-sm text-[#4a4550]"
+                      >
+                        Email recovery is not configured for this workspace. Contact your administrator.
+                      </div>
+                      <Button asChild variant="outline" className="h-10 w-full border-[#d6d0da]">
+                        <Link href={loginHref}>Back to sign in</Link>
+                      </Button>
+                    </div>
+                  ) : forgotSuccessMessage ? (
+                    <div className="space-y-4">
+                      <div
+                        role="status"
+                        className="flex items-start gap-2.5 rounded-[8px] border border-[#b7eef2] bg-[#eeffff] px-4 py-3 text-sm text-[#006772]"
+                      >
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>{forgotSuccessMessage}</span>
+                      </div>
+                      <Button asChild variant="outline" className="h-10 w-full border-[#d6d0da]">
+                        <Link href={loginHref}>Back to sign in</Link>
+                      </Button>
+                    </div>
+                  ) : (
+                    <>
+                      {displayedError && (
+                        <div
+                          role="alert"
+                          className="flex items-start gap-2 rounded-[6px] border border-[#f2c6ca] bg-[#fdf3f4] px-3 py-2.5 text-sm text-[#7a1c24]"
+                        >
+                          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>{displayedError}</span>
+                        </div>
+                      )}
+
+                      <form onSubmit={handleForgotSubmit} noValidate className="space-y-4">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="auth-forgot-email" className="text-xs font-medium text-[#1d1c1d]">
+                            Work email
+                          </Label>
+                          <Input
+                            id="auth-forgot-email"
+                            name="email"
+                            type="email"
+                            autoComplete="email"
+                            required
+                            disabled={isSubmitting}
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder="coordinator@company.com"
+                            className="h-10 rounded-[4px] border-[#d6d0da] bg-white text-sm placeholder:text-[#555555]"
+                          />
+                        </div>
+
+                        <Button
+                          type="submit"
+                          disabled={isSubmitting}
+                          className="h-10 w-full bg-[#151515] text-sm font-medium text-white hover:bg-black"
+                        >
+                          {isSubmitting ? (
+                            <>
+                              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                              Sending reset link...
+                            </>
+                          ) : (
+                            'Send reset link'
+                          )}
+                        </Button>
+                      </form>
+
+                      <p className="pt-2 text-center text-xs text-[#4a4550]">
+                        Remembered your password?{' '}
+                        <Link
+                          href={loginHref}
+                          className="font-medium text-[#151515] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#151515] rounded-[2px]"
+                        >
+                          Back to sign in
+                        </Link>
+                      </p>
+                    </>
+                  )}
+                </CardContent>
+              </>
+            )}
+
+            {initialMode === 'reset' && (
+              <>
+                <CardHeader className="space-y-1.5 pb-4">
+                  <CardTitle>
+                    <h1 className="text-xl font-semibold tracking-tight text-[#1d1c1d]">
+                      Set a new password
+                    </h1>
+                  </CardTitle>
+                  <CardDescription className="text-sm text-[#4a4550]">
+                    Choose a strong password for your Reroute account.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {!hasValidResetToken ? (
+                    <div className="space-y-4">
+                      <div
+                        role="alert"
+                        className="flex items-start gap-2 rounded-[6px] border border-[#f2c6ca] bg-[#fdf3f4] px-3 py-2.5 text-sm text-[#7a1c24]"
+                      >
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>
+                          This password reset link is missing or incomplete. Request a new link to
+                          continue.
+                        </span>
+                      </div>
+                      <div className="flex flex-col gap-2">
+                        <Button asChild className="h-10 w-full bg-[#151515] text-white hover:bg-black">
+                          <Link href={forgotHref}>Request new reset link</Link>
+                        </Button>
+                        <Button asChild variant="outline" className="h-10 w-full border-[#d6d0da]">
+                          <Link href={loginHref}>Back to sign in</Link>
+                        </Button>
+                      </div>
+                    </div>
+                  ) : resetSuccessMessage ? (
+                    <div className="space-y-4">
+                      <div
+                        role="status"
+                        className="flex items-start gap-2.5 rounded-[8px] border border-[#b7eef2] bg-[#eeffff] px-4 py-3 text-sm text-[#006772]"
+                      >
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>{resetSuccessMessage}</span>
+                      </div>
+                      <Button asChild className="h-10 w-full bg-[#151515] text-white hover:bg-black">
+                        <Link href={loginHref}>Sign in</Link>
+                      </Button>
+                    </div>
+                  ) : (
+                    <>
+                      {displayedError && (
+                        <div
+                          role="alert"
+                          className="flex items-start gap-2 rounded-[6px] border border-[#f2c6ca] bg-[#fdf3f4] px-3 py-2.5 text-sm text-[#7a1c24]"
+                        >
+                          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>{displayedError}</span>
+                        </div>
+                      )}
+
+                      <form onSubmit={handleResetSubmit} noValidate className="space-y-4">
+                        <div className="space-y-1.5">
+                          <Label htmlFor="auth-reset-password" className="text-xs font-medium text-[#1d1c1d]">
+                            New password
+                          </Label>
+                          <div className="relative">
+                            <Input
+                              id="auth-reset-password"
+                              name="password"
+                              type={showPassword ? 'text' : 'password'}
+                              autoComplete="new-password"
+                              required
+                              minLength={12}
+                              maxLength={128}
+                              disabled={isSubmitting}
+                              value={password}
+                              onChange={(e) => setPassword(e.target.value)}
+                              aria-describedby="auth-reset-password-hint"
+                              className="h-10 rounded-[4px] border-[#d6d0da] bg-white pr-10 text-sm"
+                            />
+                            <button
+                              type="button"
+                              disabled={isSubmitting}
+                              onClick={() => setShowPassword((prev) => !prev)}
+                              aria-label={showPassword ? 'Hide password' : 'Show password'}
+                              aria-pressed={showPassword}
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-[4px] p-1 text-[#5c5761] hover:text-[#1d1c1d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4a154b] disabled:opacity-50"
+                            >
+                              {showPassword ? (
+                                <EyeOff className="h-4 w-4" aria-hidden="true" />
+                              ) : (
+                                <Eye className="h-4 w-4" aria-hidden="true" />
+                              )}
+                            </button>
+                          </div>
+                          <p id="auth-reset-password-hint" className="text-xs text-[#5c5761]">
+                            Use 12 to 128 characters.
+                          </p>
+                        </div>
+
+                        <Button
+                          type="submit"
+                          disabled={isSubmitting}
+                          className="h-10 w-full bg-[#151515] text-sm font-medium text-white hover:bg-black"
+                        >
+                          {isSubmitting ? (
+                            <>
+                              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                              Updating password...
+                            </>
+                          ) : (
+                            'Update password'
+                          )}
+                        </Button>
+                      </form>
+
+                      <p className="pt-2 text-center text-xs text-[#4a4550]">
+                        <Link
+                          href={loginHref}
+                          className="font-medium text-[#151515] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#151515] rounded-[2px]"
+                        >
+                          Back to sign in
+                        </Link>
+                      </p>
+                    </>
+                  )}
+                </CardContent>
+              </>
+            )}
+          </Card>
+          </SpotlightCard>
+        </div>
       </main>
     </div>
   );

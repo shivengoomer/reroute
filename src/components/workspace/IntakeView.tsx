@@ -41,10 +41,10 @@ import {
 } from "@/frontend/workflow-api";
 import {
   INTAKE_FIELDS,
-  INTAKE_EXAMPLE,
   type Intake,
   type IntakeValues,
 } from "@/lib/intake-contracts";
+import { SlaContractExtractorCard } from "./SlaContractExtractorCard";
 
 const issueLabels: Record<string, string> = { budgetCapCents: "Booking budget (USD)", penaltyPerDayCents: "Penalty per day (USD)", cargoValueCents: "Cargo value (USD)", deadlineDays: "Delivery deadline", currentEtaDays: "Current ETA", routes: "Carrier quotes" };
 export function IntakeView({ initialId }: { initialId?: string }) {
@@ -235,6 +235,18 @@ export function IntakeView({ initialId }: { initialId?: string }) {
         </Card>
       ) : (
         <>
+          <SlaContractExtractorCard
+            onConfirmTerms={(terms) => {
+              if (values) {
+                setValues({
+                  ...values,
+                  penaltyPerDayUsd: String(terms.penaltyPerDayCents / 100),
+                  deadlineDays: String(terms.deadlineDays),
+                });
+                setDirty(true);
+              }
+            }}
+          />
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
             <Card>
               <CardHeader>
@@ -249,17 +261,7 @@ export function IntakeView({ initialId }: { initialId?: string }) {
                   <label htmlFor="source-text" className="text-sm font-medium">
                     Shipment update or quote details
                   </label>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={!!busy || !canMutate}
-                    onClick={() => {
-                      setSource(INTAKE_EXAMPLE);
-                      setFile(null);
-                    }}
-                  >
-                    Use labeled example
-                  </Button>
+
                 </div>
                 <Textarea
                   id="source-text"

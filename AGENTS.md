@@ -1,3 +1,6 @@
+## Owner correction — 10 December 2026
+Restore a public landing page and a coherent native auth journey before the private app. Remove demo/example access and seeded fixtures from the normal product; keep seeds only for internal evaluations. Replace the bulky sidebar with a compact navigation system, reuse strong older visual pieces, and use Antigravity for UI. This overrides `/` opening the app and the earlier no-landing scope. Do not remove truthful simulated-carrier disclosures or delete owner data. No reverse proxy.
+
 # Reroute
 
 ## Current scope and authorization

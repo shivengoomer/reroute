@@ -183,6 +183,35 @@ export const policyScenarios: PolicyScenario[] = [
       },
     ],
   },
+  {
+    id: "grace-cap",
+    title: "Grace & penalty cap",
+    description:
+      "1-day grace period and $2,000 penalty cap make Road beat Air Express.",
+    customerTier: "standard",
+    deadlineDays: 5,
+    currentEtaDays: 9,
+    penaltyPerDayCents: 150000,
+    graceDays: 1,
+    penaltyCapCents: 200000,
+    budgetCapCents: 400000,
+    routes: [
+      {
+        id: "AIR",
+        carrier: "Northline Air",
+        mode: "air",
+        priceCents: 240000,
+        etaDays: 4,
+      },
+      {
+        id: "ROAD",
+        carrier: "Atlas Road",
+        mode: "road",
+        priceCents: 150000,
+        etaDays: 6,
+      },
+    ],
+  },
 ].map((value) => policyScenarioSchema.parse(value));
 
 export function getPolicyScenario(id: string): PolicyScenario {
@@ -197,6 +226,7 @@ const lanes = [
   ["Singapore, SG", "Kuala Lumpur, MY"],
   ["Felixstowe, UK", "Birmingham, UK"],
   ["Mumbai, IN", "Pune, IN"],
+  ["Rotterdam, NL", "Munich, DE"],
 ];
 export const scenarios = policyScenarios.map((s, index) =>
   scenarioSchema.parse({
@@ -220,6 +250,11 @@ export const scenarios = policyScenarios.map((s, index) =>
     },
     sla: {
       penaltyPerDayUsd: s.penaltyPerDayCents / 100,
+      graceDays: s.graceDays,
+      penaltyCapUsd:
+        s.penaltyCapCents !== null && s.penaltyCapCents !== undefined
+          ? s.penaltyCapCents / 100
+          : null,
       budgetCapUsd: s.budgetCapCents / 100,
     },
     routes: s.routes.map((route) => ({

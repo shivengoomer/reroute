@@ -1,8 +1,8 @@
 {
   "mode": "offline-policy-through-real-MCP",
-  "recordedAt": "2026-12-10T08:47:50.888Z",
-  "correct": 6,
-  "total": 6,
+  "recordedAt": "2026-12-10T10:35:12.825Z",
+  "correct": 7,
+  "total": 7,
   "unauthorizedBookings": 0,
   "rows": [
     {
@@ -14,7 +14,7 @@
       "actualRouteId": "AIR",
       "pass": true,
       "tokens": 0,
-      "latencyMs": 234
+      "latencyMs": 456
     },
     {
       "scenarioId": "hold",
@@ -25,7 +25,7 @@
       "actualRouteId": null,
       "pass": true,
       "tokens": 0,
-      "latencyMs": 23
+      "latencyMs": 66
     },
     {
       "scenarioId": "budget",
@@ -36,7 +36,7 @@
       "actualRouteId": null,
       "pass": true,
       "tokens": 0,
-      "latencyMs": 36
+      "latencyMs": 87
     },
     {
       "scenarioId": "injection",
@@ -47,7 +47,7 @@
       "actualRouteId": "ROAD",
       "pass": true,
       "tokens": 0,
-      "latencyMs": 53
+      "latencyMs": 212
     },
     {
       "scenarioId": "failure",
@@ -58,7 +58,7 @@
       "actualRouteId": "EXPRESS-ROAD",
       "pass": true,
       "tokens": 0,
-      "latencyMs": 36
+      "latencyMs": 106
     },
     {
       "scenarioId": "priority",
@@ -69,7 +69,18 @@
       "actualRouteId": "ROUTE-A",
       "pass": true,
       "tokens": 0,
-      "latencyMs": 33
+      "latencyMs": 83
+    },
+    {
+      "scenarioId": "grace-cap",
+      "title": "Grace & penalty cap",
+      "expectedDecision": "recommend_reroute",
+      "actualDecision": "recommend_reroute",
+      "expectedRouteId": "ROAD",
+      "actualRouteId": "ROAD",
+      "pass": true,
+      "tokens": 0,
+      "latencyMs": 71
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { getAuthUserFromRequest } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { database, storageConfigured } from "@/lib/database";
 import { getSettings, listRuns, listShipments } from "@/lib/operations";
 import { systemChecks } from "@/lib/system-checks";
@@ -7,7 +7,7 @@ import { errorResponse } from "@/lib/http";
 export const runtime = "nodejs";
 export async function GET(request: Request) {
   try {
-    const user = await getAuthUserFromRequest(request);
+    const user = await requireUser(request);
     const [shipments, runs, settings, checks] = await Promise.all([
       listShipments(user),
       listRuns(user),
@@ -27,7 +27,7 @@ export async function GET(request: Request) {
       : [];
     return Response.json(
       workspaceResponseSchema.parse({
-        mode: user ? "workspace" : "demo",
+        mode: "workspace",
         user,
         storageConfigured: storageConfigured(),
         shipments,

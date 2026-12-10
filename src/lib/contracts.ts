@@ -26,6 +26,8 @@ export const scenarioSchema = z.object({
   }),
   sla: z.object({
     penaltyPerDayUsd: z.number().nonnegative(),
+    graceDays: z.number().int().nonnegative().optional(),
+    penaltyCapUsd: z.number().nonnegative().nullable().optional(),
     budgetCapUsd: z.number().nonnegative(),
   }),
   routes: z.array(routeSchema).min(1).max(8),

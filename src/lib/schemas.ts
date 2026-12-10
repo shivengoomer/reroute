@@ -26,6 +26,8 @@ export const policyScenarioSchema = z
     deadlineDays: z.number().int().nonnegative(),
     currentEtaDays: z.number().int().nonnegative(),
     penaltyPerDayCents: z.number().int().nonnegative(),
+    graceDays: z.number().int().nonnegative().optional(),
+    penaltyCapCents: z.number().int().nonnegative().nullable().optional(),
     budgetCapCents: z.number().int().nonnegative(),
     carrierNote: z.string().optional(),
     transientFailure: z.boolean().optional(),

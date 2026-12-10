@@ -28,8 +28,8 @@ export async function POST(request: Request) {
     const body = schema.parse(await readJson(request));
     const approved = verify(body.approvalToken, "approval");
     assertExact(approved, body.routeId, body.costCents, sessionFor(request));
-    const user =
-      approved.workspaceId !== "demo" ? await requireUser(request) : null;
+    const user = await requireUser(request);
+    if (approved.workspaceId !== user.workspaceId) throw new ServiceError("This quote does not belong to your workspace.",403);
     const run = user ? await getRun(user, approved.runId) : null;
     if (user && run) {
       requirePermission(user, "approve");

@@ -11,7 +11,7 @@ export function safeNextPath(value?: string | null): string {
     const url = new URL(value, "https://reroute.invalid");
     if (
       url.origin !== "https://reroute.invalid" ||
-      ["/login", "/auth"].includes(url.pathname)
+      ["/login", "/auth", "/signup", "/forgot-password", "/reset-password"].includes(url.pathname)
     )
       return "/dashboard";
     return url.pathname + url.search + url.hash;

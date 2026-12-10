@@ -1,12 +1,26 @@
 import type { Metadata } from 'next';
-import '@fontsource-variable/inter';
+import { DM_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
+const dmSans = DM_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-dm-sans',
+  display: 'swap',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-jetbrains-mono',
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
-  title: 'Reroute — Shipment Recovery & SLA Tradeoff Agent',
+  title: 'Reroute — Deterministic Shipment Recovery',
   description:
-    'Compare shipment routes, delivery times, and late penalties. Review the trade-offs and approve the next move.',
+    'The LLM investigates. The server decides. You approve. Deterministic shipment recovery and SLA tradeoff engine.',
 };
 
 export default function RootLayout({
@@ -15,8 +29,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-white text-[#454245] antialiased selection:bg-[#f9f0ff] selection:text-[#1d1d1d]">
+    <html lang="en" className={`${dmSans.variable} ${jetbrainsMono.variable}`}>
+      <body className="min-h-screen bg-[#F7F5F2] text-[#111111] antialiased selection:bg-[#3AA6B9]/20 selection:text-[#111111]">
         <TooltipProvider delayDuration={180}>{children}</TooltipProvider>
       </body>
     </html>

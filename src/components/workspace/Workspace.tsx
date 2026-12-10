@@ -794,11 +794,11 @@ export function Workspace({
             <strong className="font-semibold">
               {!health.modelConfigured
                 ? "Live model execution is not configured:"
-                : "Live demo runs are currently paused:"}
+                : "AI investigation is currently paused:"}
             </strong>{" "}
             {!health.modelConfigured
               ? "Server-side model credentials are not active in this environment."
-              : "Live analysis is paused for this preview. Choose Preview comparison to inspect deterministic policy results."}
+              : "Live analysis is currently paused. Choose Preview comparison to inspect deterministic policy results."}
           </div>
         </div>
       )}
@@ -984,7 +984,7 @@ export function Workspace({
               role="status"
               className="rounded-[16px] border border-[#e6e6e6] bg-[#f7f3f8] p-5 text-sm"
             >
-              Sample comparison · calculated from deterministic policy math. No
+              Deterministic comparison · calculated from deterministic policy math. No
               AI or MCP run occurred. Booking is disabled in preview runs.
             </p>
           ) : (
@@ -1177,7 +1177,7 @@ export function Workspace({
                 <div>
                   <h4 className="font-sora text-[16px] text-[#1d1d1d]">
                     {proposal.runId.startsWith("preview-")
-                      ? "Sample evidence"
+                      ? "Comparison evidence"
                       : "Verified tool evidence"}
                   </h4>
                   <ul className="mt-2.5 space-y-2">

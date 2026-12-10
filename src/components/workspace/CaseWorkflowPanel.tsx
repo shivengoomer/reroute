@@ -198,7 +198,7 @@ export function CaseWorkflowPanel({
             {stage === "closed"
               ? "Verified outcome"
               : isDemo
-                ? "Seeded example"
+                ? "Imported record"
                 : "Human checkpoints"}
           </span>
         </div>

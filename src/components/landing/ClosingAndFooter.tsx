@@ -1,11 +1,12 @@
+import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 
 const FOOTER_LINKS = [
-  { label: 'Overview', href: '#top' },
-  { label: 'Story', href: '#story' },
-  { label: 'Policy', href: '#policy' },
-  { label: 'Workspace', href: '#workspace' },
-  { label: 'FAQ', href: '#faq' },
+  { label: 'Overview', href: '/#top' },
+  { label: 'Policy', href: '/#policy' },
+  { label: 'Console', href: '/console' },
+  { label: 'Evals', href: '/evals' },
+  { label: 'Sign in', href: '/login' },
 ] as const;
 
 export function ClosingAndFooter() {
@@ -22,13 +23,13 @@ export function ClosingAndFooter() {
               disruptions before you approve anything.
             </p>
             <div className="mt-8">
-              <a
-                href="#workspace"
+              <Link
+                href="/console"
                 className="cta-primary-pill inline-flex h-12 items-center justify-center gap-2 px-7 text-[15px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#151515]"
               >
-                Try a shipment
+                Open console
                 <ArrowUpRight className="size-4 opacity-80" aria-hidden="true" />
-              </a>
+              </Link>
             </div>
           </div>
         </div>
@@ -37,8 +38,8 @@ export function ClosingAndFooter() {
       <footer className="border-t border-[#f0f0f0] bg-white pt-14 pb-12">
         <div className="mx-auto flex max-w-[1440px] flex-col gap-8 px-4 md:flex-row md:items-start md:justify-between md:px-12">
           <div className="max-w-[360px]">
-            <a
-              href="#top"
+            <Link
+              href="/#top"
               className="inline-flex items-center gap-2.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#151515]"
             >
               <span className="flex size-7 items-center justify-center rounded-lg bg-[#151515]">
@@ -62,7 +63,7 @@ export function ClosingAndFooter() {
               <span className="font-sora text-[16px] tracking-[-0.015em] text-[#151515]">
                 Reroute
               </span>
-            </a>
+            </Link>
             <p className="mt-3 text-[14px] leading-[1.6] text-[#646567]">
               Shipment recovery and SLA trade-off analysis built to keep the final booking
               decision with you.
@@ -74,13 +75,13 @@ export function ClosingAndFooter() {
             className="flex flex-wrap items-center gap-x-7 gap-y-3 pt-1"
           >
             {FOOTER_LINKS.map((item) => (
-              <a
+              <Link
                 key={item.href}
                 href={item.href}
                 className="rounded-sm text-[14px] font-medium text-[#646567] transition-colors hover:text-[#151515] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#151515]"
               >
                 {item.label}
-              </a>
+              </Link>
             ))}
           </nav>
         </div>

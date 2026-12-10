@@ -544,7 +544,7 @@ export function ShipmentForm({
           </h1>
           <p className="mt-1.5 text-[14px] text-[#696969]">
             {loadedShipment.source === "example"
-              ? "Seeded example scenarios are read-only."
+              ? "Imported record scenarios are read-only."
               : "Archived shipments are locked and cannot be modified or analyzed."}
           </p>
         </div>

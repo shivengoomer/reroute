@@ -1,5 +1,4 @@
 import {
-  getAuthUserFromRequest,
   requireUser,
   requirePermission,
 } from "@/lib/auth";
@@ -10,10 +9,10 @@ import { assertOrigin } from "@/lib/security";
 import { readJson, errorResponse } from "@/lib/http";
 export async function GET(request: Request) {
   try {
-    const user = await getAuthUserFromRequest(request);
+    const user = await requireUser(request);
     return Response.json({
       settings: await getSettings(user),
-      mode: user ? "workspace" : "demo",
+      mode: "workspace",
     });
   } catch (error) {
     return errorResponse(error);

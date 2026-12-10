@@ -7,8 +7,8 @@ import { validateEnv } from "../src/lib/env";
 import { centsToDollars, dollarsToCents, formatUsd } from "../src/lib/money";
 import { evaluatePolicy } from "../src/lib/policy";
 
-test("phase1: all six PLAN.md scenarios match expected decisions and routes", () => {
-  assert.equal(policyScenarios.length, 6);
+test("phase1: all seeded scenarios match expected decisions and routes", () => {
+  assert.equal(policyScenarios.length, 7);
   for (const scenario of policyScenarios) {
     const expected = PHASE1_EXPECTED[scenario.id];
     assert.ok(expected, `Missing expected entry for ${scenario.id}`);

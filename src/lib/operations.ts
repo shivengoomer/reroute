@@ -23,8 +23,8 @@ import {
 } from "./saas-contracts";
 import type { Claims } from "./security";
 export const defaultSettings: WorkspaceSettings = {
-  workspaceName: "Demo workspace",
-  operatorName: "Guest operator",
+  workspaceName: "Your workspace",
+  operatorName: "Coordinator",
   timezone: "UTC",
   currency: "USD",
   defaultBudgetCents: 450000,
@@ -147,7 +147,7 @@ export async function audit(
   );
 }
 export async function listShipments(user: AppUser | null) {
-  if (!user) return demoShipments();
+  if (!user) throw new ServiceError("Sign in to access your workspace.",401);
   const { shipments } = await database();
   return (
     await shipments
@@ -158,11 +158,7 @@ export async function listShipments(user: AppUser | null) {
   ).map(shipmentView);
 }
 export async function getShipment(id: string, user: AppUser | null) {
-  if (!user) {
-    const sample = demoShipments().find((s) => s.id === id);
-    if (!sample) throw new ServiceError("Shipment not found.", 404);
-    return sample;
-  }
+  if(!user) throw new ServiceError("Sign in to access this case.",401);
   const { shipments } = await database();
   const doc = await shipments.findOne({
     _id: id,
@@ -337,7 +333,8 @@ export async function beginRun(
     _id: scenarioId,
     workspaceId: user.workspaceId,
   });
-  const snapshot = saved ? shipmentScenario(saved) : getScenario(scenarioId);
+  if(!saved) throw new ServiceError("Case not found.",404);
+  const snapshot = shipmentScenario(saved);
   if (saved?.status === "archived" || saved?.status === "booked")
     throw new ServiceError("This shipment is archived or already booked.", 409);
   if (saved) assertFactsVerified(saved);

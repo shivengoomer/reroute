@@ -2,10 +2,34 @@ import type { Route, RouteCost, Scenario, DecisionReport } from "./contracts";
 import type { PolicyOption, PolicyResult, PolicyScenario } from "./schemas";
 import { assertIntCents } from "./money";
 
+export function computeSlaPenaltyCents(args: {
+  etaDays: number;
+  deadlineDays: number;
+  penaltyPerDayCents: number;
+  graceDays?: number;
+  penaltyCapCents?: number | null;
+}): number {
+  const perDay = assertIntCents(args.penaltyPerDayCents, "penaltyPerDayCents");
+  const graceDays = Math.max(0, Math.trunc(args.graceDays ?? 0));
+  const lateDays = Math.max(0, args.etaDays - args.deadlineDays);
+  const billableDays = Math.max(0, lateDays - graceDays);
+  const uncapped = billableDays * perDay;
+  if (args.penaltyCapCents === null || args.penaltyCapCents === undefined) {
+    return uncapped;
+  }
+  const cap = assertIntCents(args.penaltyCapCents, "penaltyCapCents");
+  return Math.min(cap, uncapped);
+}
+
 export function evaluatePolicy(scenario: PolicyScenario): PolicyResult {
   const penalty = (etaDays: number) =>
-    Math.max(0, etaDays - scenario.deadlineDays) *
-    assertIntCents(scenario.penaltyPerDayCents, "penaltyPerDayCents");
+    computeSlaPenaltyCents({
+      etaDays,
+      deadlineDays: scenario.deadlineDays,
+      penaltyPerDayCents: scenario.penaltyPerDayCents,
+      graceDays: scenario.graceDays,
+      penaltyCapCents: scenario.penaltyCapCents,
+    });
 
   const holdBaseline = penalty(scenario.currentEtaDays);
 
@@ -79,7 +103,16 @@ export function estimate(scenario: Scenario, route?: Route): RouteCost {
   const etaDays = route?.etaDays ?? scenario.shipment.currentEtaDays;
   const bookingCostCents = cents(route?.costUsd ?? 0);
   const lateDays = Math.max(0, etaDays - scenario.shipment.deadlineDay);
-  const penaltyCents = lateDays * cents(scenario.sla.penaltyPerDayUsd);
+  const penaltyCents = computeSlaPenaltyCents({
+    etaDays,
+    deadlineDays: scenario.shipment.deadlineDay,
+    penaltyPerDayCents: cents(scenario.sla.penaltyPerDayUsd),
+    graceDays: scenario.sla.graceDays,
+    penaltyCapCents:
+      scenario.sla.penaltyCapUsd === null || scenario.sla.penaltyCapUsd === undefined
+        ? null
+        : cents(scenario.sla.penaltyCapUsd),
+  });
   return {
     routeId: route?.id ?? "current",
     carrier: route?.carrier ?? "Current carrier",
@@ -101,6 +134,11 @@ export function compare(scenario: Scenario) {
     deadlineDays: scenario.shipment.deadlineDay,
     currentEtaDays: scenario.shipment.currentEtaDays,
     penaltyPerDayCents: cents(scenario.sla.penaltyPerDayUsd),
+    graceDays: scenario.sla.graceDays,
+    penaltyCapCents:
+      scenario.sla.penaltyCapUsd === null || scenario.sla.penaltyCapUsd === undefined
+        ? null
+        : cents(scenario.sla.penaltyCapUsd),
     budgetCapCents: cents(scenario.sla.budgetCapUsd),
     routes: scenario.routes.map((r) => ({
       id: r.id,

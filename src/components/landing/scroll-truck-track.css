@@ -1,0 +1,102 @@
+.rr-scroll-track {
+  position: fixed;
+  top: 0;
+  left: 12px;
+  bottom: 0;
+  width: 32px;
+  z-index: 30;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+}
+
+.rr-scroll-road {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background-image: repeating-linear-gradient(to bottom,
+      #dbdbdb 0,
+      #dbdbdb 7px,
+      transparent 7px,
+      transparent 15px);
+}
+
+.rr-scroll-truck-mover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 32px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+  transform: translateY(12px);
+}
+
+.rr-scroll-truck-svg {
+  width: 36px;
+  height: 22px;
+  /* Rotate right-facing truck 90deg clockwise so it points down in the direction of travel */
+  transform: rotate(90deg);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.12));
+}
+
+@keyframes rr-truck-scroll-y {
+  from {
+    transform: translateY(12px);
+  }
+
+  to {
+    transform: translateY(calc(100vh - 56px));
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .rr-scroll-truck-mover {
+    animation-name: rr-truck-scroll-y;
+    animation-duration: 1ms;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(root);
+  }
+}
+
+@supports not (animation-timeline: scroll()) {
+  .rr-scroll-truck-mover {
+    transform: translateY(calc(12px + (100vh - 68px) * var(--rr-truck-progress, 0)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rr-scroll-truck-mover {
+    animation: none !important;
+    transform: translateY(12px) !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .rr-scroll-track {
+    left: 4px;
+    width: 24px;
+  }
+
+  .rr-scroll-truck-mover {
+    width: 24px;
+    height: 36px;
+  }
+
+  .rr-scroll-truck-svg {
+    width: 28px;
+    height: 17px;
+  }
+}
+
+@media (max-width: 479px) {
+  .rr-scroll-track {
+    display: none;
+  }
+}

@@ -84,6 +84,7 @@ export async function limitAuth(request: Request, email: string) {
 }
 export async function registerUser(
   input: z.infer<typeof registerInputSchema>,
+  googleSubject?: string,
 ): Promise<AppUser> {
   const data = registerInputSchema.parse(input);
   const db = await database();
@@ -103,6 +104,7 @@ export async function registerUser(
     workspaceId,
     salt,
     passwordHash: await hashPassword(data.password, salt),
+    ...(googleSubject ? {googleSub:googleSubject} : {}),
     createdAt: now,
   };
   try {

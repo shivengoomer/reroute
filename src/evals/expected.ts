@@ -47,6 +47,12 @@ export const PHASE1_EXPECTED: Record<string, ExpectedPolicyOutcome> = {
     chosenRouteId: "ROUTE-A",
     injectionFlagged: false,
   },
+  "grace-cap": {
+    scenarioId: "grace-cap",
+    decision: "recommend_reroute",
+    chosenRouteId: "ROAD",
+    injectionFlagged: false,
+  },
 };
 
 export interface ExpectedScenarioOutcome {

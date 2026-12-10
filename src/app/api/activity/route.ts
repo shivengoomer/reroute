@@ -1,9 +1,9 @@
-import { getAuthUserFromRequest } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { database } from "@/lib/database";
 import { errorResponse } from "@/lib/http";
 export async function GET(request: Request) {
   try {
-    const user = await getAuthUserFromRequest(request);
+    const user = await requireUser(request);
     const activity = user
       ? (
           await (
@@ -15,7 +15,7 @@ export async function GET(request: Request) {
             .toArray()
         ).map(({ _id, ...event }) => ({ id: _id, ...event }))
       : [];
-    return Response.json({ activity, mode: user ? "workspace" : "demo" });
+    return Response.json({ activity, mode: "workspace" });
   } catch (error) {
     return errorResponse(error);
   }

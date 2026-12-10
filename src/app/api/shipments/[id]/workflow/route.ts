@@ -1,5 +1,4 @@
 import {
-  getAuthUserFromRequest,
   requireUser,
   requirePermission,
 } from "@/lib/auth";
@@ -12,7 +11,7 @@ export async function GET(request: Request, context: Context) {
   try {
     return Response.json(
       await getWorkflow(
-        await getAuthUserFromRequest(request),
+        await requireUser(request),
         (await context.params).id,
       ),
       { headers: { "Cache-Control": "no-store" } },
