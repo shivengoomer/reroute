@@ -5,11 +5,13 @@ import * as React from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
+  Calculator,
   CheckCircle2,
   FileText,
   Loader2,
   RefreshCw,
   ShieldAlert,
+  Sparkles,
   Terminal,
   XCircle,
 } from 'lucide-react';
@@ -19,6 +21,8 @@ import {
   formatDay,
   formatDecisionLabel,
   formatDurationMs,
+  formatEvidenceSourceLabel,
+  formatHumanProse,
 } from '@/frontend/format';
 import { fetchRunDetail, rejectRunProposal } from '@/frontend/saas-api';
 import type { RunDetail } from '@/lib/saas-contracts';
@@ -36,8 +40,23 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
+function formatRunStatusSummary(status: RunDetail['status']): string {
+  const map: Record<RunDetail['status'], string> = {
+    running: 'Analysis in progress',
+    needs_input: 'Needs more information',
+    awaiting_approval: 'Waiting for manager approval',
+    hold: 'Keep current route',
+    escalate: 'Escalated to manager',
+    booked: 'Simulated booking confirmed',
+    completed: 'Completed',
+    error: 'Needs attention',
+    cancelled: 'Stopped',
+  };
+  return map[status] ?? status.replaceAll('_', ' ');
+}
+
 export function RunDetailView({ runId }: { runId: string }) {
-  const { data, canMutate, isViewer, reload } = useWorkspace();
+  const { data, user, isViewer, reload } = useWorkspace();
 
   const [run, setRun] = React.useState<RunDetail | null>(null);
   const [loading, setLoading] = React.useState(true);
@@ -159,15 +178,28 @@ export function RunDetailView({ runId }: { runId: string }) {
   const timeZone = data?.settings.timezone;
   const shipment = data?.shipments.find((s) => s.id === run.shipmentId);
   const canReject =
-    canMutate && run.mode === 'live' && run.status === 'awaiting_approval';
+    user?.role === 'manager' && run.mode === 'live' && run.status === 'awaiting_approval';
+  const isAiRun = run.mode === 'live';
+  const chosenOption = run.proposal?.options.find(
+    (o) => o.routeId === (run.chosenRouteId ?? run.proposal?.report.chosenRouteId),
+  );
 
   return (
-    <div className="space-y-6">
-      {data?.shipments.some(s=>s.id===run.shipmentId) && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-secondary/30 p-4"><p className="text-sm">Continue the case through fact checks, quote approval and human outcome verification.</p><Button asChild variant="outline"><Link href={`/cases/${encodeURIComponent(run.shipmentId)}`}>Open case checkpoints</Link></Button></div>}
-      <div className="space-y-3 border-b border-[#efebef] pb-5">
+    <div className="mx-auto max-w-[1120px] space-y-6">
+      {data?.shipments.some(s=>s.id===run.shipmentId) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[#e6e4e0] bg-[#faf8f4] p-4">
+          <p className="text-sm text-[#524e49]">
+            Continue this case through fact checks, quote approval, and outcome verification.
+          </p>
+          <Button asChild variant="outline" className="rounded-full border-[#e2ded7] bg-white">
+            <Link href={`/cases/${encodeURIComponent(run.shipmentId)}`}>Open case checkpoints</Link>
+          </Button>
+        </div>
+      )}
+      <div className="space-y-3 border-b border-[#e6e4e1] pb-5">
         <Link
           href="/runs"
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#696969] hover:text-[#1d1d1d]"
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#615d59] hover:text-[#111111]"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
           Back to runs
@@ -176,23 +208,33 @@ export function RunDetailView({ runId }: { runId: string }) {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[13px] font-semibold text-[#696969]">
+              <span className="rounded-full bg-[#f3f1ed] px-2.5 py-0.5 font-mono text-[12px] font-semibold text-[#111111]">
                 {run.shipmentReference}
+              </span>
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-medium ${
+                  isAiRun
+                    ? 'border-[#d6e4de] bg-[#eef6f2] text-[#245d4b]'
+                    : 'border-[#e2ded7] bg-[#faf8f4] text-[#524e49]'
+                }`}
+              >
+                {isAiRun ? (
+                  <Sparkles className="size-3" aria-hidden="true" />
+                ) : (
+                  <Calculator className="size-3" aria-hidden="true" />
+                )}
+                {isAiRun ? 'Analyzed by AI' : 'Policy cost check (no AI)'}
               </span>
               <RunStatusBadge status={run.status} />
               <DecisionBadge decision={run.decision} />
-              <span className="rounded-[8px] border border-[#e6e6e6] bg-[#f7f3f8] px-2 py-0.5 text-[11.5px] font-medium text-[#1d1d1d]">
-                {run.mode}
-              </span>
             </div>
-            <h1 className="mt-2 font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#1d1d1d] sm:text-[32px]">
+            <h1 className="mt-2.5 font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#111111] sm:text-[32px]">
               {run.title}
             </h1>
-            <p className="mt-1 text-[14px] text-[#696969]">
-              Run ID <code className="font-mono">{run.id}</code> · Created{' '}
-              {formatDateTime(run.createdAt, timeZone)}
+            <p className="mt-1.5 text-[13.5px] text-[#615d59]">
+              Created {formatDateTime(run.createdAt, timeZone)}
               {run.completedAt
-                ? ` · Completed ${formatDateTime(run.completedAt, timeZone)}`
+                ? ` · Finished ${formatDateTime(run.completedAt, timeZone)}`
                 : ''}
             </p>
           </div>
@@ -200,18 +242,18 @@ export function RunDetailView({ runId }: { runId: string }) {
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href={`/cases/${encodeURIComponent(run.shipmentId)}`}
-              className="inline-flex h-10 items-center rounded-full border border-[#d8d0d9] bg-white px-4 text-[13px] font-medium text-[#1d1d1d] hover:bg-[#f7f3f8]"
+              className="inline-flex h-10 items-center rounded-full border border-[#e2ded7] bg-white px-4 text-[13px] font-medium text-[#111111] hover:bg-[#f7f5f2]"
             >
-              View shipment
+              Open recovery case
             </Link>
 
             {!isViewer && (
               <Link
                 href={`/cases/${encodeURIComponent(run.shipmentId)}?run=${encodeURIComponent(run.id)}`}
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#151515] px-5 text-[14px] font-semibold text-white hover:bg-black"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-[#111111] px-5 text-[13px] font-semibold text-white hover:bg-[#2a2a2a]"
               >
                 <Terminal className="size-4" aria-hidden="true" />
-                {canReject ? 'Review & approve in console' : 'Restore in console'}
+                {canReject ? 'Review route and price' : 'Open case investigation'}
               </Link>
             )}
 
@@ -233,30 +275,67 @@ export function RunDetailView({ runId }: { runId: string }) {
         </div>
       </div>
 
-      {/* Telemetry Summary */}
-      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <div className="rounded-[16px] border border-[#efebef] bg-[#fcfafc] p-4">
-          <dt className="text-[12px] font-medium text-[#696969]">Duration</dt>
-          <dd className="mt-1 font-sora text-[18px] text-[#1d1d1d]">
-            {formatDurationMs(run.durationMs)}
+      {/* Plain-English Summary Strip */}
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-[16px] border border-[#e6e4e0] bg-white p-4">
+          <dt className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#7a746b]">
+            Analyzed by
+          </dt>
+          <dd className="mt-1 text-[15px] font-semibold text-[#111111]">
+            {isAiRun ? 'AI assistant' : 'Policy rules'}
+          </dd>
+          <dd className="mt-0.5 text-[12px] text-[#615d59]">
+            Completed in {formatDurationMs(run.durationMs)}
           </dd>
         </div>
-        <div className="rounded-[16px] border border-[#efebef] bg-[#fcfafc] p-4">
-          <dt className="text-[12px] font-medium text-[#696969]">Input tokens</dt>
-          <dd className="mt-1 font-sora text-[18px] text-[#1d1d1d]">
-            {run.inputTokens.toLocaleString()}
+
+        <div className="rounded-[16px] border border-[#e6e4e0] bg-white p-4">
+          <dt className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#7a746b]">
+            Recommended option
+          </dt>
+          <dd className="mt-1 truncate text-[15px] font-semibold text-[#111111]">
+            {chosenOption
+              ? chosenOption.carrier
+              : run.decision === 'hold'
+                ? 'Keep current route'
+                : run.decision === 'escalate'
+                  ? 'Escalate to manager'
+                  : '—'}
+          </dd>
+          <dd className="mt-0.5 font-mono text-[12px] text-[#615d59]">
+            {run.chosenRouteId
+              ? `Lane ${run.chosenRouteId}`
+              : run.decision
+                ? formatDecisionLabel(run.decision)
+                : 'Pending'}
           </dd>
         </div>
-        <div className="rounded-[16px] border border-[#efebef] bg-[#fcfafc] p-4">
-          <dt className="text-[12px] font-medium text-[#696969]">Output tokens</dt>
-          <dd className="mt-1 font-sora text-[18px] text-[#1d1d1d]">
-            {run.outputTokens.toLocaleString()}
+
+        <div className="rounded-[16px] border border-[#e6e4e0] bg-white p-4">
+          <dt className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#7a746b]">
+            Estimated savings
+          </dt>
+          <dd
+            className={`mt-1 font-mono text-[18px] font-semibold tabular-nums ${
+              (run.proposal?.savingsCents ?? 0) > 0 ? 'text-[#245d4b]' : 'text-[#111111]'
+            }`}
+          >
+            {run.proposal ? formatCentsExact(run.proposal.savingsCents) : '—'}
+          </dd>
+          <dd className="mt-0.5 text-[12px] text-[#615d59]">
+            vs. staying on delayed route
           </dd>
         </div>
-        <div className="rounded-[16px] border border-[#efebef] bg-[#fcfafc] p-4">
-          <dt className="text-[12px] font-medium text-[#696969]">Chosen route</dt>
-          <dd className="mt-1 font-mono text-[16px] font-semibold text-[#1d1d1d]">
-            {run.chosenRouteId ?? '—'}
+
+        <div className="rounded-[16px] border border-[#e6e4e0] bg-white p-4">
+          <dt className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#7a746b]">
+            Current status
+          </dt>
+          <dd className="mt-1 text-[15px] font-semibold text-[#111111]">
+            {run.booking ? 'Booking confirmed' : formatRunStatusSummary(run.status)}
+          </dd>
+          <dd className="mt-0.5 text-[12px] text-[#615d59]">
+            {run.booking ? 'Simulated confirmation saved' : 'Verified on server'}
           </dd>
         </div>
       </dl>
@@ -313,21 +392,21 @@ export function RunDetailView({ runId }: { runId: string }) {
             </div>
           )}
 
-          <section className="rounded-[16px] border border-[#e6e6e6] bg-white p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#efebef] pb-4">
+          <section className="rounded-[18px] border border-[#e6e4e0] bg-white p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#efede9] pb-4">
               <div>
-                <p className="text-[12px] font-semibold text-[#696969]">
+                <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#7a746b]">
                   {formatDecisionLabel(run.proposal.report.decision)}
                 </p>
-                <h2 className="mt-1 font-sora text-[22px] text-[#1d1d1d]">
-                  Decision rationale &amp; evidence
+                <h2 className="mt-1 font-sora text-[22px] text-[#111111]">
+                  Why this option was chosen
                 </h2>
               </div>
-              <div className="rounded-[12px] border border-[#efebef] bg-[#fcfafc] px-4 py-2 text-right">
-                <div className="text-[11.5px] text-[#696969]">
-                  Net savings vs. baseline
+              <div className="rounded-xl border border-[#e6e4e0] bg-[#faf8f4] px-4 py-2 text-right">
+                <div className="text-[11.5px] text-[#615d59]">
+                  Net savings vs. waiting
                 </div>
-                <div className="font-sora text-[18px] text-[#1d1d1d]">
+                <div className="font-mono text-[18px] font-semibold tabular-nums text-[#245d4b]">
                   {formatCentsExact(run.proposal.savingsCents)}
                 </div>
               </div>
@@ -335,40 +414,48 @@ export function RunDetailView({ runId }: { runId: string }) {
 
             <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
               <div className="lg:col-span-7 space-y-4">
-                <p className="text-[14px] leading-[1.65] text-[#454245]">
-                  {run.proposal.report.rationale}
+                <p className="text-[14.5px] leading-[1.65] text-[#3d3a36] first-letter:uppercase">
+                  {formatHumanProse(run.proposal.report.rationale)}
                 </p>
-                <ul className="space-y-2">
-                  {run.proposal.report.evidence.map((ev, idx) => (
-                    <li
-                      key={idx}
-                      className="flex items-start gap-2.5 rounded-[12px] border border-[#efebef] bg-[#fcfafc] px-3.5 py-2.5 text-[13px]"
-                    >
-                      <code className="shrink-0 rounded-md border border-[#e6e6e6] bg-white px-1.5 py-0.5 font-mono text-[11.5px] font-semibold text-[#1d1d1d]">
-                        {ev.tool}
-                      </code>
-                      <span className="text-[#454245]">{ev.fact}</span>
-                    </li>
-                  ))}
-                </ul>
+                <div>
+                  <h3 className="mb-2.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#7a746b]">
+                    Checked facts &amp; sources
+                  </h3>
+                  <ul className="space-y-2">
+                    {run.proposal.report.evidence.map((ev, idx) => (
+                      <li
+                        key={idx}
+                        className="flex items-start gap-2.5 rounded-xl border border-[#ece9e4] bg-[#faf8f4] px-3.5 py-2.5 text-[13px]"
+                      >
+                        <span
+                          title={ev.tool}
+                          className="shrink-0 rounded-md border border-[#e2ded7] bg-white px-2 py-0.5 text-[11.5px] font-semibold text-[#111111]"
+                        >
+                          {formatEvidenceSourceLabel(ev.tool)}
+                        </span>
+                        <span className="text-[#3d3a36]">{formatHumanProse(ev.fact)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
 
               <div className="lg:col-span-5 space-y-4">
                 {run.proposal.report.customerNoticeDraft && (
-                  <div className="rounded-[12px] border border-[#efebef] bg-[#f7f3f8] p-4">
-                    <div className="flex items-center gap-2 text-[13px] font-semibold text-[#1d1d1d]">
-                      <FileText className="size-4 text-[#006772]" aria-hidden="true" />
-                      Customer notice draft
+                  <div className="rounded-xl border border-[#e6e4e0] bg-[#faf8f4] p-4">
+                    <div className="flex items-center gap-2 text-[13px] font-semibold text-[#111111]">
+                      <FileText className="size-4 text-[#245d4b]" aria-hidden="true" />
+                      Suggested customer update
                     </div>
-                    <p className="mt-2 whitespace-pre-wrap text-[13px] leading-[1.6] text-[#454245]">
+                    <p className="mt-2 whitespace-pre-wrap text-[13px] leading-[1.6] text-[#524e49]">
                       {run.proposal.report.customerNoticeDraft}
                     </p>
                   </div>
                 )}
 
                 {run.proposal.report.risks.length > 0 && (
-                  <div className="rounded-[12px] border border-[#bba7bc]/40 bg-[#f4ede4] p-4 text-[13px] text-[#696969]">
-                    <div className="font-semibold text-[#1d1d1d]">Risks</div>
+                  <div className="rounded-xl border border-[#e8dcc8] bg-[#fdf9f0] p-4 text-[13px] text-[#5c4a2b]">
+                    <div className="font-semibold text-[#111111]">Things to watch out for</div>
                     <ul className="mt-1.5 list-disc pl-4 space-y-1">
                       {run.proposal.report.risks.map((risk, idx) => (
                         <li key={idx}>{risk}</li>
@@ -401,6 +488,19 @@ export function RunDetailView({ runId }: { runId: string }) {
           No structured proposal was persisted for this run.
         </div>
       )}
+
+      <details className="rounded-[16px] border border-[#e6e4e0] bg-[#faf8f4] px-4 py-3 text-xs text-[#615d59]">
+        <summary className="cursor-pointer font-medium text-[#3d3a36]">
+          Technical details
+        </summary>
+        <div className="mt-2.5 flex flex-wrap gap-x-6 gap-y-1.5 font-mono text-[11.5px]">
+          <span>Run ID: {run.id}</span>
+          <span>Mode: {run.mode}</span>
+          <span>Input tokens: {run.inputTokens.toLocaleString()}</span>
+          <span>Output tokens: {run.outputTokens.toLocaleString()}</span>
+          <span>Duration: {formatDurationMs(run.durationMs)}</span>
+        </div>
+      </details>
 
       {/* Reject Dialog */}
       <Dialog open={rejectOpen} onOpenChange={setRejectOpen}>

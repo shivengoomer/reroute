@@ -121,7 +121,8 @@ export function TierBadge({ tier }: { tier: "standard" | "priority" }) {
   );
 }
 
-export function SourceBadge({ source }: { source: "example" | "workspace" }) {
+const sourceLabels = { example: "Imported record", workspace: "Private record", practice: "Practice case" } as const;
+export function SourceBadge({ source }: { source: keyof typeof sourceLabels }) {
   return (
     <Badge
       variant="outline"
@@ -131,7 +132,7 @@ export function SourceBadge({ source }: { source: "example" | "workspace" }) {
           : "rounded-[8px] border-[#e6e6e6] bg-[#f7f3f8] px-2 py-0.5 text-[11.5px] font-medium text-[#696969]"
       }
     >
-      {source === "workspace" ? "Private record" : "Imported record"}
+      {sourceLabels[source]}
     </Badge>
   );
 }

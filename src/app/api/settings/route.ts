@@ -22,7 +22,7 @@ export async function PATCH(request: Request) {
   try {
     assertOrigin(request);
     const user = await requireUser(request);
-    requirePermission(user, "write");
+    requirePermission(user, "manage_settings");
     const settings = settingsSchema.parse(await readJson(request));
     const db = await database();
     await db.workspaces.updateOne(

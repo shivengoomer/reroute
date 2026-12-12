@@ -103,3 +103,21 @@ Chosen: local optimized MP4 films with mobile variants, CSS hero zoom, an opt-in
 Alternatives: extracting large frame sequences, an external video host, or loading a full animation library.
 Why: the three desktop films total about 1.9 MB, the page can keep real text and interactive budget controls, and no extra service or dependency is needed. Palette and motion were reviewed with Antigravity.
 Trade-off: source clips restart at their native boundaries; looping is not claimed to be seamless. Reduced-motion users see posters. WebGL absence leaves the warm static hero atmosphere. Visible video overlays were removed at the owner's explicit request.
+
+## Start with the shipment exception
+
+The dashboard offers a new case and a one-click walkthrough. Intake calls out the facts a coordinator needs to bring. Inside a case, cost comparison and AI review are separate actions with clear outcomes. Manager approval and outcome verification stay on the same case. Tool details remain available in an expandable section.
+
+[project44 exception resolution](https://support.project44.com/hc/en-us/articles/4879180566941-How-to-Solve-an-Exception) informed the review, action, and resolution sequence. [Flexport shipment details](https://www.flexport.com/videos/shipment-details/) informed plain-language status and making the responsible person’s next action visible.
+
+## Separate case and transport status
+
+A case status records progress through human verification, analysis and approval. Transport status describes the shipment. A single MongoDB transaction updates case status and appends the actor and timestamp to History. Existing shipments derive their starting case status from saved workflow records.
+
+## Isolated demo role handoff
+
+The walkthrough uses native sessions and creates a separate workspace for each visitor. Only the walkthrough provides a switch to its demo manager. The application still uses the same server-side approval and simulated booking checks as an operational workspace.
+
+## Workspace invitations and active roles
+
+Managers share email-bound invitation links directly. MongoDB stores the token hash and expiry, and the acceptance transaction consumes the link when it adds the membership. Existing accounts keep their original workspace. Sessions record the active workspace, and the server reloads its current role on each request. This keeps permissions local to the workspace and allows role changes to take effect in existing sessions.

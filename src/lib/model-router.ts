@@ -1,4 +1,4 @@
-import { APICallError, type LanguageModel } from "ai";
+import { APICallError, RetryError, type LanguageModel } from "ai";
 import { createGroq } from "@ai-sdk/groq";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { ServiceError } from "./http";
@@ -34,7 +34,12 @@ export function modelRoutes(
     routes.push({ provider: "groq", model: env.GROQ_FALLBACK_MODEL });
   return routes.slice(0, 2);
 }
-export function providerFailure(error: unknown) {
+export function providerStatus(error: unknown) {
+  const original = RetryError.isInstance(error) ? error.lastError : error;
+  return APICallError.isInstance(original) ? original.statusCode : undefined;
+}
+export function providerFailure(error: unknown): boolean {
+  if (RetryError.isInstance(error)) return providerFailure(error.lastError);
   if (APICallError.isInstance(error))
     return (
       error.statusCode === 401 ||

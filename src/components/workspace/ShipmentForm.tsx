@@ -348,6 +348,8 @@ export function ShipmentForm({
       currentEtaDays,
       customerTier: effectiveDraft.customerTier,
       penaltyPerDayCents,
+      ...(loadedShipment?.penaltyCapCents === undefined ? {} : { penaltyCapCents: loadedShipment.penaltyCapCents }),
+      ...(loadedShipment?.carrier ? { carrier: loadedShipment.carrier } : {}),
       budgetCapCents,
       disruptionSummary: effectiveDraft.disruptionSummary.trim(),
       carrierNote: effectiveDraft.carrierNote,
@@ -574,8 +576,9 @@ export function ShipmentForm({
               : "New shipment recovery case"}
           </h1>
           <p className="mt-1 text-[14px] text-[#696969]">
-            Dollar amounts are converted to integer cents on submission. Server
-            policy determines all routing verdicts.
+            {mode === "edit"
+              ? "Save corrections, then verify the updated facts in the case. Older proposals expire when shipment facts change."
+              : "Enter the shipment details and at least one alternate carrier quote. Then review and verify the saved facts before comparing routes."}
           </p>
         </div>
 
@@ -598,7 +601,7 @@ export function ShipmentForm({
             />
             <div>
               <strong className="font-semibold text-[#1d1d1d]">
-                Version conflict (409):
+                Shipment changed while you were editing
               </strong>{" "}
               This shipment was modified after you opened it. Reload the latest
               version and review your changes before saving.
@@ -619,7 +622,9 @@ export function ShipmentForm({
       {submitError && !conflictDetected && (
         <div
           role="alert"
-          className="rounded-[12px] border border-[#cc4117]/40 bg-[#fff1ec] px-4 py-3 text-[14px] font-medium text-[#a93210]"
+          tabIndex={-1}
+          ref={(element) => { element?.focus(); }}
+          className="scroll-mt-24 rounded-[12px] border border-[#cc4117]/40 bg-[#fff1ec] px-4 py-3 text-[14px] font-medium text-[#a93210]"
         >
           {submitError}
         </div>
@@ -1087,7 +1092,7 @@ export function ShipmentForm({
             ) : (
               <>
                 <Save className="size-4" aria-hidden="true" />
-                {mode === "edit" ? "Save changes" : "Create shipment"}
+                {mode === "edit" ? "Save and review changes" : "Create case and review facts"}
               </>
             )}
           </Button>

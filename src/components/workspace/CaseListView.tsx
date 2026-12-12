@@ -2,11 +2,16 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { z } from "zod";
+import { practiceCaseFor, practiceCases } from "@/data/practice-cases";
+import { fetchJson } from "@/frontend/saas-api";
 import type { ColumnDef } from "@tanstack/react-table";
-import { DataTable, SortableHeader } from "@/components/ui/data-table";
+import { DataTable } from "@/components/ui/data-table";
 import {
   AlertTriangle,
   ArrowRight,
+  CircleCheckBig,
+  ClipboardCheck,
   Filter,
   FolderOpen,
   Plus,
@@ -71,7 +76,7 @@ const STAGE_META: Record<
     badgeClass: "border-[#f3d4a0] bg-[#fff8eb] text-[#8a5200]",
   },
   ready: {
-    label: "Ready for AI",
+    label: "Ready to compare",
     badgeClass: "border-[#d6e4f5] bg-[#f3f8ff] text-[#1d4e89]",
   },
   running: {
@@ -105,7 +110,7 @@ const FILTER_LABELS: Record<StageFilter, string> = {
   all: "All stages",
   verify_facts: "Verify facts",
   needs_input: "Needs input",
-  ready: "Ready for AI",
+  ready: "Ready to compare",
   running: "Analyzing",
   review_decision: "Review decision",
   awaiting_approval: "Awaiting approval",
@@ -132,6 +137,39 @@ export function CaseListView() {
     useWorkspace();
   const [search, setSearch] = useState("");
   const [stageFilter, setStageFilter] = useState<StageFilter>("open");
+  const [practiceOnly, setPracticeOnly] = useState(false);
+  const [addingPractice, setAddingPractice] = useState(false);
+  const [practiceError, setPracticeError] = useState<string | null>(null);
+  const [practiceStatus, setPracticeStatus] = useState<string | null>(null);
+
+  async function addPracticeCases() {
+    if (addingPractice) return;
+    if (practiceStatus) {
+      setSearch("");
+      setStageFilter("all");
+      setPracticeOnly(true);
+      return;
+    }
+    setAddingPractice(true);
+    setPracticeError(null);
+    try {
+      const result = await fetchJson(
+        "/api/shipments/practice",
+        { method: "POST" },
+        z.object({ cases: z.array(z.object({ id: z.string() })) }),
+      );
+      await reload();
+      setSearch("");
+      setPracticeOnly(true);
+      setStageFilter("all");
+      setPracticeStatus(`${result.cases.length} practice cases are ready to open.`);
+    } catch (err) {
+      setPracticeError(err instanceof Error ? err.message : "Could not add practice cases. Try again.");
+    } finally {
+      setAddingPractice(false);
+    }
+  }
+
 
   const casesWithStage = useMemo<CaseRow[]>(() => {
     if (!data) return [];
@@ -182,6 +220,7 @@ export function CaseListView() {
   const filteredCases = useMemo(() => {
     const query = search.trim().toLowerCase();
     return casesWithStage.filter(({ shipment, stage }) => {
+      if (practiceOnly && !practiceCaseFor(shipment.id)) return false;
       if (stageFilter === "open") {
         if (stage === "closed" || stage === "archived") return false;
       } else if (stageFilter !== "all" && stage !== stageFilter) {
@@ -196,19 +235,15 @@ export function CaseListView() {
         shipment.destination.toLowerCase().includes(query)
       );
     });
-  }, [casesWithStage, search, stageFilter]);
+  }, [casesWithStage, practiceOnly, search, stageFilter]);
 
   const caseColumns = useMemo<ColumnDef<CaseRow>[]>(
     () => [
       {
         id: "reference",
         accessorFn: (row) => `${row.shipment.reference} ${row.shipment.customerName}`,
-        header: ({ column }) => (
-          <SortableHeader
-            label="Case / customer"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          />
-        ),
+        header: "Case / customer",
+        enableHiding: false,
         cell: ({ row }) => {
           const { shipment } = row.original;
           const caseHref = `/cases/${encodeURIComponent(shipment.id)}`;
@@ -221,7 +256,7 @@ export function CaseListView() {
                 >
                   {shipment.reference}
                 </Link>
-                <SourceBadge source={shipment.source} />
+                <SourceBadge source={practiceCaseFor(shipment.id) ? "practice" : shipment.source} />
                 <TierBadge tier={shipment.customerTier} />
               </div>
               <div className="text-xs text-[#555555]">{shipment.customerName}</div>
@@ -244,12 +279,8 @@ export function CaseListView() {
       {
         id: "stage",
         accessorFn: (row) => STAGE_META[row.stage].label,
-        header: ({ column }) => (
-          <SortableHeader
-            label="Next step"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          />
-        ),
+        header: "Next step",
+        enableHiding: false,
         cell: ({ row }) => {
           const { shipment, stage } = row.original;
           const stageMeta = STAGE_META[stage];
@@ -271,12 +302,7 @@ export function CaseListView() {
       {
         id: "eta",
         accessorFn: (row) => row.shipment.currentEtaDays,
-        header: ({ column }) => (
-          <SortableHeader
-            label="Deadline / ETA"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          />
-        ),
+        header: "Deadline / ETA",
         cell: ({ row }) => {
           const { shipment } = row.original;
           const delayDays = Math.max(
@@ -302,12 +328,7 @@ export function CaseListView() {
       {
         id: "budget",
         accessorFn: (row) => row.shipment.budgetCapCents,
-        header: ({ column }) => (
-          <SortableHeader
-            label="Budget"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          />
-        ),
+        header: "Budget",
         cell: ({ row }) => {
           const { shipment } = row.original;
           return (
@@ -324,14 +345,15 @@ export function CaseListView() {
       },
       {
         id: "action",
-        header: () => <span className="block text-right">Action</span>,
+        header: "Actions",
+        enableHiding: false,
         cell: ({ row }) => (
           <div className="text-right">
             <Link
               href={`/cases/${encodeURIComponent(row.original.shipment.id)}`}
               className="clay-pill-light inline-flex h-8 items-center justify-center gap-1 px-3.5 text-xs font-medium"
             >
-              Open case
+              {row.original.stage === "closed" || row.original.stage === "archived" ? "View case" : STAGE_META[row.original.stage].label}
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
@@ -384,17 +406,23 @@ export function CaseListView() {
   }
 
   const hiddenClosedCount = filterCounts.closed + filterCounts.archived;
+  const statTiles = [
+    { filter: "open" as StageFilter, label: "Open cases", value: filterCounts.open, icon: FolderOpen, tone: "bg-[#eef6f3] text-[#256257]" },
+    { filter: "needs_input" as StageFilter, label: "Needs input", value: filterCounts.needs_input, icon: AlertTriangle, tone: "bg-[#fdf4e3] text-[#8a5200]" },
+    { filter: "awaiting_approval" as StageFilter, label: "Awaiting approval", value: filterCounts.awaiting_approval, icon: ClipboardCheck, tone: "bg-[#fdf2f8] text-[#831843]" },
+    { filter: "closed" as StageFilter, label: "Closed", value: filterCounts.closed, icon: CircleCheckBig, tone: "bg-[#f2f0ea] text-[#555555]" },
+  ];
   const clearFilters = () => {
     setSearch("");
     setStageFilter("all");
   };
 
   return (
-    <div className="space-y-6">
+    <div className="fade-up space-y-6">
       <div className="flex flex-col gap-4 border-b border-[#E5E2DC] pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight text-[#111111]">
+            <h1 className="font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#111111] sm:text-[32px]">
               Recovery cases
             </h1>
             {isDemo ? (
@@ -415,15 +443,14 @@ export function CaseListView() {
             ) : null}
           </div>
           <p className="text-sm text-[#555555]">
-            Inspect each case to verify facts, run AI investigation, and track
-            approval status.
+            Find a shipment by reference, customer or route. Use the stage filter to see which cases need verification, approval or follow-up.
           </p>
         </div>
 
         {canMutate ? (
           <Link
             href="/intake"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#111111] px-5 text-sm font-medium text-white transition-colors hover:bg-[#000000] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] focus-visible:ring-offset-2"
+            className="hidden h-10 items-center justify-center gap-2 rounded-full bg-[#111111] px-5 text-sm font-medium text-white transition-colors hover:bg-[#000000] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] focus-visible:ring-offset-2 sm:inline-flex"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             New recovery case
@@ -528,6 +555,31 @@ export function CaseListView() {
         </CardContent>
       </Card>
 
+      {casesWithStage.length > 0 && (
+        <section aria-label="Case summary" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          {statTiles.map(({ filter, label, value, icon: Icon, tone }) => {
+            const active = stageFilter === filter;
+            return (
+              <button
+                key={filter}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setStageFilter(filter)}
+                className={`group flex items-center justify-between gap-3 rounded-2xl border bg-white px-4 py-3.5 text-left transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-16px_rgba(17,17,17,0.35)] ${active ? "border-[#111111]/30 ring-1 ring-[#111111]/10" : "border-[#E5E2DC]"}`}
+              >
+                <span className="min-w-0">
+                  <span className="block text-[11px] font-medium uppercase tracking-[0.08em] text-[#7a746a]">{label}</span>
+                  <span className="mt-0.5 block text-2xl font-semibold tabular-nums tracking-tight text-[#111111]">{value}</span>
+                </span>
+                <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-105 ${tone}`}>
+                  <Icon className="size-4" aria-hidden="true" />
+                </span>
+              </button>
+            );
+          })}
+        </section>
+      )}
+
       {casesWithStage.length === 0 ? (
         <Card className="rounded-2xl border-[#E5E2DC] bg-white shadow-none">
           <CardContent className="flex flex-col items-start gap-3 p-6">
@@ -579,8 +631,8 @@ export function CaseListView() {
             <DataTable
               columns={caseColumns}
               data={filteredCases}
-              searchPlaceholder="Filter table by case, lane, or stage..."
-              emptyMessage="No cases match this filter."
+              getRowId={(row) => row.shipment.id}
+              label="Case list"
             />
           </div>
 
@@ -607,7 +659,7 @@ export function CaseListView() {
                           >
                             {shipment.reference}
                           </Link>
-                          <SourceBadge source={shipment.source} />
+                          <SourceBadge source={practiceCaseFor(shipment.id) ? "practice" : shipment.source} />
                           <TierBadge tier={shipment.customerTier} />
                         </div>
                         <p className="break-words text-xs text-[#555555]">
@@ -673,6 +725,29 @@ export function CaseListView() {
           </div>
         </>
       )}
+      {canMutate && (
+        <Card className="border-[#e5e0d7] bg-[#faf8f4] shadow-none">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3">
+            <div className="max-w-xl space-y-1">
+              <h2 className="text-sm font-semibold">Practice with sample shipments</h2>
+              <p className="text-sm text-muted-foreground">
+                Work through {practiceCases.length} prepared shipments. Verify the facts, compare quotes, and decide whether to hold, reroute, or escalate.
+              </p>
+              {practiceStatus && <p className="text-sm font-medium" role="status">{practiceStatus}</p>}
+              {practiceOnly && (
+                <button type="button" className="mt-1 text-sm font-medium text-[#006772] underline underline-offset-2" onClick={() => setPracticeOnly(false)}>
+                  Show all shipments
+                </button>
+              )}
+              {practiceError && <p className="text-sm text-destructive" role="alert">{practiceError}</p>}
+            </div>
+            <Button type="button" variant="outline" className="min-h-11 whitespace-nowrap" disabled={addingPractice} onClick={() => void addPracticeCases()}>
+              {addingPractice ? "Adding practice cases…" : practiceStatus ? "Show practice cases" : "Add practice cases"}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
     </div>
   );
 }

@@ -104,11 +104,10 @@ export function RunsListView({ embedded = false }: { embedded?: boolean }) {
       {!embedded && <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#efebef] pb-5">
         <div>
           <h1 className="font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#1d1d1d] sm:text-[32px]">
-            Run History
+            Investigation history
           </h1>
           <p className="mt-1.5 text-[14px] text-[#696969]">
-            Recorded live agent runs and deterministic previews across your
-            workspace.
+            Find past AI investigations and rule-based comparisons. Open an attempt to see its decision, evidence and recorded tool activity.
           </p>
         </div>
 

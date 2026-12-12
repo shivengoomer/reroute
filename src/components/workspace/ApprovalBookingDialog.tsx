@@ -29,6 +29,7 @@ interface ApprovalBookingDialogProps {
   proposal: Proposal;
   chosenOption: RouteCost;
   approval: InMemoryApproval | null;
+  alreadyApproved?: boolean;
   booking: Booking | null;
   isApproving: boolean;
   isBooking: boolean;
@@ -44,6 +45,7 @@ export function ApprovalBookingDialog({
   proposal,
   chosenOption,
   approval,
+  alreadyApproved = false,
   booking,
   isApproving,
   isBooking,
@@ -84,10 +86,6 @@ export function ApprovalBookingDialog({
     }
   }, [open, approval, approvalMatchesQuote, approvalExpired, onClearExpiredApproval]);
 
-  const proposalExpiresMs = Date.parse(proposal.expiresAt);
-  const proposalExpired =
-    Number.isFinite(proposalExpiresMs) && nowMs >= proposalExpiresMs && !approval;
-
   const hasValidApproval =
     approval !== null && approvalMatchesQuote && !approvalExpired;
 
@@ -114,8 +112,7 @@ export function ApprovalBookingDialog({
             Review exact reroute quote
           </DialogTitle>
           <DialogDescription className="text-[14px] leading-[1.55] text-[#696969]">
-            Your approval applies only to the route and price shown below. Review the quote,
-            then confirm the simulated booking in the next step.
+            {alreadyApproved ? "The approval is saved. Continue to record the simulated booking for this quote." : "Confirm the exact route and price below to save your approval and record the simulated booking."}
           </DialogDescription>
         </DialogHeader>
 
@@ -161,9 +158,7 @@ export function ApprovalBookingDialog({
 
         {/* Mock disclaimer */}
         <div className="rounded-xl border border-[#e6e6e6] bg-[#f7f3f8] px-3.5 py-3 text-[13px] leading-[1.5] text-[#454245]">
-          <strong className="font-semibold text-[#1d1d1d]">Mock booking notice:</strong> Carrier
-          quotes are sample data and confirmation creates a simulated booking.
-          No real freight contract or payment occurs.
+          This records a simulated booking in Reroute. The carrier receives no booking or payment.
         </div>
 
         {/* Step status */}
@@ -188,19 +183,7 @@ export function ApprovalBookingDialog({
           >
             <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <div>
-              Quote approved (valid for {remainingApprovalSec}s). Click{' '}
-              <strong className="font-semibold">Confirm simulated booking</strong> to complete the demo.
-            </div>
-          </div>
-        ) : proposalExpired ? (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-xl border border-[#bba7bc]/45 bg-[#f4ede4] p-3.5 text-[13px] text-[#696969]"
-          >
-            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <div>
-              This proposal quote has expired. Close this dialog and run a fresh analysis before
-              approving.
+              Quote approved for {remainingApprovalSec}s. {isBooking ? "Recording the simulated booking…" : "You can retry the simulated booking."}
             </div>
           </div>
         ) : null}
@@ -230,7 +213,7 @@ export function ApprovalBookingDialog({
               {!hasValidApproval ? (
                 <Button
                   type="button"
-                  disabled={isApproving || isBooking || proposalExpired}
+                  disabled={isApproving || isBooking}
                   onClick={onApprove}
                   className="cta-primary-pill h-11 px-6 text-[14px] font-semibold"
                 >
@@ -240,7 +223,7 @@ export function ApprovalBookingDialog({
                       Approving…
                     </>
                   ) : (
-                    '1. Approve exact quote'
+                    alreadyApproved ? "Resume simulated booking" : "Approve and simulate booking"
                   )}
                 </Button>
               ) : (
@@ -258,7 +241,7 @@ export function ApprovalBookingDialog({
                   ) : actionError ? (
                     'Retry simulated booking'
                   ) : (
-                    '2. Confirm simulated booking'
+                    'Confirm simulated booking'
                   )}
                 </Button>
               )}

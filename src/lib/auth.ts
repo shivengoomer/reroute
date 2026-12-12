@@ -8,15 +8,17 @@ import {
 import { z } from "zod";
 import { database, storageConfigured, type UserDoc } from "./database";
 import { ServiceError } from "./http";
-import { userSchema, type AppUser } from "./saas-contracts";
+import { workspaceUser } from "./workspace-identity";
+import { hasWorkspacePermission, type WorkspacePermission } from "./workspace-permissions";
+import { loginEmailSchema, userSchema, type AppUser } from "./saas-contracts";
 export const AUTH_COOKIE_NAME = "reroute_auth";
-export const authRoleSchema = z.enum(["operator", "manager", "viewer"]);
+export const authRoleSchema = userSchema.shape.role;
 export type AuthRole = z.infer<typeof authRoleSchema>;
 export const authUserSchema = userSchema;
 export type AuthUser = AppUser;
 export const loginInputSchema = z
   .object({
-    email: z.email().trim().toLowerCase(),
+    email: z.string().trim().toLowerCase().pipe(loginEmailSchema),
     password: z.string().min(1).max(128),
   })
   .strict();
@@ -53,9 +55,6 @@ export async function verifyPassword(
   const actual = Buffer.from(await hashPassword(password, salt), "hex");
   const hash = Buffer.from(expected, "hex");
   return actual.length === hash.length && timingSafeEqual(actual, hash);
-}
-function publicUser(user: UserDoc): AppUser {
-  return userSchema.parse(user);
 }
 export async function limitAuth(request: Request, email: string) {
   const { rates } = await database();
@@ -141,7 +140,7 @@ export async function registerUser(
     actor: data.name,
     createdAt: now,
   });
-  return publicUser(user);
+  return userSchema.parse(user);
 }
 export async function authenticateUser(
   email: string,
@@ -154,7 +153,7 @@ export async function authenticateUser(
     return null;
   }
   return (await verifyPassword(password, user.salt, user.passwordHash))
-    ? publicUser(user)
+    ? userSchema.parse(user)
     : null;
 }
 export async function createAuthSession(user: AppUser) {
@@ -163,6 +162,7 @@ export async function createAuthSession(user: AppUser) {
   await sessions.insertOne({
     _id: hashSession(token),
     userId: user.id,
+    workspaceId: user.workspaceId,
     createdAt: new Date(),
     expiresAt: new Date(Date.now() + 7 * 86400000),
   });
@@ -196,7 +196,7 @@ export async function getAuthUserFromRequest(
   });
   if (!session) return null;
   const user = await users.findOne({ _id: session.userId });
-  return user ? publicUser(user) : null;
+  return user ? workspaceUser(user, session.workspaceId) : null;
 }
 export async function requireUser(request: Request) {
   const user = await getAuthUserFromRequest(request);
@@ -204,11 +204,8 @@ export async function requireUser(request: Request) {
     throw new ServiceError("Sign in to save and manage your workspace.", 401);
   return user;
 }
-export function requirePermission(user: AppUser, action: "write" | "approve") {
-  if (
-    user.role === "viewer" ||
-    (action === "approve" && user.role !== "manager")
-  )
+export function requirePermission(user: AppUser, action: WorkspacePermission) {
+  if (!hasWorkspacePermission(user.role, action))
     throw new ServiceError("Your role does not allow this action.", 403);
 }
 export async function revokeSession(request: Request) {

@@ -1,3 +1,5 @@
+import { practiceCases } from "../src/data/practice-cases";
+import { agentEventSchema, proposalSchema } from "../src/lib/contracts";
 import {issuePasswordReset} from "../src/lib/password-recovery";
 import { pauseRunForInput } from "../src/lib/workflow-service";
 import { connectTools } from "../src/lib/mcp-client";
@@ -18,6 +20,7 @@ import {
   workflowResponseSchema,
 } from "../src/lib/saas-contracts";
 import { z } from "zod";
+import { inviteTokenSchema, workspaceAccessSchema } from "../src/lib/workspace-access-contracts";
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 const origin = process.env.EVAL_URL ?? "http://localhost:3210";
 const owners: string[] = [];
@@ -109,11 +112,55 @@ async function main() {
     return user;
   };
   const userA = await register(a, "Alpha");
-  await register(b, "Bravo");
+  const userB = await register(b, "Bravo");
   const emptyWorkspace=workspaceResponseSchema.parse((await a.call("/api/workspace")).data);
   assert.equal(emptyWorkspace.shipments.length,0);
   assert.equal(z.object({scenarios:z.array(z.unknown())}).parse((await a.call("/api/scenarios")).data).scenarios.length,0);
   assert.equal((await a.call("/api/shipments",{exampleId:"express"})).response.status,400);
+
+  const loadPractice = async () => {
+    const result = await a.call("/api/shipments/practice", {});
+    assert.equal(result.response.status, 200);
+    return z.object({ cases: z.array(shipmentViewSchema) }).parse(result.data).cases;
+  };
+  assert.equal((await guest.call("/api/shipments/practice", {})).response.status, 401);
+  const [firstPractice, repeatedPractice] = await Promise.all([loadPractice(), loadPractice()]);
+  assert.equal(firstPractice.length, practiceCases.length);
+  assert.deepEqual(firstPractice.map(({ id }) => id), repeatedPractice.map(({ id }) => id));
+  assert.equal(workspaceResponseSchema.parse((await a.call("/api/workspace")).data).shipments.length, practiceCases.length);
+  for (const example of practiceCases) {
+    const shipment = firstPractice.find(({ reference }) => reference === example.input.reference);
+    assert.ok(shipment);
+    const path = `/api/shipments/${encodeURIComponent(shipment.id)}/workflow`;
+    assert.equal((await b.call(path)).response.status, 404);
+    assert.equal((await a.call("/api/runs/preview", { scenarioId: shipment.id })).response.status, 409);
+    const verified = workflowResponseSchema.parse((await a.call(path, {
+      action: "verify",
+      expectedVersion: shipment.version,
+      expectedWorkflowRevision: shipment.workflowRevision,
+      checks: { destination: true, deadline: true, budget: true, quotes: true },
+    })).data);
+    assert.equal(verified.stage, "ready");
+    const proposal = proposalSchema.parse((await a.call("/api/runs/preview", { scenarioId: shipment.id })).data);
+    assert.equal(proposal.report.decision, example.expected);
+    assert.equal(proposal.report.chosenRouteId, example.chosenRouteId ?? null);
+    assert.equal(proposal.proposalToken, null);
+
+    if (example.expected !== "recommend_reroute") {
+      const outcome = workflowResponseSchema.parse((await a.call(path)).data);
+      assert.equal(outcome.stage, "review_decision");
+      assert.equal(workflowResponseSchema.parse((await a.call(path, {
+        action: "close",
+        expectedVersion: outcome.shipment.version,
+        expectedWorkflowRevision: outcome.shipment.workflowRevision,
+        disposition: example.expected === "hold" ? "held" : "escalated",
+        note: "Integration check recorded the practice outcome.",
+        checks: { receipt: true, details: true, notice: true },
+      })).data).stage, "closed");
+    }
+  }
+  assert.ok((await loadPractice()).every((shipment) => shipment.workflow.verifiedVersion === shipment.version));
+  console.log("PASS: four practice cases; concurrent imports, tenant isolation, fact verification, expected decisions, hold and escalation closure.");
 
   const pdfForm = new FormData();
   pdfForm.set("extractor", "ai");
@@ -345,6 +392,15 @@ async function main() {
     proposal.report.rationale =
       "Integration harness report: verifies authorization and booking persistence, not model generation.";
     await finishRun(userA, id, { proposal });
+    // A completed decision stays saved without entering the approval queue.
+    const beforeSubmit = await a.call(`/api/runs/${id}`);
+    assert.equal(z.object({ run: z.object({ status: z.string() }) }).parse(beforeSubmit.data).run.status, "completed");
+    assert.equal((await a.call(`/api/runs/${id}/submit`, {})).response.status, 200);
+    const runs = (await database()).runs;
+    const original = await runs.findOne({ _id: id, workspaceId: userA.workspaceId });
+    assert.ok(original?.submittedAt && original.submittedBy);
+    assert.equal((await a.call(`/api/runs/${id}/submit`, {})).response.status, 200);
+    assert.equal((await runs.findOne({ _id: id, workspaceId: userA.workspaceId }))?.submittedAt, original.submittedAt);
     const route = proposal.options.find(
       (option) => option.routeId === proposal.report.chosenRouteId,
     );
@@ -369,6 +425,14 @@ async function main() {
     };
   };
   const stale = await makeProposal();
+  const rejection = { reason: "Carrier capacity is unconfirmed." };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const rejected = await a.call(`/api/runs/${stale.id}/reject`, rejection);
+    assert.equal(rejected.response.status, 200, JSON.stringify(rejected.data));
+    assert.equal(z.object({ run: z.object({ rejectionReason: z.string() }) }).parse(rejected.data).run.rejectionReason, rejection.reason);
+  }
+  const rejectedCase = workflowResponseSchema.parse((await a.call(`/api/shipments/${shipment.id}/workflow`)).data);
+  assert.equal(rejectedCase.shipment.caseStatus, "REJECTED");
   r = await a.call(
     `/api/shipments/${shipment.id}`,
     { ...input, expectedVersion: shipment.version },
@@ -383,8 +447,18 @@ async function main() {
   });
   assert.equal(r.response.status, 409);
   const pending = await makeProposal();
+  const pendingDb = await database();
+  await pendingDb.runs.updateOne({ _id: pending.id }, {
+    $set: { "proposal.expiresAt": new Date(Date.now() - 600000).toISOString() },
+  });
+  await assert.rejects(() => beginRun(userA, shipment.id, randomUUID(), "live"), /already in manager review/);
+  const queue = await a.call("/api/runs?view=approvals");
+  const queued = z.object({ runs: z.array(z.object({ id: z.string() })) }).parse(queue.data).runs;
+  assert.ok(queued.some(({ id }) => id === pending.id), "A submitted proposal remains visible after its original token expires");
+  const currentProposal = await a.call(`/api/runs/${pending.id}`);
+  const refreshedToken = z.object({ run: z.object({ proposal: z.object({ proposalToken: z.string() }) }) }).parse(currentProposal.data).run.proposal.proposalToken;
   const approvalBody = {
-    proposalToken: pending.proposalToken,
+    proposalToken: refreshedToken,
     routeId: pending.route.routeId,
     costCents: pending.route.bookingCostCents,
   };
@@ -393,15 +467,38 @@ async function main() {
   r = await b.call("/api/approve", approvalBody);
   assert.notEqual(r.response.status, 200);
   const db = await database();
-  await db.users.updateOne({ _id: userA.id }, { $set: { role: "operator" } });
-  r = await a.call("/api/approve", approvalBody);
-  assert.equal(r.response.status, 403);
+  for (const role of ["operator", "analyst", "viewer"] as const) {
+    await db.users.updateOne({ _id: userA.id }, { $set: { role } });
+    const readOnlyProposal = await a.call(`/api/runs/${pending.id}`);
+    assert.equal(readOnlyProposal.response.status, 200);
+    assert.equal(z.object({ run: runDetailSchema }).parse(readOnlyProposal.data).run.proposal?.proposalToken, null);
+    r = await a.call("/api/approve", approvalBody);
+    assert.equal(r.response.status, 403);
+    r = await a.call(`/api/runs/${pending.id}/reject`, { reason: "Role verification." });
+    assert.equal(r.response.status, 403);
+    r = await a.call("/api/settings", {}, "PATCH");
+    assert.equal(r.response.status, 403);
+  }
   await db.users.updateOne({ _id: userA.id }, { $set: { role: "manager" } });
   r = await a.call("/api/approve", approvalBody);
   assert.equal(r.response.status, 200, JSON.stringify(r.data));
+  const savedApproval = await db.approvals.findOne({ _id: pending.id });
+  assert.ok(savedApproval?.approvedAt);
+  await db.approvals.updateOne({ _id: pending.id }, { $set: { expiresAt: new Date(0) } });
+  r = await a.call("/api/approve", approvalBody);
+  assert.equal(r.response.status, 200, JSON.stringify(r.data));
+  assert.equal((await db.approvals.findOne({ _id: pending.id }))?.approvedAt, savedApproval.approvedAt);
   const approvalToken = z
     .object({ approvalToken: z.string() })
     .parse(r.data).approvalToken;
+  await db.users.updateOne({ _id: userA.id }, { $set: { role: "operator" } });
+  r = await a.call("/api/book", {
+    approvalToken,
+    routeId: pending.route.routeId,
+    costCents: pending.route.bookingCostCents,
+  });
+  assert.equal(r.response.status, 403);
+  await db.users.updateOne({ _id: userA.id }, { $set: { role: "manager" } });
   const booked = await Promise.all(
     Array.from({ length: 3 }, () =>
       a.call("/api/book", {
@@ -499,6 +596,124 @@ async function main() {
   assert.equal(protectedPage.status,307);assert.equal(new URL(protectedPage.headers.get("location")??"",origin).pathname,"/login");
   const returnPage=await fetch(origin+"/cases/private?run=original",{redirect:"manual"});
   assert.equal(new URL(returnPage.headers.get("location")??"",origin).searchParams.get("next"),"/cases/private?run=original");
+  const createInvite = async (email: string, role: "operator" | "analyst") => {
+    const result = await a.call("/api/workspace/access", { action: "invite", email, role });
+    assert.equal(result.response.status, 201, JSON.stringify(result.data));
+    return z.object({ token: inviteTokenSchema }).parse(result.data).token;
+  };
+  const activeAccount = async (client: ReturnType<typeof browser>) =>
+    z.object({ user: userSchema }).parse((await client.call("/api/auth/me")).data).user;
+
+  const uninvitedSwitch = await b.call("/api/workspace/access", { action: "switch", id: userA.workspaceId });
+  assert.equal(uninvitedSwitch.response.status, 404);
+  const oldToken = await createInvite(userB.email, "operator");
+  const invitation = await createInvite(userB.email, "analyst");
+  if (process.argv.includes("--google-invite")) {
+    const started = await a.call("/api/invites", { action: "google", token: invitation });
+    assert.equal(started.response.status, 200);
+    const google = new URL(z.object({ url: z.url() }).parse(started.data).url);
+    assert.equal(google.origin, "https://accounts.google.com");
+    assert.equal(google.searchParams.get("prompt"), "select_account");
+    assert.equal(google.searchParams.get("redirect_uri"), origin + "/api/auth/callback/google");
+    assert.ok(!google.href.includes(invitation), "Invite token must stay outside the provider URL");
+    const callback = new URL("/api/auth/callback/google", origin);
+    callback.searchParams.set("state", google.searchParams.get("state") ?? "");
+    callback.searchParams.set("error", "access_denied");
+    const cancelled = await fetch(callback, {
+      redirect: "manual",
+      headers: { Cookie: [...a.cookies].map(([key, value]) => `${key}=${value}`).join("; ") },
+    });
+    assert.equal(cancelled.status, 307);
+    assert.equal(cancelled.headers.get("location"), origin + "/join?google=retry");
+    assert.equal((await guest.call("/api/invites", { action: "inspect", token: invitation })).response.status, 200);
+    assert.equal((await activeAccount(a)).id, userA.id);
+    console.log("PASS: Google invitation uses the account chooser and cancellation returns to the invitation without consuming it or changing the signed-in account.");
+  }
+  assert.equal((await guest.call("/api/invites", { action: "inspect", token: oldToken })).response.status, 404);
+  assert.equal((await a.call("/api/invites", { action: "join", token: invitation })).response.status, 403);
+  const joined = await b.call("/api/invites", { action: "join", token: invitation });
+  assert.equal(joined.response.status, 200, JSON.stringify(joined.data));
+  assert.equal((await guest.call("/api/invites", { action: "inspect", token: invitation })).response.status, 404);
+  assert.deepEqual(await activeAccount(b), { ...userB, role: "analyst", workspaceId: userA.workspaceId });
+  const members = workspaceAccessSchema.parse((await a.call("/api/workspace/access")).data);
+  assert.ok(members.members.some((member) => member.id === userB.id && member.role === "analyst"));
+  assert.equal((await b.call("/api/workspace/access", { action: "invite", email: "blocked@reroute.test", role: "operator" })).response.status, 403);
+  assert.equal((await a.call("/api/workspace/access", { action: "change_role", id: userA.id, role: "operator" })).response.status, 403);
+  assert.equal((await a.call("/api/workspace/access", { action: "change_role", id: userB.id, role: "operator" })).response.status, 200);
+  assert.equal((await activeAccount(b)).role, "operator");
+  assert.equal((await a.call("/api/workspace/access", { action: "change_role", id: userB.id, role: "analyst" })).response.status, 200);
+  assert.equal((await b.call("/api/workspace/access", { action: "switch", id: userB.workspaceId })).response.status, 200);
+  assert.equal((await activeAccount(b)).role, "manager");
+  assert.equal((await b.call(`/api/shipments/${shipment.id}`)).response.status, 404);
+  assert.equal((await b.call("/api/workspace/access", { action: "switch", id: userA.workspaceId })).response.status, 200);
+  assert.equal((await activeAccount(b)).role, "analyst");
+
+  const freshEmail = `test-invite-${suffix}@reroute.test`;
+  const freshLink = await createInvite(freshEmail, "operator");
+  const newAccount = browser();
+  const registration = await newAccount.call("/api/invites", { action: "register", token: freshLink, name: "Invited Staff", password });
+  assert.equal(registration.response.status, 200, JSON.stringify(registration.data));
+  assert.equal((await activeAccount(newAccount)).role, "operator");
+  assert.equal((await activeAccount(newAccount)).workspaceId, userA.workspaceId);
+  const revokeEmail = `test-revoke-${suffix}@reroute.test`;
+  const revokedToken = await createInvite(revokeEmail, "operator");
+  const pendingInvitations = workspaceAccessSchema.parse((await a.call("/api/workspace/access")).data).invitations;
+  const revokeId = pendingInvitations.find((entry) => entry.email === revokeEmail)?.id;
+  assert.ok(revokeId);
+  assert.equal((await a.call("/api/workspace/access", { action: "revoke", id: revokeId })).response.status, 200);
+  assert.equal((await guest.call("/api/invites", { action: "inspect", token: revokedToken })).response.status, 404);
+  console.log("PASS: native existing and new account invitations, role changes, workspace switching, wrong-email protection, single use, rotation and revocation.");
+
+  if (process.argv.includes("--live-handoff")) {
+    const result = await b.call("/api/shipments", {
+      ...scenarioToInput(getScenario("express")),
+      reference: `HANDOFF-${suffix}`,
+      customerName: "Integration handoff customer",
+    });
+    assert.equal(result.response.status, 201, JSON.stringify(result.data));
+    const handoff = z.object({ shipment: shipmentViewSchema }).parse(result.data).shipment;
+    const verified = await b.call(`/api/shipments/${handoff.id}/workflow`, {
+      action: "verify", expectedVersion: handoff.version, expectedWorkflowRevision: handoff.workflowRevision,
+      checks: { destination: true, deadline: true, budget: true, quotes: true },
+    });
+    assert.equal(verified.response.status, 200, JSON.stringify(verified.data));
+    const stream = await fetch(origin + "/api/agent", {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        "Content-Type": "application/json",
+        Cookie: [...b.cookies].map(([key, value]) => `${key}=${value}`).join("; "),
+      },
+      body: JSON.stringify({ scenarioId: handoff.id }),
+      signal: AbortSignal.timeout(140000),
+    });
+    assert.equal(stream.status, 200);
+    const events = (await stream.text()).trim().split("\n").map((line) => agentEventSchema.parse(JSON.parse(line)));
+    assert.ok(events.some((event) => event.type === "tool_end" && event.ok), "Agent should return MCP tool results");
+    const runId = workflowResponseSchema.parse((await b.call(`/api/shipments/${handoff.id}/workflow`)).data).shipment.latestRunId;
+    assert.ok(runId);
+    const submitted = await b.call(`/api/runs/${runId}/submit`, {});
+    assert.equal(submitted.response.status, 200, JSON.stringify(submitted.data));
+    const managerRun = z.object({ run: runDetailSchema }).parse((await a.call(`/api/runs/${runId}`)).data).run;
+    assert.equal(managerRun.submittedBy, userB.name);
+    const quote = managerRun.proposal?.options.find((option) => option.routeId === managerRun.chosenRouteId);
+    const proposalToken = managerRun.proposal?.proposalToken;
+    assert.ok(quote && proposalToken);
+    const exact = { routeId: quote.routeId, costCents: quote.bookingCostCents };
+    assert.equal((await b.call(`/api/runs/${runId}/reject`, { reason: "Permission check." })).response.status, 403);
+    assert.equal((await b.call("/api/approve", { ...exact, proposalToken })).response.ok, false);
+    const accepted = await a.call("/api/approve", { ...exact, proposalToken });
+    assert.equal(accepted.response.status, 200, JSON.stringify(accepted.data));
+    assert.equal(workflowResponseSchema.parse((await b.call(`/api/shipments/${handoff.id}/workflow`)).data).shipment.caseStatus, "APPROVED");
+    const { approvalToken } = z.object({ approvalToken: z.string() }).parse(accepted.data);
+    assert.equal((await a.call("/api/book", { ...exact, approvalToken })).response.status, 200);
+    assert.equal(workflowResponseSchema.parse((await b.call(`/api/shipments/${handoff.id}/workflow`)).data).shipment.caseStatus, "BOOKED");
+    const audit = await (await database()).activity.find({ workspaceId: userA.workspaceId, entityId: handoff.id }).toArray();
+    assert.ok(audit.some((entry) => entry.transition?.to === "PENDING_APPROVAL" && entry.actor === userB.name));
+    assert.ok(audit.some((entry) => entry.transition?.to === "APPROVED" && entry.actor === userA.name));
+    console.log("PASS: two native accounts in one workspace; live agent/MCP, analyst submission, manager approval and simulated booking, with both actors in the audit trail.");
+  }
+
   const beforeLogout = new Map(a.cookies);
   r = await a.call("/api/auth/logout", {});
   assert.equal(r.response.status, 200);
@@ -538,6 +753,7 @@ main()
           db.approvals.deleteMany(filter),
           db.bookings.deleteMany(filter),
           db.intakes.deleteMany(filter),
+          db.workspaceInvites.deleteMany(filter),
         ]);
         await db.users.deleteMany(filter);
         await db.workspaces.deleteMany({ _id: { $in: owners } });

@@ -29,7 +29,7 @@ const PAGES = [
   { label: "Overview Dashboard", href: "/dashboard", icon: LayoutDashboard, shortcut: "G O" },
   { label: "Cases", href: "/cases", icon: Briefcase, shortcut: "G C" },
   { label: "Approvals", href: "/approvals", icon: CheckSquare, shortcut: "G A" },
-  { label: "Agent Console", href: "/console", icon: Terminal, shortcut: "G N" },
+  { label: "Start a recovery case", href: "/intake", icon: Terminal, shortcut: "G N" },
   { label: "New Intake", href: "/intake", icon: Plus, shortcut: "G I" },
   { label: "History", href: "/history", icon: History, shortcut: "G H" },
   { label: "Eval Suite", href: "/evals", icon: FlaskConical, shortcut: "G E" },

@@ -8,11 +8,12 @@ export const runtime = "nodejs";
 export async function GET(request: Request) {
   try {
     const user = await requireUser(request);
-    const [shipments, runs, settings, checks] = await Promise.all([
+    const [shipments, runs, settings, checks, pendingApprovalCount] = await Promise.all([
       listShipments(user),
       listRuns(user),
       getSettings(user),
       systemChecks(),
+      (await database()).runs.countDocuments({ workspaceId: user.workspaceId, mode: "live", status: "awaiting_approval" }),
     ]);
     const activity = user
       ? (
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
             await database()
           ).activity
             .find({ workspaceId: user.workspaceId })
-            .sort({ createdAt: -1 })
+            .sort({ createdAt: -1, _id: -1 })
             .limit(100)
             .toArray()
         ).map(({ _id, ...event }) => ({ id: _id, ...event }))
@@ -32,6 +33,7 @@ export async function GET(request: Request) {
         storageConfigured: storageConfigured(),
         shipments,
         runs,
+        pendingApprovalCount,
         activity,
         settings,
         checks,

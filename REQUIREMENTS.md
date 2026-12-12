@@ -17,6 +17,7 @@ Reviewed 10 December 2026 against all eight pages of `Assignment-Nebula9.pdf` us
 | Streaming + Stop | NDJSON progress and cancellation propagated through model/MCP/tool calls | Abort test and UI controls verified; real-model Stop demonstration pending valid credentials. |
 | Agent transparency | Actual tool steps/status/results/timings; persisted run summaries; evidence and mode labels | Real MCP summaries and local preview distinction verified. No fabricated live reasoning/activity. |
 | Human in the loop | Fact verification, exact signed quote approval, final outcome checklist/note; roles and revisions enforced server-side | Real HTTP/Mongo tests cover tampering, stale data, role denial, duplicate confirmation and verified closure. |
+| Workspace collaboration | Manager invitations and scoped Staff and Analyst roles | Verified two separate native accounts from live agent review and submission through manager approval and simulated booking in one workspace. |
 | Loading/error/retry UX | Shared SaaS shell, four main destinations, contextual case tabs, empty/error/cancelled/stale states, mobile menu/cards | Desktop/390px browser journey verified. Public deployment/browser validation remains pending. |
 
 ## Optional features (page 7)

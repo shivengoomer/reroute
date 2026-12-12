@@ -16,6 +16,42 @@ Reroute separates investigation from arithmetic and execution:
    and outputs one of `recommend_reroute`, `hold`, or `escalate`.
 3. **You approve** — Nothing books without an explicit human sign-off bound by an HMAC approval token (`src/lib/security.ts`) to the workspace, session, run, revision, route, and exact `costCents`.
 
+## Architecture and roles
+
+```mermaid
+flowchart LR
+  Analyst --> Intake["Paste carrier update"]
+  Intake --> Groq["Groq extracts candidate facts"]
+  Groq --> Verify["Analyst verifies facts"]
+  Verify --> Review["AI reads case through HTTP MCP"]
+  Review --> Engine["Integer-cents cost engine"]
+  Engine --> Proposal["Analyst submits exact proposal"]
+  Proposal --> Manager["Manager approves or rejects"]
+  Manager --> Booking["Simulated booking"]
+  Verify --> Audit["MongoDB case history"]
+  Proposal --> Audit
+  Booking --> Audit
+```
+
+**AI never does the math.** Money is parsed into integer cents and the server calculates arrival penalties, eligibility, and totals. MCP provides the facts and calculator results to Groq. If the model disagrees or fails after retry, the case shows the calculator’s recommendation and labels what happened.
+
+Staff and analysts verify facts, run reviews, and submit proposals in their workspace. Managers start with the exact quote and ETA in Approvals. They can approve and simulate the booking, reject with a reason, or resume an approved booking. Managers can also work cases and edit shared defaults. Viewers have read-only access. Case History records verification, submission, decisions, and booking references.
+
+## Invite staff and analysts
+
+From Settings, open **Workspace access**, enter the recipient's email, choose **Staff** or **Analyst**, and create a link. Share the link privately. It expires after seven days and can be used once. You can revoke a pending invitation or create a replacement for the same address. The recipient can create an account or sign in with the invited address. Existing accounts retain their original workspace and can switch workspaces in Settings.
+
+Only managers can invite or change staff and analyst roles in the active workspace. Use **Appearance** in Settings to set a browser-local workspace theme.
+
+## 60-second demo
+
+1. **0–15 seconds.** From Overview, click **Try a walkthrough as analyst** and verify the Rotterdam-to-Munich case. For an intake demonstration, open **Start a recovery case** and pick **Missed rail connection**.
+2. **15–30 seconds.** Compare costs or start **Review with AI**. The expected cost of waiting is $6,000. The alternate air quote is $3,800 with no expected late fee.
+3. **30–45 seconds.** Show **How this was decided**, click **Send to manager**, and open Approvals. Continue as the demo manager to see the price and estimated savings.
+4. **45–60 seconds.** Open the exact quote, click **Approve and simulate booking**, then show the confirmation reference and the case History timeline.
+
+The walkthrough uses an isolated workspace. **Exit walkthrough** returns to your previous session when available. For fixed demo logins, set `REROUTE_DEMO_PASSWORD` and run `npx tsx scripts/seed-demo.ts` to seed `analyst@demo` and `manager@demo` in one practice workspace. Set `REROUTE_DEMO_ENABLED=true` on Vercel when you want to expose walkthroughs.
+
 ## The 7 Seeded Scenarios
 
 1. `express` — Delayed Rotterdam → Munich shipment (`$1,500/day` SLA penalty); `AIR` (`$3,800`, Day 4) saves `$2,200` under the `$4,500` budget cap (`recommend_reroute`).

@@ -3,11 +3,13 @@
 import * as React from 'react';
 import Link from 'next/link';
 import {
+  AlertTriangle,
   ArrowRight,
   BarChart3,
+  CheckCircle2,
   Loader2,
   RefreshCw,
-  ShieldCheck,
+  XCircle,
 } from 'lucide-react';
 import { formatDateTime } from '@/frontend/format';
 import { fetchChecks, runLiveChecks } from '@/frontend/saas-api';
@@ -88,28 +90,32 @@ export function ChecksView() {
 
   const list = checks ?? data?.checks ?? [];
   const timeZone = data?.settings.timezone;
+  const passCount = list.filter((c) => c.status === 'pass').length;
+  const warnCount = list.filter(
+    (c) => c.status === 'warning' || c.status === 'not_configured',
+  ).length;
+  const failCount = list.filter((c) => c.status === 'fail').length;
+  const latestCheck = list[0]?.checkedAt;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#efebef] pb-5">
-        <div>
-          <h1 className="font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#1d1d1d] sm:text-[32px]">
-            System &amp; Connectivity Checks
+    <div className="mx-auto max-w-[1120px] space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#e6e4e1] pb-5">
+        <div className="min-w-0 max-w-2xl">
+          <h1 className="font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#111111] sm:text-[32px]">
+            System checks
           </h1>
-          <p className="mt-1.5 text-[14px] text-[#696969]">
-            Server-side readiness for database storage, model credentials, MCP
-            boundary, and tracing. Configuration presence does not guarantee
-            model output quality.
+          <p className="mt-1.5 text-[14px] leading-relaxed text-[#615d59]">
+            Verify database connectivity, model routing, approval signing, and external route APIs.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
           <Link
             href="/evals"
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#d8d0d9] bg-white px-4 text-[14px] font-medium text-[#1d1d1d] hover:bg-[#f7f3f8]"
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-[#e2ded7] bg-white px-4 text-[13px] font-medium text-[#111111] transition-colors hover:bg-[#f7f5f2]"
           >
-            <BarChart3 className="size-4" aria-hidden="true" />
-            Recorded evals
+            <BarChart3 className="size-4 text-[#615d59]" aria-hidden="true" />
+            Recorded evaluations
           </Link>
 
           {!isViewer && (
@@ -117,7 +123,7 @@ export function ChecksView() {
               type="button"
               disabled={runningLive}
               onClick={() => void handleRunLiveChecks()}
-              className="h-10 rounded-full bg-[#111111] px-5 text-[14px] font-semibold text-white hover:bg-[#111111]"
+              className="h-10 rounded-full bg-[#111111] px-5 text-[13px] font-semibold text-white shadow-none hover:bg-[#2a2a2a]"
             >
               {runningLive ? (
                 <>
@@ -153,63 +159,104 @@ export function ChecksView() {
       )}
 
       {loading && list.length === 0 ? (
-        <div className="flex min-h-[220px] items-center justify-center rounded-[16px] border border-[#efebef] bg-white text-[14px] text-[#696969]">
+        <div className="flex min-h-[220px] items-center justify-center rounded-[18px] border border-[#e6e4e0] bg-white text-[14px] text-[#615d59]">
           <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
           Checking system status…
         </div>
       ) : list.length === 0 ? (
-        <div className="rounded-[16px] border border-[#e6e6e6] bg-[#fcfafc] p-6 text-[14px] text-[#696969]">
+        <div className="rounded-[18px] border border-[#e6e4e0] bg-white p-6 text-[14px] text-[#615d59]">
           No system checks were returned.
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {list.map((check) => (
-            <article
-              key={check.id}
-              className="flex flex-col justify-between gap-3 rounded-[16px] border border-[#e6e6e6] bg-white p-5"
-            >
-              <div className="space-y-2">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck
-                      className="size-4 shrink-0 text-[#1d1d1d]"
+        <section className="overflow-hidden rounded-[18px] border border-[#e6e4e0] bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#efede9] bg-[#faf8f4] px-5 py-3 text-[12px]">
+            <div className="flex flex-wrap items-center gap-4 font-medium">
+              <span className="inline-flex items-center gap-1.5 text-[#245d4b]">
+                <span aria-hidden="true" className="size-2 rounded-full bg-[#245d4b]" />
+                {passCount} passed
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-[#8c5a18]">
+                <span aria-hidden="true" className="size-2 rounded-full bg-[#d2993b]" />
+                {warnCount} warning
+              </span>
+              {failCount > 0 && (
+                <span className="inline-flex items-center gap-1.5 text-[#a93210]">
+                  <span aria-hidden="true" className="size-2 rounded-full bg-[#cc4117]" />
+                  {failCount} failed
+                </span>
+              )}
+            </div>
+            {latestCheck && (
+              <span className="text-[#615d59] tabular-nums">
+                Last checked {formatDateTime(latestCheck, timeZone)}
+              </span>
+            )}
+          </div>
+
+          <ul className="divide-y divide-[#efede9]">
+            {list.map((check) => {
+              const Icon =
+                check.status === 'pass'
+                  ? CheckCircle2
+                  : check.status === 'fail'
+                    ? XCircle
+                    : AlertTriangle;
+              const iconTone =
+                check.status === 'pass'
+                  ? 'text-[#245d4b] bg-[#e9f3ee]'
+                  : check.status === 'fail'
+                    ? 'text-[#a93210] bg-[#fff1ec]'
+                    : 'text-[#8c5a18] bg-[#fdf4e6]';
+
+              return (
+                <li
+                  key={check.id}
+                  className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-[#fcfbf9] sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex min-w-0 items-start gap-3.5">
+                    <span
+                      className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg ${iconTone}`}
                       aria-hidden="true"
-                    />
-                    <h2 className="font-sora text-[16px] text-[#1d1d1d]">
-                      {check.name}
-                    </h2>
+                    >
+                      <Icon className="size-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-[15px] font-semibold text-[#111111]">
+                          {check.name}
+                        </h2>
+                        <code className="rounded bg-[#f3f1ed] px-1.5 py-0.5 font-mono text-[11px] text-[#615d59]">
+                          {check.id}
+                        </code>
+                      </div>
+                      <p className="mt-0.5 text-[13.5px] leading-relaxed text-[#524e49]">
+                        {check.detail}
+                      </p>
+                    </div>
                   </div>
-                  <CheckStatusBadge status={check.status} />
-                </div>
-
-                <p className="text-[14px] leading-[1.55] text-[#454245]">
-                  {check.detail}
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between border-t border-[#efebef] pt-3 text-[11.5px] text-[#696969]">
-                <code className="font-mono">{check.id}</code>
-                <span>Checked {formatDateTime(check.checkedAt, timeZone)}</span>
-              </div>
-            </article>
-          ))}
-        </div>
+                  <div className="shrink-0 pl-11 sm:pl-4">
+                    <CheckStatusBadge status={check.status} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
       {/* Recorded Evals Callout */}
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-[#e6e6e6] bg-[#f7f3f8] p-5">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-[#e6e4e0] bg-[#faf8f4] p-5">
         <div>
-          <h2 className="font-sora text-[16px] text-[#1d1d1d]">
+          <h2 className="text-[15px] font-semibold text-[#111111]">
             Scenario policy evaluation suite
           </h2>
-          <p className="mt-0.5 text-[13px] text-[#696969]">
-            Inspect the committed 6-scenario evaluation table (expected vs. actual
-            decisions, route selection, and unauthorized booking count).
+          <p className="mt-0.5 text-[13px] text-[#524e49]">
+            Inspect the recorded evaluation table (expected vs. actual decisions, route selection, and unauthorized booking count).
           </p>
         </div>
         <Link
           href="/evals"
-          className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#d8d0d9] bg-white px-4 text-[13px] font-semibold text-[#1d1d1d] hover:bg-[#fcfafc]"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#e2ded7] bg-white px-4 text-[13px] font-medium text-[#111111] transition-colors hover:bg-[#f2efe9]"
         >
           Open recorded evals
           <ArrowRight className="size-3.5" aria-hidden="true" />

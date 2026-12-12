@@ -4,19 +4,38 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  Archive,
+  ChevronDown,
+  Check,
+  CheckCircle2,
+  ClipboardList,
+  Cpu,
+  PenLine,
   FileText,
   Loader2,
   Plus,
   Save,
   ShieldCheck,
+  Sparkles,
   Square,
   Trash2,
   Upload,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { formatDollarsInputFromCents } from "@/frontend/format";
 import { NativeSelect } from "@/components/ui/native-select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Card,
   CardHeader,
@@ -41,6 +60,7 @@ import {
 } from "@/frontend/workflow-api";
 import {
   INTAKE_FIELDS,
+  CARRIER_EMAIL_EXAMPLES,
   type Intake,
   type IntakeValues,
 } from "@/lib/intake-contracts";
@@ -50,15 +70,13 @@ const issueLabels: Record<string, string> = { budgetCapCents: "Booking budget (U
 export function IntakeView({ initialId }: { initialId?: string }) {
   const router = useRouter(),
     { isDemo, canMutate, loading: workspaceLoading, reload } = useWorkspace();
+  const [sourceMode, setSourceMode] = React.useState<"text" | "file">("text");
   const [source, setSource] = React.useState(""),
     [file, setFile] = React.useState<File | null>(null),
     [extractor, setExtractor] = React.useState<"labeled_text" | "ai">(
-      "labeled_text",
+      "ai",
     ),
-    [liveReady, setLiveReady] = React.useState(false),
-    [continuation, setContinuation] = React.useState<"preview" | "live">(
-      "preview",
-    );
+    [liveReady, setLiveReady] = React.useState(false);
   const [drafts, setDrafts] = React.useState<Intake[]>([]),
     [intake, setIntake] = React.useState<Intake | null>(null),
     [values, setValues] = React.useState<IntakeValues | null>(null),
@@ -66,7 +84,35 @@ export function IntakeView({ initialId }: { initialId?: string }) {
     [confirmed, setConfirmed] = React.useState(false),
     [busy, setBusy] = React.useState<string | null>(null),
     [error, setError] = React.useState<string | null>(null);
+  const [isDragging, setIsDragging] = React.useState(false);
   const abort = React.useRef<AbortController | null>(null);
+  const fileInput = React.useRef<HTMLInputElement>(null);
+
+  function handlePickedFile(picked: File | null) {
+    if (!picked) {
+      setFile(null);
+      return;
+    }
+    const ext = picked.name.split(".").pop()?.toLowerCase() ?? "";
+    if (!["pdf", "txt", "csv", "json"].includes(ext)) {
+      setError("Unsupported file type. Choose a PDF, TXT, CSV, or JSON file.");
+      return;
+    }
+    if (picked.size > 2 * 1024 * 1024) {
+      setError("File exceeds the 2 MB limit. Paste the text or upload a smaller file.");
+      return;
+    }
+    setError(null);
+    setFile(picked);
+  }
+
+  function formatFileSize(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+  const reviewHeading = React.useRef<HTMLHeadingElement>(null);
+  const focusReview = React.useRef(false);
   const adopt = React.useCallback((d: Intake) => {
     setIntake(d);
     setValues(d.values);
@@ -82,8 +128,8 @@ export function IntakeView({ initialId }: { initialId?: string }) {
   React.useEffect(() => {
     const controller = new AbortController();
     void fetchHealth(controller.signal)
-      .then((h) => setLiveReady(h.configured))
-      .catch(() => {});
+      .then((h) => { setLiveReady(h.configured); if (!h.configured) setExtractor("labeled_text"); })
+      .catch(() => { if (!controller.signal.aborted) setExtractor("labeled_text"); });
     if (!workspaceLoading && !isDemo) {
       void fetchIntakes(controller.signal)
         .then((r) => setDrafts(r.intakes))
@@ -104,13 +150,20 @@ export function IntakeView({ initialId }: { initialId?: string }) {
     return () => controller.abort();
   }, [workspaceLoading, isDemo, initialId, adopt]);
   React.useEffect(() => () => abort.current?.abort(), []);
+  React.useEffect(() => {
+    if (!focusReview.current || !intake) return;
+    reviewHeading.current?.focus();
+    focusReview.current = false;
+  }, [intake]);
   function edit(updater: (old: IntakeValues) => IntakeValues) {
     setValues((old) => (old ? updater(old) : old));
     setDirty(true);
     setConfirmed(false);
   }
+  const hasSource = sourceMode === "file" ? Boolean(file) : source.trim().length >= 10;
+
   async function prepare() {
-    if (busy || !canMutate) return;
+    if (busy || !canMutate || !hasSource) return;
     const controller = new AbortController();
     abort.current = controller;
     setBusy("prepare");
@@ -123,7 +176,7 @@ export function IntakeView({ initialId }: { initialId?: string }) {
             sourceText: string;
             extractor: "labeled_text" | "ai";
           };
-      if (file) {
+      if (sourceMode === "file" && file) {
         const form = new FormData();
         form.set("file", file);
         form.set("extractor", extractor);
@@ -135,7 +188,10 @@ export function IntakeView({ initialId }: { initialId?: string }) {
           extractor,
         };
       const r = await prepareIntake(body, controller.signal);
-      if (!controller.signal.aborted) adopt(r.intake);
+      if (!controller.signal.aborted) {
+        focusReview.current = true;
+        adopt(r.intake);
+      }
     } catch (e) {
       if (!controller.signal.aborted)
         setError(
@@ -168,7 +224,7 @@ export function IntakeView({ initialId }: { initialId?: string }) {
       const r = await verifyIntake(intake.id, intake.version);
       await reload();
       router.push(
-        `/cases/${encodeURIComponent(r.shipment.id)}?auto=${continuation}`,
+        `/cases/${encodeURIComponent(r.shipment.id)}?tab=investigation#case-investigation`,
       );
     } catch (e) {
       setError(
@@ -180,27 +236,79 @@ export function IntakeView({ initialId }: { initialId?: string }) {
   async function openDraft(id: string) {
     setError(null);
     try {
-      adopt((await fetchIntake(id)).intake);
+      const result = await fetchIntake(id);
+      focusReview.current = true;
+      adopt(result.intake);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to load draft.");
     }
   }
+  React.useEffect(() => { if (error) toast.error(error); }, [error]);
   const frozen =
     intake?.status === "converted" || intake?.status === "confirming";
+  const currentStep = intake?.status === "converted" ? 2 : intake ? 1 : 0;
   return (
-    <div className="space-y-6">
-      <header>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-primary">
-          Prepare → Verify → Compare
-        </p>
-        <h1 className="text-[30px] font-bold">
-          Turn a carrier update into a recovery case.
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Import a document, resolve the missing facts, and verify the details.
-          Your comparison starts after you confirm them.
-        </p>
+    <div className="mx-auto max-w-[1120px] space-y-5">
+      <header className="workbench-enter flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-[#e6e4e1] pb-4">
+        <div className="min-w-0">
+          <h1 className="text-[clamp(1.85rem,4vw,2.5rem)] leading-tight text-[#22211f]">Start a recovery case</h1>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#615d59]">
+            Add a carrier update, then check the draft against the source before opening the case.
+          </p>
+        </div>
+        {canMutate && (
+          <Button asChild variant="outline" size="sm" className="min-h-10">
+            <Link href="/shipments/new"><PenLine aria-hidden="true" /> Enter facts manually</Link>
+          </Button>
+        )}
       </header>
+      {!isDemo && (
+        <ol
+          aria-label="Case intake progress"
+          className="workbench-enter flex flex-wrap items-center gap-3 rounded-2xl border border-[#e6e4e1] bg-white px-4 py-3 sm:gap-4 sm:px-5"
+          style={{ animationDelay: "35ms" }}
+        >
+          {["Add source", "Review draft", "Open case"].map((label, index) => {
+            const completed = index < currentStep;
+            const active = index === currentStep;
+            return (
+              <React.Fragment key={label}>
+                <li
+                  aria-current={active ? "step" : undefined}
+                  className={`flex items-center gap-2 text-xs sm:text-sm ${
+                    active
+                      ? "font-semibold text-[#111111]"
+                      : completed
+                        ? "font-medium text-[#245d4b]"
+                        : "font-medium text-[#7a746b]"
+                  }`}
+                >
+                  <span
+                    className={`grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold transition-colors ${
+                      active
+                        ? "bg-[#111111] text-white"
+                        : completed
+                          ? "bg-[#e9f3ee] text-[#245d4b]"
+                          : "border border-[#dedad2] bg-[#faf8f4] text-[#7a746b]"
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {completed ? <Check className="size-3.5" /> : index + 1}
+                  </span>
+                  <span>{label}</span>
+                  {completed && <span className="sr-only"> complete</span>}
+                </li>
+                {index < 2 && (
+                  <div
+                    aria-hidden="true"
+                    className="hidden h-px flex-1 bg-[#e8e5df] sm:block"
+                  />
+                )}
+              </React.Fragment>
+            );
+          })}
+        </ol>
+      )}
       {error && (
         <p
           role="alert"
@@ -225,189 +333,341 @@ export function IntakeView({ initialId }: { initialId?: string }) {
                 <ArrowRight />
               </Link>
             </Button>
-            <p className="mt-4 text-xs text-muted-foreground">
-              You can still explore the seeded cases in the recovery console.
-            </p>
-            <Button asChild variant="link" className="mt-2 px-0">
-              <Link href="/console">Explore example recovery</Link>
-            </Button>
           </CardContent>
         </Card>
       ) : (
         <>
-          <SlaContractExtractorCard
-            onConfirmTerms={(terms) => {
-              if (values) {
-                setValues({
-                  ...values,
-                  penaltyPerDayUsd: String(terms.penaltyPerDayCents / 100),
-                  deadlineDays: String(terms.deadlineDays),
-                });
-                setDirty(true);
-              }
-            }}
-          />
-          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
-            <Card>
-              <CardHeader>
-                <CardTitle>1. Add the source</CardTitle>
-                <CardDescription>
-                  Free PDF text extraction and JSON, CSV or labeled-text parsing
-                  run first. AI assist is optional for incomplete sources.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <label htmlFor="source-text" className="text-sm font-medium">
-                    Shipment update or quote details
-                  </label>
+          <div className={`grid min-w-0 items-start gap-5 ${canMutate && !values ? "pb-20 sm:pb-0" : ""} lg:grid-cols-[minmax(0,1fr)_300px]`}>
+            <div className="min-w-0 space-y-4">
+              <Card className="min-w-0 gap-0 overflow-hidden rounded-[18px] border-[#e6e4e0] bg-white py-0 shadow-none">
+                <CardHeader className="gap-1 border-b border-[#efede9] px-5 py-4 sm:px-6">
+                  <h2 className="text-[16px] font-semibold text-[#111111]">Shipment source</h2>
+                  <CardDescription className="text-[13px] text-[#615d59]">
+                    Use a carrier email, a quote sheet, or a status update.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4 px-5 pt-4 pb-5 sm:px-6">
+                  <Tabs value={sourceMode} onValueChange={(value) => {
+                    if (value === "text" || value === "file") setSourceMode(value);
+                  }} className="min-w-0 gap-3.5">
+                    <TabsList aria-label="Shipment source type" variant="line" className="h-auto w-full justify-start gap-4 border-b border-[#efede9] p-0">
+                      <TabsTrigger disabled={!!busy} value="text" className="min-h-10 flex-none px-1 text-[13px] after:bottom-[-1px] after:bg-[#111111] focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-none data-[state=active]:text-[#111111]">
+                        <FileText aria-hidden="true" /> Paste update
+                      </TabsTrigger>
+                      <TabsTrigger disabled={!!busy} value="file" className="min-h-10 flex-none px-1 text-[13px] after:bottom-[-1px] after:bg-[#111111] focus-visible:border-transparent focus-visible:ring-0 focus-visible:outline-none data-[state=active]:text-[#111111]">
+                        <Upload aria-hidden="true" /> Upload document
+                      </TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="text" className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <label htmlFor="source-text" className="block text-[13px] font-medium text-[#22211f]">
+                          Paste carrier update
+                        </label>
+                        <span id="source-text-limit" className="text-xs tabular-nums text-[#7a746b]">
+                          {source.length.toLocaleString()} / 16,000
+                        </span>
+                      </div>
+                      <Textarea
+                        id="source-text"
+                        rows={6}
+                        value={source}
+                        onChange={(event) => setSource(event.target.value)}
+                        maxLength={16000}
+                        disabled={!!busy || !canMutate}
+                        placeholder="Paste the carrier email, revised delivery date, and any quotes."
+                        aria-describedby="source-text-limit"
+                        className="min-h-40 resize-y rounded-xl border-[#e2ded7] bg-[#fcfbf9] leading-relaxed focus:bg-white"
+                      />
+                      <details className="group pt-0.5">
+                        <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full border border-[#e2ded7] bg-[#faf8f4] px-3 py-1 text-xs font-medium text-[#3d3a36] transition-colors hover:bg-[#f2efe9] [&::-webkit-details-marker]:hidden">
+                          Use an example
+                          <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" aria-hidden="true" />
+                        </summary>
+                        <div className="mt-2.5 flex flex-wrap gap-1.5" aria-label="Example carrier emails">
+                          {CARRIER_EMAIL_EXAMPLES.map(({ name, text }) => (
+                            <Button key={name} type="button" variant="outline" size="sm" disabled={!!busy || !canMutate} onClick={() => {
+                              setSource(text);
+                              if (liveReady) setExtractor("ai");
+                              document.getElementById("source-text")?.focus();
+                            }}>{name}</Button>
+                          ))}
+                        </div>
+                      </details>
+                    </TabsContent>
+                    <TabsContent value="file" forceMount className={sourceMode === "file" ? "space-y-3" : "hidden"}>
+                      <input
+                        ref={fileInput}
+                        id="intake-file"
+                        type="file"
+                        accept=".pdf,.txt,.csv,.json"
+                        disabled={!!busy || !canMutate}
+                        aria-describedby="intake-file-help"
+                        className="sr-only"
+                        onChange={(event) => {
+                          handlePickedFile(event.target.files?.[0] ?? null);
+                        }}
+                      />
 
-                </div>
-                <Textarea
-                  id="source-text"
-                  rows={8}
-                  value={source}
-                  onChange={(e) => setSource(e.target.value)}
-                  maxLength={16000}
-                  disabled={!!busy || !canMutate}
-                  placeholder="Paste the carrier update, SLA terms and available quotes…"
-                />
-                <div className="rounded-xl border border-dashed p-4">
-                  <label
-                    htmlFor="intake-file"
-                    className="mb-2 flex items-center gap-2 text-sm font-medium"
-                  >
-                    <Upload className="size-4" />
-                    Or upload a document
-                  </label>
-                  <Input
-                    id="intake-file"
-                    type="file"
-                    accept=".pdf,.txt,.csv,.json"
-                    disabled={!!busy || !canMutate}
-                    onChange={(e) => {
-                      setFile(e.target.files?.[0] ?? null);
-                      setError(null);
+                      {!file ? (
+                        <div
+                          role="button"
+                          tabIndex={!!busy || !canMutate ? -1 : 0}
+                          aria-label="Upload a document by dropping a file or browsing"
+                          onClick={() => {
+                            if (!busy && canMutate) fileInput.current?.click();
+                          }}
+                          onKeyDown={(event) => {
+                            if ((event.key === "Enter" || event.key === " ") && !busy && canMutate) {
+                              event.preventDefault();
+                              fileInput.current?.click();
+                            }
+                          }}
+                          onDragEnter={(event) => {
+                            event.preventDefault();
+                            if (!busy && canMutate) setIsDragging(true);
+                          }}
+                          onDragOver={(event) => {
+                            event.preventDefault();
+                            if (!busy && canMutate) setIsDragging(true);
+                          }}
+                          onDragLeave={(event) => {
+                            event.preventDefault();
+                            setIsDragging(false);
+                          }}
+                          onDrop={(event) => {
+                            event.preventDefault();
+                            setIsDragging(false);
+                            if (busy || !canMutate) return;
+                            handlePickedFile(event.dataTransfer.files?.[0] ?? null);
+                          }}
+                          className={`group flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-9 text-center transition-all ${
+                            isDragging
+                              ? "border-[#111111] bg-[#f3f1ed] scale-[0.995]"
+                              : "border-[#d8d3cb] bg-[#fcfbf9] hover:border-[#a8a196] hover:bg-[#faf8f4]"
+                          } ${!!busy || !canMutate ? "pointer-events-none opacity-60" : ""}`}
+                        >
+                          <div
+                            className={`mb-3.5 flex size-12 items-center justify-center rounded-2xl border bg-white shadow-xs transition-transform group-hover:-translate-y-0.5 ${
+                              isDragging ? "border-[#111111] scale-105" : "border-[#e6e4e0]"
+                            }`}
+                          >
+                            <Upload className="size-5 text-[#111111]" aria-hidden="true" />
+                          </div>
+                          <p className="text-[14px] font-medium text-[#111111]">
+                            {isDragging ? (
+                              "Drop your document to attach"
+                            ) : (
+                              <>
+                                Drag &amp; drop your document here, or{" "}
+                                <span className="underline decoration-[#a8a196] underline-offset-4">
+                                  browse
+                                </span>
+                              </>
+                            )}
+                          </p>
+                          <p id="intake-file-help" className="mt-1.5 text-xs text-[#615d59]">
+                            Up to 2 MB and 12 PDF pages · For scanned PDFs, paste text instead
+                          </p>
+                          <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
+                            {["PDF", "TXT", "CSV", "JSON"].map((ext) => (
+                              <span
+                                key={ext}
+                                className="rounded-md border border-[#e6e4e0] bg-white px-2 py-0.5 font-mono text-[10.5px] font-medium text-[#615d59]"
+                              >
+                                {ext}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e2ded7] bg-[#faf8f4] p-4">
+                          <div className="flex min-w-0 items-center gap-3">
+                            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#e2ded7] bg-white text-[#111111]">
+                              <FileText className="size-5" aria-hidden="true" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <p className="truncate text-sm font-semibold text-[#111111]">
+                                  {file.name}
+                                </p>
+                                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#e9f3ee] px-2 py-0.5 text-[11px] font-medium text-[#245d4b]">
+                                  <CheckCircle2 className="size-3" aria-hidden="true" />
+                                  Ready
+                                </span>
+                              </div>
+                              <p className="mt-0.5 font-mono text-xs text-[#615d59]">
+                                {formatFileSize(file.size)}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={!!busy || !canMutate}
+                              onClick={() => fileInput.current?.click()}
+                              className="h-8 rounded-full border-[#dedad2] bg-white px-3 text-xs"
+                            >
+                              Replace
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              aria-label="Remove document"
+                              disabled={!!busy || !canMutate}
+                              onClick={() => {
+                                setFile(null);
+                                if (fileInput.current) fileInput.current.value = "";
+                              }}
+                              className="size-8 rounded-full text-[#615d59] hover:bg-[#efede9] hover:text-[#111111]"
+                            >
+                              <X className="size-4" aria-hidden="true" />
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                    </TabsContent>
+                  </Tabs>
+
+                  <div className="flex flex-col gap-3 rounded-xl border border-[#ece9e4] bg-[#faf8f4] p-4 sm:flex-row sm:items-end sm:justify-between">
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <label htmlFor="intake-method" className="block text-xs font-medium text-[#3d3a36]">
+                        Extraction method
+                      </label>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <Select
+                          value={extractor}
+                          disabled={!!busy || !canMutate}
+                          onValueChange={(value) => {
+                            setExtractor(value === "ai" ? "ai" : "labeled_text");
+                          }}
+                        >
+                          <SelectTrigger
+                            id="intake-method"
+                            aria-describedby="intake-method-help"
+                            className="h-10 w-full rounded-xl border-[#dedad2] bg-white text-[13px] font-medium text-[#111111] shadow-none sm:w-[250px]"
+                          >
+                            <SelectValue placeholder="Choose extraction method" />
+                          </SelectTrigger>
+                          <SelectContent className="rounded-xl border-[#e6e4e0] bg-white">
+                            <SelectItem value="labeled_text" className="rounded-lg">
+                              <span className="flex items-center gap-2">
+                                <Cpu className="size-3.5 text-[#615d59]" aria-hidden="true" />
+                                <span>Local parser (instant)</span>
+                              </span>
+                            </SelectItem>
+                            <SelectItem value="ai" disabled={!liveReady} className="rounded-lg">
+                              <span className="flex items-center gap-2">
+                                <Sparkles className="size-3.5 text-[#245d4b]" aria-hidden="true" />
+                                <span>AI assist for missing details</span>
+                              </span>
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <p id="intake-method-help" className="text-xs text-[#615d59]">
+                          {liveReady ? "Local parser runs first; AI fills gaps." : "Local parser only."}
+                        </p>
+                      </div>
+                    </div>
+                    {canMutate && (
+                      <div className={`flex items-center justify-end gap-2 ${values ? "" : "fixed inset-x-0 bottom-0 z-30 border-t bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:border-0 sm:bg-transparent sm:p-0"}`}>
+                        {busy === "prepare" && (
+                          <Button type="button" variant="outline" className="h-10 rounded-full" onClick={() => {
+                            abort.current?.abort();
+                            setBusy(null);
+                          }}><Square aria-hidden="true" /> Stop</Button>
+                        )}
+                        <Button
+                          type="button"
+                          onClick={() => void prepare()}
+                          disabled={!!busy || !hasSource}
+                          className="min-h-11 flex-1 sm:flex-none"
+                        >
+                          {busy === "prepare" ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}
+                          {busy === "prepare" ? "Preparing draft…" : "Prepare draft"}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <details className="group rounded-[18px] border border-[#e6e4e0] bg-white px-5 py-3.5 sm:px-6">
+                <summary className="flex cursor-pointer list-none items-center gap-2 rounded-sm text-sm font-medium text-[#111111] [&::-webkit-details-marker]:hidden">
+                  <FileText className="size-4 text-[#615d59]" aria-hidden="true" />
+                  Extract late fees from a contract
+                  <ChevronDown className="ml-auto size-4 text-[#615d59] transition-transform group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <div className="mt-3 border-t border-[#efede9] pt-3">
+                  {!values && <p className="mb-3 text-sm text-[#615d59]">Prepare a shipment draft first to apply terms from a contract.</p>}
+                  <SlaContractExtractorCard
+                    onConfirmTerms={(terms) => {
+                      if (values && !frozen && canMutate) {
+                        edit((draft) => ({
+                          ...draft,
+                          penaltyPerDayUsd: formatDollarsInputFromCents(terms.penaltyPerDayCents),
+                          deadlineDays: String(terms.deadlineDays),
+                        }));
+                      }
                     }}
                   />
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    Up to 2 MB, 12 PDF pages, 16,000 text characters. Scanned
-                    PDFs need OCR; paste their text or enter facts manually.
-                  </p>
-                  {file && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setFile(null)}
-                    >
-                      Clear {file.name}
-                    </Button>
-                  )}
                 </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="intake-method"
-                      className="mb-2 block text-xs font-medium"
-                    >
-                      Processing method
-                    </label>
-                    <NativeSelect
-                      id="intake-method"
-                      value={extractor}
-                      disabled={!!busy || !canMutate}
-                      onChange={(e) =>
-                        setExtractor(
-                          e.target.value === "ai" ? "ai" : "labeled_text",
-                        )
-                      }
-                    >
-                      <option value="labeled_text">Free local parser</option>
-                      <option value="ai" disabled={!liveReady}>
-                        Local parser + routed AI assist
-                      </option>
-                    </NativeSelect>
-                  </div>
-                  <p className="self-end text-xs leading-relaxed text-muted-foreground">
-                    {liveReady
-                      ? "Configured models are used only when AI assist is selected and the local parser leaves gaps."
-                      : "AI routes are not enabled. Local parsing, corrections and comparisons remain available."}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    onClick={() => void prepare()}
-                    disabled={
-                      !!busy ||
-                      !canMutate ||
-                      (!file && source.trim().length < 10)
-                    }
-                  >
-                    {busy === "prepare" ? (
-                      <Loader2 className="animate-spin" />
-                    ) : (
-                      <FileText />
-                    )}
-                    Prepare draft
-                  </Button>
-                  {busy === "prepare" && (
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        abort.current?.abort();
-                        setBusy(null);
-                      }}
-                    >
-                      <Square />
-                      Stop
-                    </Button>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Saved intake drafts</CardTitle>
-                <CardDescription>Resume after an interruption.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  {drafts.map((d) => (
-                    <button
-                      key={d.id}
-                      type="button"
-                      disabled={!!busy}
-                      onClick={() => void openDraft(d.id)}
-                      className={`w-full rounded-lg border p-3 text-left transition-colors hover:bg-accent ${d.id === intake?.id ? "border-primary/30 bg-accent" : "border-border"}`}
-                    >
-                      <p className="truncate text-sm font-medium">
-                        {d.values.reference || d.sourceName}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {d.status === "needs_input"
-                          ? `${d.issues.length} facts need input`
-                          : d.status === "converted"
-                            ? "Verified and converted"
-                            : d.status === "confirming"
-                              ? "Confirmation interrupted · Resume"
-                              : "Ready for human verification"}
-                      </p>
-                    </button>
+              </details>
+            </div>
+
+            <aside aria-label="Intake reference and drafts" className="min-w-0 space-y-4">
+              <section className="rounded-[18px] border border-[#e6e4e0] bg-white p-5">
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-[#111111]">
+                  <ClipboardList className="size-4 text-[#615d59]" aria-hidden="true" /> What to include
+                </h2>
+                <ul className="mt-3.5 space-y-2.5 text-[13px] text-[#524e49]">
+                  {[
+                    "Shipment reference and destination",
+                    "Promised delivery and revised arrival",
+                    "Booking budget and late fees",
+                    "At least one quote with price and ETA",
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <span aria-hidden="true" className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[#8a8276]" />
+                      <span>{item}</span>
+                    </li>
                   ))}
-                  {!drafts.length && (
-                    <p className="text-sm text-muted-foreground">
-                      Prepared drafts appear here.
-                    </p>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+                </ul>
+              </section>
+              <section className="rounded-[18px] border border-[#e6e4e0] bg-white p-5">
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-[#111111]">
+                  <Archive className="size-4 text-[#615d59]" aria-hidden="true" /> Saved drafts
+                </h2>
+                {drafts.length ? (
+                  <ul className="mt-3 max-h-72 divide-y divide-[#efede9] overflow-y-auto">
+                    {drafts.map((draft) => (
+                      <li key={draft.id}>
+                        <button type="button" disabled={!!busy} aria-pressed={draft.id === intake?.id} onClick={() => void openDraft(draft.id)} className="w-full rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-[#f6f5f4] aria-pressed:bg-[#f2efe9]">
+                          <span className="block truncate text-sm font-medium text-[#111111]">{draft.values.reference || draft.sourceName}</span>
+                          <span className="mt-0.5 block text-xs text-[#615d59]">
+                            {draft.status === "needs_input" ? `${draft.issues.length} facts need input`
+                              : draft.status === "converted" ? "Verified and converted"
+                              : draft.status === "confirming" ? "Confirmation interrupted · Resume" : "Ready for verification"}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2.5 text-[13px] leading-relaxed text-[#615d59]">
+                    Your prepared drafts will appear here.
+                  </p>
+                )}
+              </section>
+            </aside>
           </div>
           {intake && values && (
-            <Card>
-              <CardHeader>
+            <Card className="workbench-enter gap-0 py-0">
+              <CardHeader className="gap-1 border-b border-[#e6e4e1] px-4 py-4 sm:px-6">
                 <div className="flex flex-wrap items-center gap-3">
-                  <CardTitle>2. Review and complete the facts</CardTitle>
+                  <h2 ref={reviewHeading} tabIndex={-1} className="scroll-mt-24 text-lg font-semibold">Review and complete the facts</h2>
                   <span className="rounded-full bg-secondary px-3 py-1 text-xs text-primary">
                     {intake.extractor === "ai"
                       ? `AI-assisted · ${intake.usage.model ?? "Routed model"}`
@@ -421,7 +681,7 @@ export function IntakeView({ initialId }: { initialId?: string }) {
                   Revision {intake.version}.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-6">
+              <CardContent className="space-y-6 px-4 pt-4 pb-5 sm:px-6">
                 {intake.warnings.length > 0 && (
                   <ul className="space-y-1 rounded-xl bg-[#f4ede4] p-4 text-xs text-[#696969]">
                     {intake.warnings.map((w, i) => (
@@ -477,6 +737,16 @@ export function IntakeView({ initialId }: { initialId?: string }) {
                         className="mb-2 block text-xs font-medium"
                       >
                         {f.label}
+                        {values[f.key] && values[f.key] === intake.values[f.key] && intake.evidence.some((entry) => entry.field === f.key) && (
+                          <span className="ml-2 rounded bg-emerald-50 px-1.5 py-0.5 text-emerald-800" title={intake.evidence.find((entry) => entry.field === f.key)?.quote}>From your text</span>
+                        )}
+                        {intake.issues.some((issue) => issue.field === f.key || issueLabels[issue.field] === f.label ||
+                          (f.key === "penaltyPerDayUsd" && issue.field === "penaltyPerDayCents") ||
+                          (f.key === "totalLateFeeUsd" && issue.field === "penaltyCapCents") ||
+                          (f.key === "budgetCapUsd" && issue.field === "budgetCapCents") ||
+                          (f.key === "cargoValueUsd" && issue.field === "cargoValueCents")) && (
+                          <span className="ml-2 text-red-700">Needs review</span>
+                        )}
                       </label>
                       {f.key === "customerTier" ? (
                         <NativeSelect
@@ -548,6 +818,12 @@ export function IntakeView({ initialId }: { initialId?: string }) {
                         key={index}
                         className="grid items-end gap-3 rounded-xl border bg-muted/30 p-4 sm:grid-cols-2 xl:grid-cols-[1fr_1.5fr_1fr_1fr_1fr_auto]"
                       >
+                        {intake.evidence.find((entry) => entry.field === `routes.${index}`) && JSON.stringify(intake.values.routes[index]) === JSON.stringify(r) && (
+                          <p className="col-span-full text-xs font-medium text-emerald-800">From your text</p>
+                        )}
+                        {intake.issues.some((issue) => issue.field.startsWith(`routes.${index}.`)) && (
+                          <p className="col-span-full text-xs font-medium text-red-700">This quote needs review</p>
+                        )}
                         {(
                           [
                             "id",
@@ -555,6 +831,7 @@ export function IntakeView({ initialId }: { initialId?: string }) {
                             "mode",
                             "priceUsd",
                             "etaDays",
+                            "arrivalDate",
                           ] as const
                         ).map((key) => (
                           <div key={key}>
@@ -569,13 +846,14 @@ export function IntakeView({ initialId }: { initialId?: string }) {
                                   mode: "Transport mode",
                                   priceUsd: "Quote (USD)",
                                   etaDays: "ETA (days)",
+                                  arrivalDate: "Arrival date (optional)",
                                 }[key]
                               }
                             </label>
                             {key === "mode" ? (
                               <NativeSelect
                                 id={`route-${index}-${key}`}
-                                value={r[key]}
+                                value={r[key] ?? ""}
                                 disabled={frozen || !!busy || !canMutate}
                                 onChange={(e) =>
                                   edit((v) => ({
@@ -598,7 +876,7 @@ export function IntakeView({ initialId }: { initialId?: string }) {
                             ) : (
                               <Input
                                 id={`route-${index}-${key}`}
-                                value={r[key]}
+                                value={r[key] ?? ""}
                                 disabled={frozen || !!busy || !canMutate}
                                 onChange={(e) =>
                                   edit((v) => ({
@@ -682,31 +960,6 @@ export function IntakeView({ initialId }: { initialId?: string }) {
                       </span>
                     </label>
                     <div className="flex flex-wrap items-end gap-3">
-                      <div>
-                        <label
-                          htmlFor="continue-mode"
-                          className="mb-2 block text-xs"
-                        >
-                          After verification
-                        </label>
-                        <NativeSelect
-                          id="continue-mode"
-                          value={continuation}
-                          disabled={!!busy}
-                          onChange={(e) =>
-                            setContinuation(
-                              e.target.value === "live" ? "live" : "preview",
-                            )
-                          }
-                        >
-                          <option value="preview">
-                            Start a deterministic comparison
-                          </option>
-                          <option value="live" disabled={!liveReady}>
-                            Run routed AI analysis
-                          </option>
-                        </NativeSelect>
-                      </div>
                       <Button
                         onClick={() => void verify()}
                         disabled={
@@ -720,14 +973,12 @@ export function IntakeView({ initialId }: { initialId?: string }) {
                         <ShieldCheck />
                         {busy === "verify"
                           ? "Confirming…"
-                          : "Verify facts & compare"}
+                          : "Save case and open comparison"}
                         <ArrowRight />
                       </Button>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      This creates one verified case and starts the chosen
-                      comparison. Booking still requires a separate exact-quote
-                      approval.
+                      The case opens with verified facts. Choose a quick cost comparison or ask AI to review the evidence.
                     </p>
                   </div>
                 )}

@@ -1,3 +1,4 @@
+import { transitionCase, withCaseTransaction } from "./case-lifecycle";
 import { database } from "./database";
 import { blankWorkflow, type WorkflowAction } from "./workflow-contracts";
 import {
@@ -67,11 +68,12 @@ export async function actOnWorkflow(
   id: string,
   action: WorkflowAction,
 ) {
+  const auditEntry = await withCaseTransaction(async (session) => {
   const db = await database();
   const doc = await db.shipments.findOne({
     _id: id,
     workspaceId: user.workspaceId,
-  });
+  }, { session });
   if (!doc) throw new ServiceError("Shipment not found.", 404);
   if (
     doc.version !== action.expectedVersion ||
@@ -134,7 +136,7 @@ export async function actOnWorkflow(
       _id: doc.bookedRunId ?? doc.latestRunId ?? "",
       workspaceId: user.workspaceId,
       shipmentVersion: doc.version,
-    });
+    }, { session });
     assertClosure(action.disposition, run?.booking, run);
     if (!run)
       throw new ServiceError(
@@ -158,6 +160,9 @@ export async function actOnWorkflow(
     w.closure = null;
     message = `Case reopened: ${action.reason}`;
   }
+  if (action.action === "verify" && (!doc.caseStatus || doc.caseStatus === "DRAFT"))
+    await transitionCase(id, "VERIFIED", user, { session, note: message });
+  if (bumpVersion) await transitionCase(id, "DRAFT", user, { session, note: message });
   const result = await db.shipments.findOneAndUpdate(
     {
       _id: id,
@@ -172,7 +177,7 @@ export async function actOnWorkflow(
       $set: { workflow: w, updatedAt: now },
       $inc: { workflowRevision: 1, ...(bumpVersion ? { version: 1 } : {}) },
     },
-    { returnDocument: "after" },
+    { returnDocument: "after", session },
   );
   if (!result)
     throw new ServiceError(
@@ -194,14 +199,11 @@ export async function actOnWorkflow(
           completedAt: now,
         },
       },
+      { session },
     );
-  await audit(
-    user,
-    "workflow_" + action.action,
-    message,
-    id,
-    `workflow:${id}:${result.workflowRevision}`,
-  );
+    return { message, revision: result.workflowRevision };
+  });
+  await audit(user, "workflow_" + action.action, auditEntry.message, id, `workflow:${id}:${auditEntry.revision}`);
   return getWorkflow(user, id);
 }
 
@@ -218,6 +220,7 @@ export async function pauseRunForInput(user: AppUser, runId: string, question: s
    assertFactsVerified(doc);
    const now=new Date().toISOString();
    const workflow={...(doc.workflow??blankWorkflow()),question,answer:null,verifiedVersion:null,verifiedAt:null,verifiedBy:null,verifiedByName:null};
+   await transitionCase(doc._id, "DRAFT", user, { session, note: "AI requested clarification." });
    await db.shipments.updateOne({_id:doc._id,workspaceId:user.workspaceId,version:doc.version},{$set:{workflow,updatedAt:now},$inc:{version:1,workflowRevision:1}},{session});
    await db.runs.updateOne({_id:runId,workspaceId:user.workspaceId},{$set:{status:"needs_input",events,completedAt:now,durationMs,inputTokens:usage.inputTokens,outputTokens:usage.outputTokens}},{session});
    await db.runs.updateMany({workspaceId:user.workspaceId,shipmentId:doc._id,status:"awaiting_approval"},{$set:{status:"error",error:"Human clarification required; verify facts and investigate again.",completedAt:now}},{session});

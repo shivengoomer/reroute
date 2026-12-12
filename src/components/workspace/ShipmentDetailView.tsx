@@ -170,11 +170,11 @@ export function ShipmentDetailView({ shipmentId, embedded = false }: { shipmentI
   if (!shipment) return null;
 
   const lateDays = Math.max(0, shipment.currentEtaDays - shipment.deadlineDays);
-  const holdPenaltyCents = computeHoldPenaltyCents(
+  const holdPenaltyCents = Math.min(shipment.penaltyCapCents ?? Infinity, computeHoldPenaltyCents(
     shipment.currentEtaDays,
     shipment.deadlineDays,
     shipment.penaltyPerDayCents,
-  );
+  ));
   const isArchived = shipment.status === 'archived';
   const canEditOrArchive =
     canMutate && shipment.source === 'workspace' && !isArchived;
@@ -429,11 +429,11 @@ export function ShipmentDetailView({ shipmentId, embedded = false }: { shipmentI
             <TableBody>
               {shipment.routes.map((route) => {
                 const withinBudget = route.priceCents <= shipment.budgetCapCents;
-                const estPenaltyCents = computeHoldPenaltyCents(
+                const estPenaltyCents = Math.min(shipment.penaltyCapCents ?? Infinity, computeHoldPenaltyCents(
                   route.etaDays,
                   shipment.deadlineDays,
                   shipment.penaltyPerDayCents,
-                );
+                ));
                 return (
                   <TableRow
                     key={route.id}

@@ -30,31 +30,28 @@ export async function POST(request: Request) {
     assertExact(approved, body.routeId, body.costCents, sessionFor(request));
     const user = await requireUser(request);
     if (approved.workspaceId !== user.workspaceId) throw new ServiceError("This quote does not belong to your workspace.",403);
-    const run = user ? await getRun(user, approved.runId) : null;
-    if (user && run) {
-      requirePermission(user, "approve");
-      if (
-        user.workspaceId !== approved.workspaceId ||
-        run.shipmentVersion !== approved.revision
-      )
-        throw new ServiceError("The approved quote is no longer valid.", 403);
-      await assertRunCurrent(user, run);
-      if (run.booking) return Response.json(run.booking);
-      const stored = await (
-        await database()
-      ).approvals.findOne({
-        _id: run._id,
-        workspaceId: user.workspaceId,
-        routeId: body.routeId,
-        costCents: body.costCents,
-        expiresAt: { $gt: new Date() },
-      });
-      if (!stored)
-        throw new ServiceError(
-          "Explicit approval is required before booking.",
-          403,
-        );
-    }
+    requirePermission(user, "approve");
+    const run = await getRun(user, approved.runId);
+    if (
+      run.shipmentVersion !== approved.revision
+    )
+      throw new ServiceError("The approved quote is no longer valid.", 403);
+    await assertRunCurrent(user, run);
+    if (run.booking) return Response.json(run.booking);
+    const stored = await (
+      await database()
+    ).approvals.findOne({
+      _id: run._id,
+      workspaceId: user.workspaceId,
+      routeId: body.routeId,
+      costCents: body.costCents,
+      expiresAt: { $gt: new Date() },
+    });
+    if (!stored)
+      throw new ServiceError(
+        "Explicit approval is required before booking.",
+        403,
+      );
     const signal = AbortSignal.any([
       request.signal,
       AbortSignal.timeout(20000),
@@ -70,7 +67,7 @@ export async function POST(request: Request) {
     } finally {
       await client.close();
     }
-    if (user && run) await recordBooking(user, run, booking);
+    await recordBooking(user, run, booking);
     return Response.json(booking, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return errorResponse(error);

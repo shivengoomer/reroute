@@ -105,3 +105,39 @@ Fix: keep the class and initial inline style identical across server and client;
 Generated: Antigravity's footer used a Github icon export from lucide-react.
 Problem: the installed Lucide version does not export that brand icon, so the page failed compilation.
 Fix: use the existing ArrowUpRight icon for the external repository link and validate against the installed package.
+
+
+## 2026-12-11 Focus after opening a workflow step
+
+Generated: effects used state flags to move keyboard focus to the investigation and intake headings.
+Problem: clearing the state flags synchronously inside effects violated the React hooks lint rule and triggered another render.
+Fix: use refs for the one-time focus requests and consume them after the target heading renders.
+
+## 2026-12-11 Mobile drawer icon props
+
+Generated: the mobile drawer passed an ARIA string to icons typed by the navigation model.
+Problem: the navigation icon type expects a boolean, which failed the production type check.
+Fix: pass a boolean to the icon components.
+
+## Reopening a case after a streamed run
+
+MongoDB stored an undefined event proposal as null. The workflow response schema rejected the saved timeline and blocked the case checkpoint. New writes omit the field, and reads normalize existing null values.
+
+## Case proposal submission
+
+Typecheck found that the new submission endpoint called the existing policy comparator without importing it. Added the import and reran the phase checks.
+
+## 12 Dec · Carrier email extraction
+Generated: Groq extraction initially passed model strings into the intake form when an evidence excerpt matched.
+Problem: Browser testing exposed day labels in numeric fields, a budget copied into the late-fee cap, and missing quote evidence.
+Fix: Clarified the extraction prompt, normalized supported day and money formats, verified date and money formats server-side, and required source evidence for quotes and flat fees.
+
+## 12 Dec · Approval handoff
+Generated: The initial approval flow tied visibility in Approvals to the expiry of a short-lived quote token and allowed a new investigation to supersede a submitted proposal.
+Problem: A current proposal could disappear while a manager was waiting to review it.
+Fix: Store the submitted proposal independently of short-lived tokens, query a dedicated queue, issue fresh tokens to managers, and block new runs while the saved proposal is under review.
+
+## 12 December 2026 · Active workspace sessions
+Generated: Added workspace memberships and stored the selected workspace in the session.
+Problem: Session lookup still returned the account’s original workspace, which dropped the invited role after sign-in.
+Fix: Resolve the session’s workspace ID against the account’s current membership on every authenticated request.

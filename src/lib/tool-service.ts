@@ -37,6 +37,7 @@ const toolOutputs = {
   }),
   get_sla_contract: z.object({
     penaltyPerDayUsd: z.number(),
+    penaltyCapUsd: z.number().nullable().optional(),
     budgetCapUsd: z.number(),
     policy: z.string(),
   }),
