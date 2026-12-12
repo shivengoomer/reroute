@@ -1,3 +1,4 @@
+import type { CaseStatus, CaseTransition } from "./case-status";
 import type { Intake } from "./intake-contracts";
 import type { CaseWorkflow } from "./workflow-contracts";
 import { MongoClient } from "mongodb";
@@ -43,6 +44,7 @@ export type ShipmentDoc = {
   createdAt: string;
   updatedAt: string;
   latestRunId: string | null;
+  caseStatus?: CaseStatus;
   bookedRunId?: string;
   workflow?: CaseWorkflow;
   workflowRevision?: number;
@@ -59,6 +61,7 @@ export type RunDoc = Omit<RunSummary, "id"> & {
   rejectionReason?: string;
 };
 export type ActivityDoc = {
+  transition?: CaseTransition;
   _id: string;
   workspaceId: string;
   kind: string;
@@ -163,6 +166,7 @@ export async function database() {
           { unique: true },
         ),
         collections.runs.createIndex({ workspaceId: 1, createdAt: -1 }),
+        collections.runs.createIndex({ workspaceId: 1, status: 1, mode: 1, submittedAt: -1, createdAt: -1 }),
         collections.activity.createIndex({ workspaceId: 1, createdAt: -1 }),
         collections.bookings.createIndex(
           { workspaceId: 1, runId: 1 },

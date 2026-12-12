@@ -1,16 +1,19 @@
+import { caseStatusSchema, caseTransitionSchema } from "./case-status";
 import { caseWorkflowSchema, workflowStageSchema } from "./workflow-contracts";
 import { z } from "zod";
 import {
   agentEventSchema,
   proposalSchema,
+  costSchema,
   bookingSchema,
   publicScenarioSchema,
 } from "./contracts";
+export const loginEmailSchema = z.union([z.email(), z.enum(["analyst@demo", "manager@demo"])]);
 export const userSchema = z.object({
   id: z.string(),
   name: z.string(),
-  email: z.email(),
-  role: z.enum(["operator", "manager", "viewer"]),
+  email: loginEmailSchema,
+  role: z.enum(["analyst", "operator", "manager", "viewer"]),
   workspaceId: z.string(),
 });
 export type AppUser = z.infer<typeof userSchema>;
@@ -29,6 +32,10 @@ export const shipmentInputSchema = z
     currentEtaDays: z.number().int().min(0).max(60),
     customerTier: z.enum(["standard", "priority"]),
     penaltyPerDayCents: cents,
+    penaltyCapCents: cents.optional(),
+    carrier: z.string().max(2000).optional(),
+    promisedDate: z.iso.date().optional(),
+    expectedArrival: z.iso.date().optional(),
     budgetCapCents: cents,
     disruptionSummary: z.string().trim().min(5).max(1200),
     carrierNote: z.string().max(2000),
@@ -73,10 +80,15 @@ export const shipmentViewSchema = z.object({
   currency: currencyEnum.default("USD"),
   status: z.enum(["at_risk", "on_time", "booked", "escalated", "archived"]),
   source: z.enum(["example", "workspace"]),
+  caseStatus: caseStatusSchema.default("DRAFT"),
   deadlineDays: z.number(),
   currentEtaDays: z.number(),
   budgetCapCents: z.number(),
   penaltyPerDayCents: z.number(),
+  penaltyCapCents: cents.nullish().transform((value) => value ?? undefined),
+  carrier: z.string().nullish().transform((value) => value ?? undefined),
+  promisedDate: z.iso.date().nullish().transform((value) => value ?? undefined),
+  expectedArrival: z.iso.date().nullish().transform((value) => value ?? undefined),
   cargoValueCents: z.number(),
   customerTier: z.enum(["standard", "priority"]),
   disruptionSummary: z.string(),
@@ -90,6 +102,11 @@ export const shipmentViewSchema = z.object({
   intakeId: z.string().nullable().default(null),
 });
 export type ShipmentView = z.infer<typeof shipmentViewSchema>;
+export const WORKSPACE_SHIPMENT_LIMIT = 200;
+export const shipmentMapPageSchema = z.object({
+  shipments: z.array(shipmentViewSchema),
+  nextCursor: z.string().nullable(),
+});
 export const runSummarySchema = z.object({
   id: z.string(),
   scenarioId: z.string(),
@@ -110,6 +127,11 @@ export const runSummarySchema = z.object({
   ]),
   decision: z.enum(["recommend_reroute", "hold", "escalate"]).nullable(),
   chosenRouteId: z.string().nullable(),
+  submittedAt: z.iso.datetime().optional(),
+  submittedBy: z.string().optional(),
+  approvedAt: z.iso.datetime().optional(),
+  rejectionReason: z.string().optional(),
+  quoteSummary: z.object({ quote: costSchema.optional(), savingsCents: z.number().int(), reasoning: z.string() }).optional(),
   createdAt: z.string(),
   completedAt: z.string().nullable(),
   durationMs: z.number(),
@@ -126,6 +148,7 @@ export const runDetailSchema = runSummarySchema.extend({
 });
 export type RunDetail = z.infer<typeof runDetailSchema>;
 export const activitySchema = z.object({
+  transition: caseTransitionSchema.optional(),
   id: z.string(),
   kind: z.string(),
   message: z.string(),
@@ -165,6 +188,7 @@ export const workspaceResponseSchema = z.object({
   storageConfigured: z.boolean(),
   shipments: z.array(shipmentViewSchema),
   runs: z.array(runSummarySchema),
+  pendingApprovalCount: z.number().int().nonnegative().optional(),
   activity: z.array(activitySchema),
   settings: settingsSchema,
   checks: z.array(checkSchema),

@@ -1,3 +1,5 @@
+import { practiceCases } from "../src/data/practice-cases";
+import { proposalSchema } from "../src/lib/contracts";
 import {issuePasswordReset} from "../src/lib/password-recovery";
 import { pauseRunForInput } from "../src/lib/workflow-service";
 import { connectTools } from "../src/lib/mcp-client";
@@ -114,6 +116,50 @@ async function main() {
   assert.equal(emptyWorkspace.shipments.length,0);
   assert.equal(z.object({scenarios:z.array(z.unknown())}).parse((await a.call("/api/scenarios")).data).scenarios.length,0);
   assert.equal((await a.call("/api/shipments",{exampleId:"express"})).response.status,400);
+
+  const loadPractice = async () => {
+    const result = await a.call("/api/shipments/practice", {});
+    assert.equal(result.response.status, 200);
+    return z.object({ cases: z.array(shipmentViewSchema) }).parse(result.data).cases;
+  };
+  assert.equal((await guest.call("/api/shipments/practice", {})).response.status, 401);
+  const [firstPractice, repeatedPractice] = await Promise.all([loadPractice(), loadPractice()]);
+  assert.equal(firstPractice.length, practiceCases.length);
+  assert.deepEqual(firstPractice.map(({ id }) => id), repeatedPractice.map(({ id }) => id));
+  assert.equal(workspaceResponseSchema.parse((await a.call("/api/workspace")).data).shipments.length, practiceCases.length);
+  for (const example of practiceCases) {
+    const shipment = firstPractice.find(({ reference }) => reference === example.input.reference);
+    assert.ok(shipment);
+    const path = `/api/shipments/${encodeURIComponent(shipment.id)}/workflow`;
+    assert.equal((await b.call(path)).response.status, 404);
+    assert.equal((await a.call("/api/runs/preview", { scenarioId: shipment.id })).response.status, 409);
+    const verified = workflowResponseSchema.parse((await a.call(path, {
+      action: "verify",
+      expectedVersion: shipment.version,
+      expectedWorkflowRevision: shipment.workflowRevision,
+      checks: { destination: true, deadline: true, budget: true, quotes: true },
+    })).data);
+    assert.equal(verified.stage, "ready");
+    const proposal = proposalSchema.parse((await a.call("/api/runs/preview", { scenarioId: shipment.id })).data);
+    assert.equal(proposal.report.decision, example.expected);
+    assert.equal(proposal.report.chosenRouteId, example.chosenRouteId ?? null);
+    assert.equal(proposal.proposalToken, null);
+
+    if (example.expected !== "recommend_reroute") {
+      const outcome = workflowResponseSchema.parse((await a.call(path)).data);
+      assert.equal(outcome.stage, "review_decision");
+      assert.equal(workflowResponseSchema.parse((await a.call(path, {
+        action: "close",
+        expectedVersion: outcome.shipment.version,
+        expectedWorkflowRevision: outcome.shipment.workflowRevision,
+        disposition: example.expected === "hold" ? "held" : "escalated",
+        note: "Integration check recorded the practice outcome.",
+        checks: { receipt: true, details: true, notice: true },
+      })).data).stage, "closed");
+    }
+  }
+  assert.ok((await loadPractice()).every((shipment) => shipment.workflow.verifiedVersion === shipment.version));
+  console.log("PASS: four practice cases; concurrent imports, tenant isolation, fact verification, expected decisions, hold and escalation closure.");
 
   const pdfForm = new FormData();
   pdfForm.set("extractor", "ai");
@@ -345,6 +391,15 @@ async function main() {
     proposal.report.rationale =
       "Integration harness report: verifies authorization and booking persistence, not model generation.";
     await finishRun(userA, id, { proposal });
+    // A completed decision stays saved without entering the approval queue.
+    const beforeSubmit = await a.call(`/api/runs/${id}`);
+    assert.equal(z.object({ run: z.object({ status: z.string() }) }).parse(beforeSubmit.data).run.status, "completed");
+    assert.equal((await a.call(`/api/runs/${id}/submit`, {})).response.status, 200);
+    const runs = (await database()).runs;
+    const original = await runs.findOne({ _id: id, workspaceId: userA.workspaceId });
+    assert.ok(original?.submittedAt && original.submittedBy);
+    assert.equal((await a.call(`/api/runs/${id}/submit`, {})).response.status, 200);
+    assert.equal((await runs.findOne({ _id: id, workspaceId: userA.workspaceId }))?.submittedAt, original.submittedAt);
     const route = proposal.options.find(
       (option) => option.routeId === proposal.report.chosenRouteId,
     );
@@ -369,6 +424,14 @@ async function main() {
     };
   };
   const stale = await makeProposal();
+  const rejection = { reason: "Carrier capacity is unconfirmed." };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const rejected = await a.call(`/api/runs/${stale.id}/reject`, rejection);
+    assert.equal(rejected.response.status, 200, JSON.stringify(rejected.data));
+    assert.equal(z.object({ run: z.object({ rejectionReason: z.string() }) }).parse(rejected.data).run.rejectionReason, rejection.reason);
+  }
+  const rejectedCase = workflowResponseSchema.parse((await a.call(`/api/shipments/${shipment.id}/workflow`)).data);
+  assert.equal(rejectedCase.shipment.caseStatus, "REJECTED");
   r = await a.call(
     `/api/shipments/${shipment.id}`,
     { ...input, expectedVersion: shipment.version },
@@ -383,8 +446,18 @@ async function main() {
   });
   assert.equal(r.response.status, 409);
   const pending = await makeProposal();
+  const pendingDb = await database();
+  await pendingDb.runs.updateOne({ _id: pending.id }, {
+    $set: { "proposal.expiresAt": new Date(Date.now() - 600000).toISOString() },
+  });
+  await assert.rejects(() => beginRun(userA, shipment.id, randomUUID(), "live"), /already in manager review/);
+  const queue = await a.call("/api/runs?view=approvals");
+  const queued = z.object({ runs: z.array(z.object({ id: z.string() })) }).parse(queue.data).runs;
+  assert.ok(queued.some(({ id }) => id === pending.id), "A submitted proposal remains visible after its original token expires");
+  const currentProposal = await a.call(`/api/runs/${pending.id}`);
+  const refreshedToken = z.object({ run: z.object({ proposal: z.object({ proposalToken: z.string() }) }) }).parse(currentProposal.data).run.proposal.proposalToken;
   const approvalBody = {
-    proposalToken: pending.proposalToken,
+    proposalToken: refreshedToken,
     routeId: pending.route.routeId,
     costCents: pending.route.bookingCostCents,
   };
@@ -399,6 +472,12 @@ async function main() {
   await db.users.updateOne({ _id: userA.id }, { $set: { role: "manager" } });
   r = await a.call("/api/approve", approvalBody);
   assert.equal(r.response.status, 200, JSON.stringify(r.data));
+  const savedApproval = await db.approvals.findOne({ _id: pending.id });
+  assert.ok(savedApproval?.approvedAt);
+  await db.approvals.updateOne({ _id: pending.id }, { $set: { expiresAt: new Date(0) } });
+  r = await a.call("/api/approve", approvalBody);
+  assert.equal(r.response.status, 200, JSON.stringify(r.data));
+  assert.equal((await db.approvals.findOne({ _id: pending.id }))?.approvedAt, savedApproval.approvedAt);
   const approvalToken = z
     .object({ approvalToken: z.string() })
     .parse(r.data).approvalToken;

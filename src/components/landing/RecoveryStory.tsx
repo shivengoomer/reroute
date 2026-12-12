@@ -90,7 +90,7 @@ export function RecoveryStory() {
   }
 
   return (
-    <section id="how-it-works" className="scroll-mt-28 text-[#292722]">
+    <section id="how-it-works" tabIndex={-1} className="scroll-mt-28 text-[#292722]">
       <div className="mb-9 flex flex-col justify-between gap-5 sm:flex-row sm:items-end sm:gap-12">
         <h2 className="max-w-[530px] text-[clamp(32px,3.8vw,48px)] font-medium leading-[1.1] tracking-[-.045em]">
           A better next move.

@@ -4,6 +4,7 @@ export const routeSchema = z.object({
   carrier: z.string(),
   mode: z.enum(["air", "sea", "rail", "road"]),
   costUsd: z.number().nonnegative().max(1000000),
+  costCents: z.number().int().nonnegative().max(100000000).optional(),
   etaDays: z.number().int().nonnegative().max(60),
 });
 export const scenarioSchema = z.object({
@@ -29,6 +30,9 @@ export const scenarioSchema = z.object({
     graceDays: z.number().int().nonnegative().optional(),
     penaltyCapUsd: z.number().nonnegative().nullable().optional(),
     budgetCapUsd: z.number().nonnegative(),
+    budgetCapCents: z.number().int().nonnegative().optional(),
+    penaltyPerDayCents: z.number().int().nonnegative().optional(),
+    penaltyCapCents: z.number().int().nonnegative().optional(),
   }),
   routes: z.array(routeSchema).min(1).max(8),
   transientFailure: z.boolean().default(false),
@@ -61,7 +65,15 @@ export const reportSchema = z.object({
   injectionFlagged: z.boolean(),
 });
 export type DecisionReport = z.infer<typeof reportSchema>;
+export const aiReviewSchema = reportSchema.omit({ decision: true, chosenRouteId: true, rationale: true }).extend({
+  recommendation: z.enum(["KEEP", "REROUTE", "ESCALATE"]),
+  quoteId: z.string().nullable(),
+  reasoning: reportSchema.shape.rationale,
+});
+export const reviewWarningSchema = z.enum(["AI_DISAGREED", "AI_UNAVAILABLE"]);
 export type Proposal = {
+  reviewWarning?: z.infer<typeof reviewWarningSchema>;
+  recommendation?: z.infer<typeof aiReviewSchema.shape.recommendation>;
   runId: string;
   scenarioId: string;
   report: DecisionReport;
@@ -148,6 +160,8 @@ export const healthSchema = z.object({
   model: z.string(),
 });
 export const proposalSchema = z.object({
+  reviewWarning: reviewWarningSchema.optional(),
+  recommendation: aiReviewSchema.shape.recommendation.optional(),
   runId: z.string(),
   scenarioId: z.string(),
   report: reportSchema,
@@ -193,7 +207,8 @@ export const agentEventSchema = z.object({
   durationMs: z.number().optional(),
   ok: z.boolean().optional(),
   text: z.string().optional(),
-  proposal: proposalSchema.optional(),
+  // MongoDB stored undefined proposals as null in older run events.
+  proposal: proposalSchema.nullish().transform((proposal) => proposal ?? undefined),
 });
 export const approvalResponseSchema = z.object({
   approvalToken: z.string(),

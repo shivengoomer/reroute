@@ -4,10 +4,10 @@ import { ArrowRight, CheckCircle2 } from "lucide-react";
 import {
   Card,
   CardHeader,
-  CardTitle,
   CardDescription,
   CardContent,
 } from "@/components/ui/card";
+import { practiceCaseFor } from "@/data/practice-cases";
 import { workflowStage } from "@/lib/workflow-state";
 import { useWorkspace } from "./WorkspaceProvider";
 const copy = {
@@ -22,8 +22,8 @@ const copy = {
     order: 0,
   },
   ready: {
-    label: "Start route comparison",
-    hint: "Facts verified; ready to investigate",
+    label: "Compare delivery options",
+    hint: "Compare the saved quotes against waiting for the current shipment",
     order: 5,
   },
   running: {
@@ -54,26 +54,25 @@ const copy = {
   archived: { label: "Archived", hint: "", order: 10 },
 };
 export function RecoveryQueue() {
-  const { data, isDemo } = useWorkspace();
+  const { data, canMutate, user } = useWorkspace();
   const items = (data?.shipments ?? [])
     .map((s) => {
       const run = data?.runs.find((r) => r.id === s.latestRunId);
       const stage = workflowStage(s, run);
       return { s, run, stage, ...copy[stage] };
     })
-    .filter((i) => !["closed", "archived"].includes(i.stage))
+    .filter((item) => canMutate && !["closed", "archived", "running"].includes(item.stage) && (item.stage !== "awaiting_approval" || user?.role === "manager"))
     .sort((a, b) => a.order - b.order)
     .slice(0, 4);
   return (
-    <Card className="gap-2">
-      <CardHeader>
-        <CardTitle>What needs you next</CardTitle>
+    <Card className="gap-0 rounded-2xl border-[#e6e4e1] bg-white py-0 shadow-none">
+      <CardHeader className="border-b border-[#e6e4e1] px-4 py-4 sm:px-5">
+        <h2 className="text-base font-semibold text-[#22211f]">Cases needing my action</h2>
         <CardDescription>
-          The workflow prepares the next step. You verify the important
-          decisions.
+          Open a case to continue at its next step.
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="px-4 pb-4 sm:px-5">
         <div className="divide-y">
           {items.map((i) => (
             <Link
@@ -85,38 +84,37 @@ export function RecoveryQueue() {
                     ? `/cases/${encodeURIComponent(i.s.id)}?run=${encodeURIComponent(i.run.id)}`
                     : `/cases/${encodeURIComponent(i.s.id)}`
               }
-              className="group flex items-center justify-between gap-3 py-4"
+              className="group flex items-center justify-between gap-3 rounded-sm py-3.5 hover:text-[#0068c7] focus-visible:outline-2 focus-visible:outline-ring"
             >
-              <div>
+              <div className="min-w-0 [overflow-wrap:anywhere]">
                 <p className="text-xs text-muted-foreground">
-                  {i.s.reference}
-                  {isDemo ? " · Example" : ""}
+                  {i.s.reference}{practiceCaseFor(i.s.id) ? " · Practice case" : ""} · {i.s.origin} → {i.s.destination}
                 </p>
-                <p className="mt-1 text-sm font-semibold">{i.label}</p>
+                <p className="mt-1 text-sm font-semibold">{i.s.caseStatus === "DECIDED" && i.run?.decision === "recommend_reroute" && i.run.mode === "live" ? "Send proposal to manager" : i.label}</p>
                 <p className="mt-1 text-xs text-muted-foreground">{i.hint}</p>
               </div>
-              <ArrowRight className="size-4 shrink-0 text-primary transition-transform group-hover:translate-x-1" />
+              <ArrowRight className="size-4 shrink-0 text-[#0068c7] transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
             </Link>
           ))}
           {!items.length && (
             <div className="py-6 text-center">
               <CheckCircle2 className="mx-auto size-7 text-primary" />
-              <p className="mt-3 text-sm">No case is waiting on you.</p>
-              <Link
+              <p className="mt-3 text-sm">No open recovery cases need attention.</p>
+              {canMutate && <Link
                 href="/intake"
                 className="mt-3 inline-block text-xs font-semibold text-primary hover:underline"
               >
-                Prepare a new shipment
-              </Link>
+                Start a recovery case
+              </Link>}
             </div>
           )}
         </div>
         {items.length > 0 && (
           <Link
-            href="/intake"
+            href="/cases"
             className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
           >
-            Import a carrier document
+            View all recovery cases
             <ArrowRight className="size-3" />
           </Link>
         )}

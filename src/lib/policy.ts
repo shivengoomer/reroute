@@ -108,17 +108,15 @@ export function cents(dollars: number): number {
 }
 export function estimate(scenario: Scenario, route?: Route): RouteCost {
   const etaDays = route?.etaDays ?? scenario.shipment.currentEtaDays;
-  const bookingCostCents = cents(route?.costUsd ?? 0);
+  const bookingCostCents = route?.costCents ?? cents(route?.costUsd ?? 0);
   const lateDays = Math.max(0, etaDays - scenario.shipment.deadlineDay);
   const penaltyCents = computeSlaPenaltyCents({
     etaDays,
     deadlineDays: scenario.shipment.deadlineDay,
-    penaltyPerDayCents: cents(scenario.sla.penaltyPerDayUsd),
+    penaltyPerDayCents: (scenario.sla.penaltyPerDayCents ?? cents(scenario.sla.penaltyPerDayUsd)),
     graceDays: scenario.sla.graceDays,
     penaltyCapCents:
-      scenario.sla.penaltyCapUsd === null || scenario.sla.penaltyCapUsd === undefined
-        ? null
-        : cents(scenario.sla.penaltyCapUsd),
+      scenario.sla.penaltyCapCents ?? (scenario.sla.penaltyCapUsd == null ? null : cents(scenario.sla.penaltyCapUsd)),
   });
   return {
     routeId: route?.id ?? "current",
@@ -129,7 +127,7 @@ export function estimate(scenario: Scenario, route?: Route): RouteCost {
     lateDays,
     penaltyCents,
     totalCents: bookingCostCents + penaltyCents,
-    withinBudget: bookingCostCents <= cents(scenario.sla.budgetCapUsd),
+    withinBudget: bookingCostCents <= (scenario.sla.budgetCapCents ?? cents(scenario.sla.budgetCapUsd)),
   };
 }
 export function compare(scenario: Scenario) {
@@ -140,18 +138,16 @@ export function compare(scenario: Scenario) {
     customerTier: scenario.shipment.customerTier,
     deadlineDays: scenario.shipment.deadlineDay,
     currentEtaDays: scenario.shipment.currentEtaDays,
-    penaltyPerDayCents: cents(scenario.sla.penaltyPerDayUsd),
+    penaltyPerDayCents: (scenario.sla.penaltyPerDayCents ?? cents(scenario.sla.penaltyPerDayUsd)),
     graceDays: scenario.sla.graceDays,
     penaltyCapCents:
-      scenario.sla.penaltyCapUsd === null || scenario.sla.penaltyCapUsd === undefined
-        ? null
-        : cents(scenario.sla.penaltyCapUsd),
-    budgetCapCents: cents(scenario.sla.budgetCapUsd),
+      scenario.sla.penaltyCapCents ?? (scenario.sla.penaltyCapUsd == null ? null : cents(scenario.sla.penaltyCapUsd)),
+    budgetCapCents: (scenario.sla.budgetCapCents ?? cents(scenario.sla.budgetCapUsd)),
     routes: scenario.routes.map((r) => ({
       id: r.id,
       carrier: r.carrier,
       mode: r.mode,
-      priceCents: cents(r.costUsd),
+      priceCents: r.costCents ?? cents(r.costUsd),
       etaDays: r.etaDays,
     })),
     transientFailure: scenario.transientFailure,
@@ -163,7 +159,7 @@ export function compare(scenario: Scenario) {
     options,
     decision: result.decision,
     chosen: options.find((option) => option.routeId === result.chosenRouteId),
-    budgetCapCents: cents(scenario.sla.budgetCapUsd),
+    budgetCapCents: (scenario.sla.budgetCapCents ?? cents(scenario.sla.budgetCapUsd)),
   };
 }
 export function carrierInstructionDetected(input: Scenario | string) {

@@ -8,15 +8,15 @@ import {
 import { z } from "zod";
 import { database, storageConfigured, type UserDoc } from "./database";
 import { ServiceError } from "./http";
-import { userSchema, type AppUser } from "./saas-contracts";
+import { loginEmailSchema, userSchema, type AppUser } from "./saas-contracts";
 export const AUTH_COOKIE_NAME = "reroute_auth";
-export const authRoleSchema = z.enum(["operator", "manager", "viewer"]);
+export const authRoleSchema = userSchema.shape.role;
 export type AuthRole = z.infer<typeof authRoleSchema>;
 export const authUserSchema = userSchema;
 export type AuthUser = AppUser;
 export const loginInputSchema = z
   .object({
-    email: z.email().trim().toLowerCase(),
+    email: z.string().trim().toLowerCase().pipe(loginEmailSchema),
     password: z.string().min(1).max(128),
   })
   .strict();

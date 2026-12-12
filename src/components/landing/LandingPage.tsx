@@ -73,7 +73,7 @@ const questions = [
   ],
   [
     "Is the example on this page running live AI?",
-    "No. The interactive scenes illustrate the workflow using clearly labelled sample inputs. Your private workspace runs the configured model and real MCP tools; provider failures are shown as errors rather than a fabricated result.",
+    "No. The interactive scenes illustrate the workflow using clearly labelled sample inputs. In your private workspace, you can compare your own quotes using cost rules or run an AI investigation when a model is configured.",
   ],
 ];
 
@@ -257,7 +257,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
                     href={start}
                     className="clay-pill-dark inline-flex h-12 items-center gap-3 px-6 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#006772]"
                   >
-                    {signedIn ? "Open your workspace" : "Start your recovery"}
+                    {signedIn ? "Open your workspace" : "Create your workspace"}
                     <ArrowUpRight size={15} aria-hidden="true" />
                   </Link>
                 </Magnet>
@@ -298,7 +298,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
           </Reveal>
 
           <section
-            id="features"
+            id="features" tabIndex={-1}
             className="scroll-mt-28 px-5 py-16 sm:px-8 sm:py-24"
             aria-labelledby="features-title"
           >
@@ -451,7 +451,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
           </section>
 
           <section
-            id="human-control"
+            id="human-control" tabIndex={-1}
             className="scroll-mt-28 px-5 py-12 sm:px-8 sm:py-20"
             aria-labelledby="control-title"
           >
@@ -494,7 +494,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
           </section>
 
           <section
-            id="questions"
+            id="questions" tabIndex={-1}
             className="mx-auto grid max-w-[1096px] scroll-mt-28 gap-8 px-5 py-16 sm:px-8 sm:py-24 md:grid-cols-[.8fr_1.2fr] md:gap-20"
             aria-labelledby="faq-title"
           >

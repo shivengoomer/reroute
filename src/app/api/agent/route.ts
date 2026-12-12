@@ -1,4 +1,4 @@
-import { modelRoutes } from "@/lib/model-router";
+import { modelRoutes, providerStatus } from "@/lib/model-router";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { checkRateLimit } from "@vercel/firewall";
@@ -101,17 +101,22 @@ export async function POST(request: Request) {
             emit({ type: "needs_input", message: result.question });
           } else {
             if (user) await finishRun(user, runId, { proposal: result, events });
-            emit({ type: "result", proposal: result });
+            emit({ type: "result", proposal: { ...result, proposalToken: null } });
           }
         } catch (error) {
           const cancelled = request.signal.aborted || local.signal.aborted;
+          const status = providerStatus(error);
           const message = signal.aborted
             ? cancelled
               ? "Analysis cancelled. No booking was made."
               : "Analysis timed out safely. No booking was made."
-            : error instanceof Error
-              ? error.message
-              : "Analysis failed. No booking was made.";
+            : status === 429
+              ? "The AI provider is busy. Your verified facts are saved. Try the AI review again or compare costs now."
+              : status
+                ? "The AI provider could not complete the review. Your verified facts are saved. Compare costs or check provider access."
+                : error instanceof Error
+                  ? error.message
+                  : "AI review failed. Your verified facts are saved.";
           if (user)
             try {
               await finishRun(user, runId, {

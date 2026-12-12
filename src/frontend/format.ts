@@ -38,6 +38,46 @@ export function formatCentsExact(cents: number): string {
   return `${negative ? '-' : ''}$${dollars.toLocaleString('en-US')}.${String(remainder).padStart(2, '0')}`;
 }
 
+const EVIDENCE_SOURCE_LABELS: Record<string, string> = {
+  get_shipment: 'Shipment details',
+  check_carrier_status: 'Carrier update',
+  get_carrier_status: 'Carrier update',
+  get_sla_contract: 'SLA contract',
+  search_alternate_routes: 'Carrier quotes',
+  get_alternate_quotes: 'Carrier quotes',
+  estimate_cost: 'Cost breakdown',
+  get_route_weather: 'Route weather',
+  draft_customer_notice: 'Customer notice',
+  check_route_plausibility: 'Drive-time check',
+  evaluate_policy: 'Policy rules',
+  policy: 'Policy rules',
+};
+
+/**
+ * Translate internal MCP tool names into plain-English labels for operations staff.
+ */
+export function formatEvidenceSourceLabel(tool: string): string {
+  return EVIDENCE_SOURCE_LABELS[tool] ?? tool.replaceAll('_', ' ');
+}
+
+/**
+ * Convert raw backend integer-cent strings (e.g. "600,000 cents", "3800 USD")
+ * into readable dollar amounts for display only.
+ */
+export function formatHumanProse(text: string): string {
+  return text
+    .replace(/\b(\d[\d,]*)\s+cents\b/gi, (_, raw: string) => {
+      const parsed = Number.parseInt(raw.replaceAll(',', ''), 10);
+      return Number.isFinite(parsed) ? formatCents(parsed) : `${raw} cents`;
+    })
+    .replace(/\b(\d[\d,]*)\s+USD\b/g, (_, raw: string) => {
+      const parsed = Number.parseInt(raw.replaceAll(',', ''), 10);
+      return Number.isFinite(parsed)
+        ? `$${parsed.toLocaleString('en-US')}`
+        : `${raw} USD`;
+    });
+}
+
 export function inferShipmentCurrency(shipment: {
   currency?: ShipmentCurrency;
   origin: string;

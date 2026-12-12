@@ -2,6 +2,18 @@
 
 Updated: 10 December 2026. Records actual implementation and verification. This is not a submission-readiness claim.
 
+## Workspace UX pass — 11 December 2026
+
+The overview leads with active cases and their next action. The case checklist shows the actual quotes before verification. Confirming saved facts opens the choice to run a rule-based comparison or an AI investigation. Approval screens identify who can approve, and case closure describes the verified recovery outcome. Intake puts focus on the extracted facts after preparing or resuming a draft. History, settings, checks and recorded evaluations explain their purpose and link back to the relevant workflow. The mobile workspace uses a slide-out drawer with large main destinations, a visible Close control and a separate tools group.
+
+The landing page also has a theme-matched mobile drawer with section links and session-aware sign-in or workspace access.
+
+The workspace and landing header share the same route logo. Practice cases can be loaded from Recovery cases. They use fictional counterparties, carry their own guidance, and begin at fact verification. Loading them again preserves existing progress.
+
+## Shipment-first workspace
+
+The overview describes the decision Reroute helps make and opens either intake or a prepared walkthrough. Intake saves verified facts before offering two comparison methods. The case leads with the next action and decision. AI tool details remain available under the evidence disclosure. Research references are recorded in DECISIONS.md.
+
 ## Latest verification — 10 December 2026
 
 See [WORKFLOW_VERIFICATION.md](WORKFLOW_VERIFICATION.md) for current evidence. The app has a public landing page, native auth and a private workspace; public demo/seeded scenario access is removed. Google/email delivery are deferred at the owner's request. The current suite has 58 passing tests, real HTTP/Mongo approval/closure checks, successful Langfuse tool-trace readback, live OSRM and correctly labeled cached Open-Meteo data. Groq still rejects the configured key with HTTP 401 `invalid_api_key`; successful LLM generation and live-model Stop remain unverified. Road/weather application paths now return unavailable rather than fixtures, and map preset prices/savings were removed. Earlier entries below describe historical implementation stages where they differ.
@@ -129,3 +141,21 @@ Deadline: 15 December 2026, 10:00 PM IST. The live deployment and face-cam video
 - Preview: http://localhost:3000/ . No reverse proxy or form submission.
 
 - Hero headline: italic serif emphasis on “clear” with a warm ochre hand-drawn SVG underline; no new dependency or font download.
+
+## Multi-user recovery workflow · 12 December 2026
+
+- Added audited case transitions, carrier-email intake with source evidence, guarded AI review with an integer-cent calculator fallback, and server-enforced analyst-to-manager approval.
+- Added lifecycle metrics, a demo workspace isolated from operational cases, and a Rotterdam-to-Munich walkthrough. Landing page code was outside this change.
+- Verified the browser walkthrough through simulated booking and History, live Groq intake through human confirmation, and HTTP cancellation with zero bookings.
+
+## Dashboard map and manager handoff audit · 12 December 2026
+
+- The route map lists every saved case with corridor, status, and text filters. Selecting a case shows the current route and all saved quotes with late fees and budget fit.
+- Settings shows the signed-in account role and includes an analyst and manager workflow guide.
+- Proposals stay in the database-backed approval queue while the case facts are current. Submission records the analyst and timestamp. A saved manager approval can resume a simulated booking after an interruption.
+
+## Dashboard and case intake design
+
+- Applied the supplied paper-and-blue design reference to the dashboard and intake, with the existing Reroute buttons.
+- The dashboard now explains the next action and groups the map, case queue, and pipeline on a shared grid.
+- Intake separates pasted updates from uploads and shows progress from the source through draft verification. Motion follows reduced-motion preferences.

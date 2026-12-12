@@ -16,8 +16,7 @@ export async function GET(
     let eligibilityReason: string | null = null;
     if (
       proposal &&
-      doc.status === "awaiting_approval" &&
-      new Date(proposal.expiresAt).getTime() > Date.now()
+      doc.status === "awaiting_approval"
     ) {
       let eligible = true;
       try { await assertRunCurrent(user, doc); }
@@ -28,9 +27,11 @@ export async function GET(
       }
       const chosenId = proposal.report.chosenRouteId;
       const route = proposal.options.find((r) => r.routeId === chosenId);
-      if (route && eligible)
+      if (route && eligible && user.role === "manager") {
+        const expiry = Date.now() + 600000;
         proposal = {
           ...proposal,
+          expiresAt: new Date(expiry).toISOString(),
           proposalToken: sign(
             claims("proposal", {
               runId: doc._id,
@@ -40,10 +41,11 @@ export async function GET(
               routeId: route.routeId,
               costCents: route.bookingCostCents,
               session: sessionFor(request),
-              expiry: new Date(proposal.expiresAt).getTime(),
+              expiry,
             }),
           ),
         };
+      }
     }
     return Response.json(
       {

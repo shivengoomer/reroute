@@ -2,6 +2,10 @@ import { shipmentInputSchema } from "./saas-contracts";
 import { blankIntakeValues, type IntakeValues } from "./intake-contracts";
 const labels: Record<string, Exclude<keyof IntakeValues, "routes">> = {
   reference: "reference",
+  carrier: "carrier",
+  promiseddate: "promisedDate",
+  expectedarrival: "expectedArrival",
+  totallatefeeusd: "totalLateFeeUsd",
   shipmentreference: "reference",
   customername: "customerName",
   origin: "origin",
@@ -63,8 +67,9 @@ export function parseLabeledIntake(source: string) {
   };
 }
 export function decimalCents(raw: string): number {
-  const value = raw.trim().replace(/^\$/, "").replaceAll(",", "");
-  if (!/^\d+(?:\.\d{1,2})?$/.test(value)) return NaN;
+  const amount = raw.trim().replace(/^\$/, "");
+  if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(amount)) return NaN;
+  const value = amount.replaceAll(",", "");
   const [whole, fraction = ""] = value.split(".");
   const total = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
   return Number.isSafeInteger(total) ? total : NaN;
@@ -73,16 +78,32 @@ function day(raw: string) {
   return /^\d+$/.test(raw.trim()) ? Number(raw.trim()) : NaN;
 }
 export function validateIntake(v: IntakeValues) {
+  const promised = Date.parse(v.promisedDate);
+  const arrival = Date.parse(v.expectedArrival);
+  const dayMs = 86400000;
+  const promisedOffset = day(v.deadlineDays);
+  const arrivalOffset = day(v.currentEtaDays);
+  const dates = [promised, arrival, ...v.routes.map((route) => Date.parse(route.arrivalDate ?? ""))].filter(Number.isFinite);
+  // Anchor calendar dates to a supplied dispatch offset when available.
+  const base = Number.isFinite(promised - promisedOffset) ? promised - promisedOffset * dayMs
+    : Number.isFinite(arrival - arrivalOffset) ? arrival - arrivalOffset * dayMs
+    : Math.min(...dates);
+  const dateOffset = (date: number) => (date - base) / dayMs;
+  const cap = v.totalLateFeeUsd.trim() ? decimalCents(v.totalLateFeeUsd) : undefined;
   const parsed = shipmentInputSchema.safeParse({
     reference: v.reference,
     customerName: v.customerName,
     origin: v.origin,
     destination: v.destination,
     cargoValueCents: decimalCents(v.cargoValueUsd),
-    deadlineDays: day(v.deadlineDays),
-    currentEtaDays: day(v.currentEtaDays),
+    deadlineDays: v.deadlineDays.trim() ? day(v.deadlineDays) : dateOffset(promised),
+    currentEtaDays: v.currentEtaDays.trim() ? day(v.currentEtaDays) : dateOffset(arrival),
+    ...(v.carrier ? { carrier: v.carrier } : {}),
+    ...(v.promisedDate ? { promisedDate: v.promisedDate } : {}),
+    ...(v.expectedArrival ? { expectedArrival: v.expectedArrival } : {}),
     customerTier: v.customerTier,
-    penaltyPerDayCents: decimalCents(v.penaltyPerDayUsd),
+    penaltyPerDayCents: !v.penaltyPerDayUsd.trim() && cap !== undefined ? cap : decimalCents(v.penaltyPerDayUsd),
+    ...(cap === undefined ? {} : { penaltyCapCents: cap }),
     budgetCapCents: decimalCents(v.budgetCapUsd),
     disruptionSummary: v.disruptionSummary,
     carrierNote: v.carrierNote,
@@ -91,7 +112,7 @@ export function validateIntake(v: IntakeValues) {
       carrier: r.carrier,
       mode: r.mode,
       priceCents: decimalCents(r.priceUsd),
-      etaDays: day(r.etaDays),
+      etaDays: r.etaDays.trim() ? day(r.etaDays) : dateOffset(Date.parse(r.arrivalDate ?? "")),
     })),
   });
   return parsed.success

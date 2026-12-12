@@ -11,7 +11,7 @@ Work in `/Users/shivengoomer/Documents/Shiven/Coding/Internship/nebula9/reroute`
 ## Product and design
 Primary navigation: Overview, Recovery cases, Approvals, History. Settings and System checks are secondary. A case owns the complete journey; avoid detached consoles that lose its identity. `/` opens the app. No landing-page or truck-animation work.
 
-Use the Slack-inspired `design.md`: Inter, aubergine actions, lavender secondary controls, warm neutral surfaces, 16px white cards and 4px inputs. Use existing shadcn/Radix/Lucide components. Antigravity handles bounded UI assignments; review and integrate its output. No fake metrics, carrier feeds, confidence scores or live activity.
+Follow `design.md` for the dashboard and case intake. Use Inter, flat white panels, warm paper surfaces, and blue actions in those views. Use existing shadcn/Radix/Lucide components. Antigravity handles bounded UI assignments; review and integrate its output. No fake metrics, carrier feeds, confidence scores or live activity.
 
 Build the smallest complete workflow with readable functions, explicit data flow and strict TypeScript. No `any`, unsafe assertions, disabled checks, unnecessary abstractions or extra dependencies. Keep existing lockfile. Validate external data with Zod. Read official docs for the installed AI SDK/MCP/Langfuse version before changing their integration.
 
@@ -43,3 +43,8 @@ Run `EVAL_URL=http://localhost:3210 npm run eval -- --offline` for six real-HTTP
 Provide loading/empty/error/cancelled/retry/stale/permission states. Check keyboard access, dialog focus, visible focus, contrast, reduced motion, desktop and phone widths. Keep tables within their own scroll region.
 
 Maintain `done.md`, `REQUIREMENTS.md`, `DECISIONS.md`, and append actual AI-code corrections to `AI_LOG.md`; never invent an incident. The owner personally reviews/modifies the approval-token check for the demo. Submission requires public source, `.env.example`, working public deployment, README and a 2–5 minute face-cam video. Deadline: 15 December 2026, 10:00 PM IST. Never claim readiness with an item missing. End sessions with changed/verified/remaining/owner actions.
+
+
+## Multi-user case lifecycle
+
+Case lifecycle status is separate from transport status. Use `transitionCase` to change it and persist the audit event in the same MongoDB transaction. Registration retains native credentials. Analysts submit a completed reroute review before managers can approve, reject, or simulate a booking. Engine fallback decisions carry a visible warning. Walkthrough role switching stays in an isolated demo workspace.

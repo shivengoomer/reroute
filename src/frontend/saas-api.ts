@@ -254,6 +254,10 @@ export async function fetchRuns(
   return fetchJson('/api/runs', { method: 'GET', signal }, runsListSchema);
 }
 
+export async function fetchApprovalQueue(signal?: AbortSignal) {
+  return fetchJson('/api/runs?view=approvals', { method: 'GET', signal }, runsListSchema);
+}
+
 export async function fetchRunDetail(
   id: string,
   signal?: AbortSignal,

@@ -6,6 +6,7 @@ import {database,closeDatabase} from "../src/lib/database";
 import {agentEventSchema,type AgentEvent} from "../src/lib/contracts";
 import {userSchema,shipmentViewSchema,runDetailSchema,workflowResponseSchema} from "../src/lib/saas-contracts";
 if(existsSync(".env.local"))process.loadEnvFile(".env.local");
+const cancelOnly = process.argv.includes("--cancel-only");
 const origin=process.env.EVAL_URL??"http://localhost:3210";
 const cookies=new Map<string,string>();
 let workspaceId:string|null=null;
@@ -23,6 +24,30 @@ async function main(){
  const shipment=z.object({shipment:shipmentViewSchema}).parse(await json(await call("/api/shipments",{reference:`QA-${suffix}`,customerName:"Verification only — supplied quote data",origin:"Rotterdam, NL",destination:"Munich, DE",currency:"USD",cargoValueCents:4800000,deadlineDays:5,currentEtaDays:9,customerTier:"standard",penaltyPerDayCents:150000,budgetCapCents:450000,disruptionSummary:"Coordinator-supplied carrier update: arrival delayed to day 9.",carrierNote:"These are supplied verification quotes, not a live carrier API response.",routes:[{id:"QA-AIR",carrier:"Supplied air quote",mode:"air",priceCents:380000,etaDays:4},{id:"QA-ROAD",carrier:"Supplied road quote",mode:"road",priceCents:240000,etaDays:6},{id:"QA-RAIL",carrier:"Supplied rail quote",mode:"rail",priceCents:120000,etaDays:7}]}))).shipment;
  await json(await call(`/api/shipments/${shipment.id}/workflow`,{action:"verify",expectedVersion:shipment.version,expectedWorkflowRevision:shipment.workflowRevision,checks:{destination:true,deadline:true,budget:true,quotes:true}}));
  await json(await call("/api/scenarios"));
+ if (cancelOnly) {
+  const controller = new AbortController();
+  const response = await call("/api/agent", { scenarioId: shipment.id }, AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]));
+  assert.ok(response.ok && response.body);
+  const reader = response.body.getReader();
+  const first = await reader.read();
+  assert.ok(first.value?.length, "Live run must start transmitting progress before cancellation");
+  controller.abort();
+
+  const { runs, bookings } = await database();
+  const filter = { workspaceId: user.workspaceId, shipmentId: shipment.id };
+  const persisted = await runs.findOne(filter);
+  assert.ok(persisted);
+  for (let attempt = 0; attempt < 24; attempt++) {
+   const run = await runs.findOne(filter);
+   if (run?.status === "cancelled") break;
+   await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  assert.equal((await runs.findOne(filter))?.status, "cancelled");
+  assert.equal(await bookings.countDocuments({ workspaceId: user.workspaceId }), 0);
+  summary.status = "passed";
+  console.log("PASS: stopping the live HTTP stream saved a cancelled run and produced no booking.");
+  return;
+ }
  const response=await call("/api/agent",{scenarioId:shipment.id},AbortSignal.timeout(125000));
  assert.ok(response.ok,`Agent endpoint HTTP ${response.status}`);
  assert.ok(response.body);
@@ -42,9 +67,14 @@ async function main(){
  assert.ok(summary.inputTokens>0&&summary.outputTokens>0,"Live report must contain actual token usage");
  assert.ok(summary.toolCalls>=5,"Live investigation must show real MCP calls");
  assert.equal(proposal.report.chosenRouteId,"QA-AIR");
- const chosen=proposal.options.find(r=>r.routeId===proposal.report.chosenRouteId);assert.ok(chosen);assert.ok(proposal.proposalToken);
- assert.equal((await call("/api/approve",{proposalToken:proposal.proposalToken,routeId:chosen.routeId,costCents:1})).status,400);
- const approval=z.object({approvalToken:z.string()}).parse(await json(await call("/api/approve",{proposalToken:proposal.proposalToken,routeId:chosen.routeId,costCents:chosen.bookingCostCents})));
+ const chosen=proposal.options.find(r=>r.routeId===proposal.report.chosenRouteId);assert.ok(chosen);
+ assert.equal(proposal.proposalToken, null);
+ await json(await call(`/api/runs/${proposal.runId}/submit`, {}));
+ const pending = z.object({ run: runDetailSchema }).parse(await json(await call(`/api/runs/${proposal.runId}`))).run;
+ const proposalToken = pending.proposal?.proposalToken;
+ assert.ok(proposalToken);
+ assert.equal((await call("/api/approve",{proposalToken,routeId:chosen.routeId,costCents:1})).status,400);
+ const approval=z.object({approvalToken:z.string()}).parse(await json(await call("/api/approve",{proposalToken,routeId:chosen.routeId,costCents:chosen.bookingCostCents})));
  const booking=z.object({bookingId:z.string(),simulated:z.literal(true)}).parse(await json(await call("/api/book",{approvalToken:approval.approvalToken,routeId:chosen.routeId,costCents:chosen.bookingCostCents})));
  summary.bookingSimulated=booking.simulated;
  const saved=z.object({run:runDetailSchema}).parse(await json(await call(`/api/runs/${proposal.runId}`))).run;assert.equal(saved.booking?.bookingId,booking.bookingId);
@@ -54,6 +84,6 @@ async function main(){
  console.log("PASS: actual Groq tool choice and report, real HTTP MCP, exact approval, persisted simulated booking and verified closure.");
 }
 main().catch(error=>{summary.status="failed";summary.error=error instanceof Error?error.message:"Live workflow verification failed";console.error(summary.error);process.exitCode=1;}).finally(async()=>{
- mkdirSync("work",{recursive:true});writeFileSync("work/live-workflow-check.json",JSON.stringify(summary,null,2));
+ mkdirSync("work",{recursive:true});writeFileSync(cancelOnly ? "work/live-cancel-check.json" : "work/live-workflow-check.json",JSON.stringify(summary,null,2));
  try{if(workspaceId){const db=await database();const filter={workspaceId};const users=await db.users.find(filter).toArray();const ids=users.map(u=>u.id);await Promise.all([db.sessions.deleteMany({userId:{$in:ids}}),db.passwordResets.deleteMany({userId:{$in:ids}}),db.shipments.deleteMany(filter),db.runs.deleteMany(filter),db.activity.deleteMany(filter),db.approvals.deleteMany(filter),db.bookings.deleteMany(filter),db.intakes.deleteMany(filter)]);await db.users.deleteMany(filter);await db.workspaces.deleteOne({_id:workspaceId});}}finally{await closeDatabase();}
 });

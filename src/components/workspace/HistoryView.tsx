@@ -2,16 +2,10 @@
 
 import React from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowRight, Plus, RefreshCw } from "lucide-react";
+import { AlertCircle, ArrowRight, ClipboardCheck, Plus, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ActivityView } from "./ActivityView";
@@ -35,7 +29,7 @@ function formatDisposition(value: string): string {
 }
 
 export function HistoryView() {
-  const { data, loading, error, reload } = useWorkspace();
+  const { data, loading, error, reload, canMutate } = useWorkspace();
 
   const closedCases = (data?.shipments ?? []).filter((shipment) =>
     Boolean(shipment.workflow?.closure),
@@ -49,7 +43,7 @@ export function HistoryView() {
             History
           </h1>
           <p className="mt-1 text-sm text-[#555555]">
-            Verified case outcomes, prior investigation attempts, and workspace audit events.
+            Find a closed case, review a past investigation, or check who changed a workspace record.
           </p>
         </div>
 
@@ -60,13 +54,13 @@ export function HistoryView() {
           >
             Recovery cases
           </Link>
-          <Link
+          {canMutate && <Link
             href="/intake"
             className="inline-flex items-center gap-1.5 rounded-full bg-[#111111] px-3 py-2 text-sm font-medium text-white hover:bg-[#000000] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             New recovery case
-          </Link>
+          </Link>}
         </div>
       </header>
 
@@ -139,28 +133,37 @@ export function HistoryView() {
             <Skeleton className="h-28 w-full rounded-[16px]" />
           </div>
         ) : !error && closedCases.length === 0 ? (
-          <Card className="rounded-[16px] border-[#e6e6e6] bg-white shadow-none">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-medium text-[#111111]">
-                No verified case outcomes yet
-              </CardTitle>
-              <CardDescription className="text-sm text-[#555555]">
-                Completed outcomes appear here once a hold, escalation, or simulated booking is verified inside a case.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-wrap gap-2">
-              <Link
-                href="/cases"
-                className="inline-flex items-center rounded-full border border-[#e6e6e6] bg-[#F0EDE8] px-3 py-1.5 text-xs font-medium text-[#111111] hover:bg-[#E5E2DC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
-              >
-                Open recovery cases
-              </Link>
-              <Link
-                href="/intake"
-                className="inline-flex items-center rounded-full border border-[#e6e6e6] bg-white px-3 py-1.5 text-xs font-medium text-[#111111] hover:bg-[#F7F5F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
-              >
-                Create recovery case
-              </Link>
+          <Card className="rounded-[18px] border border-dashed border-[#dedad2] bg-white/85 shadow-none">
+            <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+              <div className="flex items-start gap-3.5">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[#e6e4e0] bg-[#faf8f4] text-[#524e49]">
+                  <ClipboardCheck className="size-5" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-[15px] font-semibold text-[#111111]">
+                    No verified case outcomes yet
+                  </h3>
+                  <p className="mt-1 max-w-xl text-[13.5px] leading-relaxed text-[#555555]">
+                    Completed outcomes appear here once a hold, escalation, or simulated booking is verified inside a case.
+                  </p>
+                </div>
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center gap-2 sm:pl-4">
+                <Link
+                  href="/cases"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#e2ded7] bg-white px-4 text-[13px] font-medium text-[#111111] transition-colors hover:bg-[#f7f5f2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
+                >
+                  <span>Open recovery cases</span>
+                  <ArrowRight className="size-3.5 text-[#696969]" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/intake"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#111111] px-4 text-[13px] font-semibold text-white shadow-sm transition-colors hover:bg-[#2a2a2a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
+                >
+                  <Plus className="size-3.5" aria-hidden="true" />
+                  <span>Create recovery case</span>
+                </Link>
+              </div>
             </CardContent>
           </Card>
         ) : closedCases.length > 0 ? (

@@ -112,7 +112,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   const pendingApprovalCount = React.useMemo(() => {
     if (!data) return 0;
-    return data.runs.filter(
+    return data.pendingApprovalCount ?? data.runs.filter(
       (run) => run.mode === 'live' && run.status === 'awaiting_approval',
     ).length;
   }, [data]);

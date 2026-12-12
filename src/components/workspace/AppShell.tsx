@@ -1,11 +1,11 @@
 'use client';
 
+import { toast } from 'sonner';
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   AlertCircle,
-  ArrowUpRight,
   Briefcase,
   CheckSquare,
   ChevronDown,
@@ -22,10 +22,18 @@ import {
   Search,
   Settings,
   SlidersHorizontal,
-  Sparkles,
-  Terminal,
+  X,
 } from 'lucide-react';
+import { RerouteMark } from '@/components/RerouteMark';
 import { Button } from '@/components/ui/button';
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -82,26 +90,19 @@ const OPERATIONS_NAV: readonly NavItem[] = [
     label: 'History',
     href: '/history',
     icon: History,
-    isActive: (pathname) => pathname === '/history' || pathname.startsWith('/history/'),
+    isActive: (pathname) => ['/history', '/runs', '/activity'].some((route) => pathname === route || pathname.startsWith(route + '/')),
   },
 ];
 
 const RECOVERY_NAV: readonly NavItem[] = [
   {
-    label: 'Agent Console',
-    href: '/console',
-    icon: Terminal,
-    hasChevron: true,
-    isActive: (pathname) => pathname === '/console' || pathname.startsWith('/console/'),
-  },
-  {
-    label: 'New Intake',
+    label: 'Start a case',
     href: '/intake',
     icon: Plus,
     isActive: (pathname) => pathname === '/intake' || pathname.startsWith('/intake/'),
   },
   {
-    label: 'Eval Suite',
+    label: 'Evaluations',
     href: '/evals',
     icon: FlaskConical,
     isActive: (pathname) => pathname === '/evals' || pathname.startsWith('/evals/'),
@@ -163,7 +164,7 @@ function getSectionLabel(pathname: string): string {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/dashboard';
   const router = useRouter();
-  const { data, user, loading, error, reload, pendingApprovalCount } = useWorkspace();
+  const { data, user, loading, error, reload, pendingApprovalCount, canMutate } = useWorkspace();
 
   const [collapsed, setCollapsed] = React.useState(false);
   const [commandOpen, setCommandOpen] = React.useState(false);
@@ -212,6 +213,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     normalizedFilter
       ? items.filter((item) => item.label.toLowerCase().includes(normalizedFilter))
       : items;
+
+  async function leaveWalkthrough() {
+    try {
+      const response = await fetch('/api/auth/demo', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'leave' }),
+      });
+      if (!response.ok) throw new Error('Could not exit the walkthrough.');
+      const result: { next: string } = await response.json();
+      window.location.assign(result.next === '/dashboard' ? '/dashboard' : '/login');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not exit the walkthrough.');
+    }
+  }
 
   async function handleLogout() {
     if (isLoggingOut) return;
@@ -296,7 +310,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <TooltipProvider delayDuration={150}>
-      <div className="flex min-h-screen flex-col bg-[#F7F5F2] text-[#111111] md:flex-row">
+      <div className={`flex min-h-screen flex-col bg-[#F7F5F2] text-[#111111] md:flex-row ${pathname === "/dashboard" || pathname === "/intake" ? "workspace-paper" : ""}`}>
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-[#111111] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
@@ -322,13 +336,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-label="Reroute public home"
               className="inline-flex min-w-0 items-center gap-2.5 rounded-[8px] text-[15px] font-semibold tracking-tight text-[#111111] hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
             >
-              <span
-                aria-hidden={true}
-                className="relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] bg-[#111111] text-xs font-semibold text-white"
-              >
-                R
-                <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full border border-white bg-[#3AA6B9]" />
-              </span>
+              <RerouteMark />
               {!collapsed && <span className="truncate">Reroute</span>}
             </Link>
 
@@ -396,26 +404,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   }`}
                 >
                   <LayoutDashboard className="h-3.5 w-3.5" aria-hidden={true} />
-                  <span>Explore</span>
+                  <span>Overview</span>
                 </Link>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Link
-                      href="/console"
-                      aria-label="Agent Console"
-                      className={`inline-flex h-7 w-7 items-center justify-center rounded-[7px] transition-colors ${
-                        pathname.startsWith('/console')
-                          ? 'bg-white text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
-                          : 'text-[#555555] hover:bg-white/70 hover:text-[#111111]'
-                      }`}
-                    >
-                      <Sparkles className="h-3.5 w-3.5" aria-hidden={true} />
-                    </Link>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom" className="text-xs">
-                    Agent Console
-                  </TooltipContent>
-                </Tooltip>
+
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Link
@@ -497,28 +488,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Bottom Pinned Utility Cards */}
           <div className="mt-auto space-y-2 border-t border-black/[0.06] px-3 py-3">
-            {!collapsed && (
-              <Link
-                href="/console"
-                className="clay-card flex items-center justify-between rounded-[16px] px-3 py-2.5 transition-transform hover:-translate-y-0.5"
-              >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <span className="clay-well inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] bg-white text-[#111111]">
-                    <Sparkles className="h-3.5 w-3.5 text-[#185A66]" aria-hidden={true} />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-[12px] font-semibold text-[#111111]">
-                      Live Agent Console
-                    </span>
-                    <span className="block truncate text-[12px] text-[#555555]">
-                      Run deterministic policy
-                    </span>
-                  </span>
-                </span>
-                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#555555]" aria-hidden={true} />
-              </Link>
-            )}
-
             {hasAuthenticatedUser && user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -591,7 +560,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Link href="/api/health" className="hover:text-[#111111]">
                   API Health -&gt;
                 </Link>
-                <Link href="/" className="hover:text-[#111111]">
+                <Link href="/dashboard" className="hover:text-[#111111]">
                   Overview
                 </Link>
               </div>
@@ -603,19 +572,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Compact Header Strip */}
           <header className="sticky top-0 z-30 border-b border-black/[0.06] bg-white/95 backdrop-blur-sm">
-            <div className="mx-auto flex h-14 w-full max-w-[1400px] items-center justify-between gap-3 px-6 sm:px-8 lg:px-10">
+            <div className="mx-auto flex h-14 w-full max-w-[1400px] items-center justify-between gap-2 px-4 sm:gap-3 sm:px-8 lg:px-10">
               <div className="flex min-w-0 items-center gap-3">
                 <Link
                   href="/"
                   aria-label="Reroute public home"
-                  className="inline-flex items-center gap-2 rounded-[6px] text-sm font-semibold text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] md:hidden"
+                  className="inline-flex shrink-0 items-center gap-2 rounded-[6px] text-sm font-semibold text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] md:hidden"
                 >
-                  <span
-                    aria-hidden={true}
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-[6px] bg-[#111111] text-xs font-semibold text-white"
-                  >
-                    R
-                  </span>
+                  <RerouteMark />
                   <span>Reroute</span>
                 </Link>
                 <span className="hidden truncate text-sm font-medium text-[#111111] md:inline">
@@ -628,7 +592,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 <Button
                   type="button"
                   variant="outline"
@@ -642,95 +606,116 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     ⌘K
                   </kbd>
                 </Button>
-                {hasAuthenticatedUser && (
+                {canMutate && (
                   <Button
                     asChild
                     size="sm"
-                    className="h-8 rounded-full bg-[#111111] px-3.5 text-xs font-medium text-white hover:bg-black"
+                    className="h-11 rounded-full bg-[#25231f] px-3 text-xs font-medium whitespace-nowrap text-white hover:bg-black sm:px-3.5 md:h-8"
                   >
                     <Link href="/intake">
-                      <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden={true} />
+                      <Plus className="size-3.5 shrink-0" aria-hidden={true} />
                       New case
                     </Link>
                   </Button>
                 )}
 
-                {/* Mobile Menu */}
-                <div className="md:hidden">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        aria-label="Open navigation menu"
-                        className="h-8 w-8 border-black/[0.08] bg-white text-[#111111]"
-                      >
-                        <Menu className="h-4 w-4" aria-hidden={true} />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-64 border-black/[0.08] bg-white">
-                      {hasAuthenticatedUser && user && (
-                        <>
-                          <DropdownMenuLabel className="font-normal">
-                            <div className="flex flex-col space-y-0.5">
-                              <p className="truncate text-sm font-medium text-[#111111]">{user.name}</p>
-                              <p className="truncate text-xs text-[#555555]">{user.email}</p>
-                              {workspaceName && (
-                                <p className="truncate text-xs text-[#555555]">{workspaceName}</p>
-                              )}
-                            </div>
-                          </DropdownMenuLabel>
-                          <DropdownMenuSeparator />
-                        </>
-                      )}
+                <Sheet>
+                  <SheetTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      aria-label="Open workspace navigation"
+                      className="size-11 border-black/10 bg-white p-0 text-[#181419] md:hidden"
+                    >
+                      <Menu className="size-5" aria-hidden="true" />
+                    </Button>
+                  </SheetTrigger>
+                  <SheetContent
+                    side="right"
+                    showCloseButton={false}
+                    className="h-dvh w-[min(100vw,24rem)] max-w-none gap-0 overflow-y-auto overscroll-contain border-l border-white/10 bg-[#211722] px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-[#fcf6fc] data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right motion-reduce:animate-none md:hidden"
+                  >
+                    <div className="flex items-center justify-between gap-4 border-b border-white/15 pb-4">
+                      <div className="min-w-0">
+                        <SheetTitle className="flex items-center gap-2 text-[17px] text-[#fcf6fc]"><RerouteMark /> Reroute</SheetTitle>
+                        <SheetDescription className="truncate text-xs text-[#cdbdce]">
+                          {workspaceName || 'Workspace navigation'}
+                        </SheetDescription>
+                      </div>
+                      <SheetClose asChild>
+                        <button type="button" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-white/10 px-3 text-sm hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f1c9ed]">
+                          <X className="size-4" aria-hidden="true" /> Close
+                        </button>
+                      </SheetClose>
+                    </div>
 
-                      {[...OPERATIONS_NAV, ...RECOVERY_NAV, ...WORKSPACE_NAV].map((item) => {
+                    <nav aria-label="Workspace navigation" className="mt-3">
+                      {OPERATIONS_NAV.map((item) => {
                         const Icon = item.icon;
                         const active = item.isActive(pathname);
-                        const showBadge = Boolean(item.showPendingBadge && pendingApprovalCount > 0);
                         return (
-                          <DropdownMenuItem key={item.href} asChild>
+                          <SheetClose key={item.href} asChild>
                             <Link
                               href={item.href}
                               aria-current={active ? 'page' : undefined}
-                              className={`flex cursor-pointer items-center justify-between ${
-                                active ? 'bg-[#F0EDE8] font-medium text-[#111111]' : ''
-                              }`}
+                              className={`flex min-h-14 items-center gap-3 border-b border-white/15 px-2 text-[21px] font-medium tracking-tight outline-offset-[-2px] hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-[#f1c9ed] ${active ? 'bg-[#674566]/40 text-[#ffdcf6]' : 'text-[#fcf6fc]'}`}
                             >
-                              <span className="flex items-center gap-2">
-                                <Icon className="h-4 w-4" aria-hidden={true} />
-                                <span>{item.label}</span>
-                              </span>
-                              {showBadge && (
-                                <span className="rounded-full bg-[#111111] px-1.5 py-0.5 font-mono text-[12px] font-medium leading-none text-white">
-                                  {pendingApprovalCount}
+                              <Icon className="size-4 shrink-0 text-[#d7b8d5]" aria-hidden={true} />
+                              <span className="flex-1">{item.href === '/cases' ? 'Recovery cases' : item.label}</span>
+                              {item.showPendingBadge && pendingApprovalCount > 0 && (
+                                <span className="rounded-full bg-[#f1c9ed] px-2 py-0.5 text-xs font-semibold tabular-nums text-[#211722]">
+                                  {pendingApprovalCount}<span className="sr-only"> pending</span>
                                 </span>
                               )}
+                              <ChevronRight className="size-4 shrink-0 text-[#cdbdce]" aria-hidden="true" />
                             </Link>
-                          </DropdownMenuItem>
+                          </SheetClose>
                         );
                       })}
+                    </nav>
 
-                      {hasAuthenticatedUser && (
-                        <>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
+                    <nav aria-label="Workspace tools" className="mt-5">
+                      <p className="mb-1 px-2 text-xs font-medium text-[#cdbdce]">Workspace tools</p>
+                      {[...RECOVERY_NAV, ...WORKSPACE_NAV].filter((item) => canMutate || item.href !== '/intake').map((item) => {
+                        const Icon = item.icon;
+                        const active = item.isActive(pathname);
+                        return (
+                          <SheetClose key={item.href} asChild>
+                            <Link
+                              href={item.href}
+                              aria-current={active ? 'page' : undefined}
+                              className={`flex min-h-11 items-center gap-3 rounded px-2 text-sm outline-offset-[-2px] hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-[#f1c9ed] ${active ? 'bg-[#674566]/40 text-[#ffdcf6]' : 'text-[#f2e7f1]'}`}
+                            >
+                              <Icon className="size-4 shrink-0 text-[#d7b8d5]" aria-hidden={true} />
+                              {item.label}
+                            </Link>
+                          </SheetClose>
+                        );
+                      })}
+                    </nav>
+
+                    {hasAuthenticatedUser && user && (
+                      <div className="mt-auto pt-5">
+                        <div className="flex items-center justify-between gap-2 border-t border-white/15 pt-3">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium">{user.name}</p>
+                            <p className="text-xs capitalize text-[#cdbdce]">{user.role}</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => void handleLogout()}
                             disabled={isLoggingOut}
-                            onSelect={(event) => {
-                              event.preventDefault();
-                              void handleLogout();
-                            }}
-                            className="cursor-pointer text-[#9F1D22] focus:text-[#9F1D22]"
+                            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-2 text-sm hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-[#f1c9ed] disabled:opacity-60"
                           >
-                            <LogOut className="mr-2 h-4 w-4" aria-hidden={true} />
-                            {isLoggingOut ? 'Signing out...' : 'Sign out'}
-                          </DropdownMenuItem>
-                        </>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
+                            <LogOut className="size-4" aria-hidden="true" />
+                            {isLoggingOut ? 'Signing out…' : 'Sign out'}
+                          </button>
+                        </div>
+                        {logoutError && <p role="alert" className="mt-2 text-sm text-[#ffd0cb]">{logoutError}</p>}
+                      </div>
+                    )}
+                  </SheetContent>
+                </Sheet>
               </div>
             </div>
           </header>
@@ -754,6 +739,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   Dismiss
                 </button>
               </div>
+            </div>
+          )}
+
+          {user?.workspaceId.startsWith('walkthrough-') && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-[#f3f7ed] px-5 py-2 text-sm">
+              <span>Walkthrough · signed in as demo {user.role}</span>
+              <Button type="button" variant="outline" size="sm" onClick={() => void leaveWalkthrough()}>Exit walkthrough</Button>
             </div>
           )}
 

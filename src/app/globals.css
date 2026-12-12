@@ -165,8 +165,16 @@ main h1 {
 }
 [data-slot="tabs-list"][data-variant="line"] {
   border-radius: 0;
+  padding: 0;
   height: auto;
   box-shadow: none;
+  background: transparent;
+}
+[data-slot="tabs-list"][data-variant="line"] [data-slot="tabs-trigger"],
+[data-slot="tabs-list"][data-variant="line"] [data-slot="tabs-trigger"][data-state="active"] {
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
 }
 
 /* Claymorphism surface tokens */
@@ -267,5 +275,79 @@ main h1 {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-up {
+  animation: fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-up {
+    animation: none;
+  }
+}
+
+
+/* Dashboard and case intake share the workspace design tokens. */
+.workspace-paper {
+  --paper-ink: #22211f;
+  --paper-muted: #615d59;
+  --paper-border: #e6e4e1;
+  --paper-action: #0068c7;
+  background: #f6f5f4;
+  color: var(--paper-ink);
+  font-family: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
+}
+.workspace-paper [data-slot="card"] {
+  border: 1px solid var(--paper-border);
+  border-radius: 12px;
+  background: white;
+  box-shadow: none;
+}
+.workspace-paper :is([data-slot="input"], [data-slot="textarea"], [data-slot="native-select"]) {
+  border-radius: 4px;
+  border-color: #cbc7c2;
+  box-shadow: none;
+}
+.workspace-paper :is(button, a, input, textarea, select, summary):focus-visible {
+  outline: 2px solid var(--paper-action);
+  outline-offset: 2px;
+}
+.workspace-paper :is([data-slot="input"], [data-slot="textarea"], [data-slot="native-select"])[aria-invalid="true"] {
+  border-color: #b33d2d;
+}
+.workspace-paper [data-slot="tabs-list"][data-variant="line"] [data-slot="tabs-trigger"] {
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+
+@keyframes workbench-enter {
+  from { opacity: 0.6; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes workbench-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-paper .workbench-enter {
+    animation: workbench-enter 220ms ease-out both;
+  }
+  .workspace-paper .workbench-bar {
+    transform-origin: left center;
+    animation: workbench-progress 360ms ease-out both;
   }
 }

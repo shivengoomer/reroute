@@ -164,11 +164,10 @@ export function ActivityView({ embedded = false }: { embedded?: boolean }) {
       {!embedded && <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#efebef] pb-5">
         <div>
           <h1 className="font-sora text-[26px] leading-[1.15] tracking-[-0.025em] text-[#1d1d1d] sm:text-[32px]">
-            Activity &amp; Audit Log
+            Workspace activity
           </h1>
           <p className="mt-1.5 text-[14px] text-[#696969]">
-            Recorded workspace events for shipments, analyses, approvals,
-            rejections, and settings updates.
+            See who changed a case, approved or rejected a proposal, or updated workspace settings.
           </p>
         </div>
 

@@ -5,13 +5,20 @@ import {
 import {
   createShipment,
   listShipments,
+  listShipmentMapPage,
 } from "@/lib/operations";
-import { shipmentInputSchema } from "@/lib/saas-contracts";
+import { shipmentInputSchema, shipmentMapPageSchema } from "@/lib/saas-contracts";
 import { assertOrigin } from "@/lib/security";
 import { readJson, errorResponse } from "@/lib/http";
 export async function GET(request: Request) {
   try {
     const user = await requireUser(request);
+    const query = new URL(request.url).searchParams;
+    if (query.get("view") === "map") {
+      return Response.json(shipmentMapPageSchema.parse(await listShipmentMapPage(user, query.get("after"))), {
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
     return Response.json({
       shipments: await listShipments(user),
       mode: "workspace",
