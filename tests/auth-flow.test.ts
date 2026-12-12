@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {safeNextPath} from "../src/frontend/safe-values";
-import {validateGoogleIdentity,finishGoogleAuth,oauthCookie} from "../src/lib/google-auth";
+import {postLoginPath,safeNextPath} from "../src/frontend/safe-values";
+import {validateGoogleIdentity,finishGoogleAuth,InviteGoogleError,oauthCookie} from "../src/lib/google-auth";
 import {resetPasswordSchema} from "../src/lib/password-recovery";
 test("auth return targets exclude auth loops while preserving case queries",()=>{
  assert.equal(safeNextPath("/cases/case-1?run=r1"),"/cases/case-1?run=r1");
@@ -22,4 +22,22 @@ test("password reset validates opaque token shape and the 12-character minimum",
  assert.equal(resetPasswordSchema.safeParse({token:"x".repeat(43),password:"a-secure-password"}).success,true);
  assert.equal(resetPasswordSchema.safeParse({token:"short",password:"a-secure-password"}).success,false);
  assert.equal(resetPasswordSchema.safeParse({token:"x".repeat(43),password:"short"}).success,false);
+});
+
+
+test("normal sign-in opens the dashboard and case links retain their destination", () => {
+  assert.equal(postLoginPath(), "/dashboard");
+  assert.equal(postLoginPath("/settings?tab=access"), "/dashboard");
+  assert.equal(postLoginPath("/cases/example?run=r1"), "/cases/example?run=r1");
+  assert.equal(postLoginPath("/approvals"), "/approvals");
+});
+
+
+test("Google invite requires the verified email from the invitation", () => {
+ const identity = { sub: "subject", email: "Analyst@example.test", email_verified: true, nonce: "expected" };
+ assert.equal(validateGoogleIdentity(identity, "expected", "analyst@example.test").email, "analyst@example.test");
+ assert.throws(
+  () => validateGoogleIdentity(identity, "expected", "other@example.test"),
+  (error) => error instanceof InviteGoogleError && error.reason === "wrong-account",
+ );
 });

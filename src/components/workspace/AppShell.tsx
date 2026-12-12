@@ -310,7 +310,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <TooltipProvider delayDuration={150}>
-      <div className={`flex min-h-screen flex-col bg-[#F7F5F2] text-[#111111] md:flex-row ${pathname === "/dashboard" || pathname === "/intake" ? "workspace-paper" : ""}`}>
+      <div className={`reroute-workspace flex min-h-screen flex-col bg-[#F7F5F2] text-[#111111] md:flex-row ${pathname === "/dashboard" || pathname === "/intake" ? "workspace-paper" : ""}`}>
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-[#111111] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"

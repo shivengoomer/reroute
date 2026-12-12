@@ -136,3 +136,8 @@ Fix: Clarified the extraction prompt, normalized supported day and money formats
 Generated: The initial approval flow tied visibility in Approvals to the expiry of a short-lived quote token and allowed a new investigation to supersede a submitted proposal.
 Problem: A current proposal could disappear while a manager was waiting to review it.
 Fix: Store the submitted proposal independently of short-lived tokens, query a dedicated queue, issue fresh tokens to managers, and block new runs while the saved proposal is under review.
+
+## 12 December 2026 · Active workspace sessions
+Generated: Added workspace memberships and stored the selected workspace in the session.
+Problem: Session lookup still returned the account’s original workspace, which dropped the invited role after sign-in.
+Fix: Resolve the session’s workspace ID against the account’s current membership on every authenticated request.

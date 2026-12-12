@@ -351,3 +351,106 @@ main h1 {
     animation: workbench-progress 360ms ease-out both;
   }
 }
+
+/* Theme the workspace and its portaled UI. The public landing page keeps its own palette. */
+.dark :is(.reroute-workspace, .workspace-paper) {
+  color-scheme: dark;
+  --paper-ink: var(--foreground);
+  --paper-muted: var(--muted-foreground);
+  --paper-border: var(--border);
+  --paper-action: #8dc5ff;
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+.dark :is(.workspace-paper, .reroute-workspace, body:has(.reroute-workspace) [data-slot="dialog-content"]) {
+  & :is([data-slot="card"], .bg-white, [class~="bg-white/95"], [class~="bg-white/90"]) {
+    background: var(--card);
+  }
+
+  & :is([class~="bg-[#F7F5F2]"], [class~="bg-[#FAF9F7]"], [class~="bg-[#f6f5f4]"], [class~="bg-[#faf8f4]"], [class~="bg-[#fcfbf9]"], [class~="bg-[#fcfafc]"], [class~="bg-[#f7f3f8]"], [class~="bg-[#f5f3ef]"], [class~="bg-[#f4ede4]"], [class~="bg-[#F0EDE8]"], [class~="bg-[#E5E2DC]"]) {
+    background: var(--secondary);
+  }
+
+  & :is([class~="bg-[#f2f7fc]"], [class~="bg-[#edf5ff]"], [class~="bg-[#eeffff]"]) {
+    background: #1a2d40;
+  }
+
+  & :is([class~="bg-[#e9f3ee]"], [class~="bg-[#edf7f2]"], [class~="bg-[#f0f6f2]"]) {
+    background: #1c3028;
+  }
+
+  & :is([class~="bg-[#fff1ec]"], [class~="bg-[#fdf2f8]"]) {
+    background: #372224;
+  }
+
+  & [class~="bg-[#fff8eb]"] {
+    background: #352916;
+  }
+
+  & :is([class~="text-[#111111]"], [class~="text-[#1d1d1d]"], [class~="text-[#22211f]"], [class~="text-[#151515]"], [class~="text-[#321633]"], [class~="text-[#3d3a36]"], [class~="text-[#454245]"]) {
+    color: var(--foreground);
+  }
+
+  & :is([class~="text-[#555555]"], [class~="text-[#615d59]"], [class~="text-[#696969]"], [class~="text-[#524e49]"], [class~="text-[#7a746b]"]) {
+    color: var(--muted-foreground);
+  }
+
+  & [class~="placeholder:text-[#555555]"]::placeholder {
+    color: var(--muted-foreground);
+  }
+
+  & :is([class~="bg-[#f3e9f4]"], [class~="bg-[#f0e8f5]"], [class~="bg-[#f3f1ed]"]) {
+    background: #302638;
+  }
+
+  & [class~="bg-[#fcf1e4]"] {
+    background: #352916;
+  }
+
+  & [class~="text-[#68447a]"] {
+    color: #d8b5e6;
+  }
+
+  & :is([class~="text-[#0068c7]"], [class~="text-[#0058aa]"], [class~="text-[#006772]"], [class~="text-[#185A66]"]) {
+    color: #8dc5ff;
+  }
+
+  & :is([class~="text-[#245d4b]"], [class~="text-[#007a5a]"]) {
+    color: #99dcb8;
+  }
+
+  & :is([class~="text-[#a93210]"], [class~="text-[#9F1D22]"], [class~="text-[#831843]"]) {
+    color: #ffb0a5;
+  }
+
+  & :is([class~="text-[#8A5200]"], [class~="text-[#8a5200]"], [class~="text-[#8d4c14]"], [class~="text-[#805000]"]) {
+    color: #f4c987;
+  }
+
+  & :is([class~="border-[#e6e4e0]"], [class~="border-[#e6e4e1]"], [class~="border-[#e6e6e6]"], [class~="border-[#efebef]"], [class~="border-[#efede9]"], [class~="border-[#e2ded7]"], [class~="border-[#d8d0d9]"], [class~="border-[#E5E2DC]"], [class~="border-[#dedad2]"], [class~="border-[#dce7f3]"]) {
+    border-color: var(--border);
+  }
+
+  & :is([data-slot="input"], [data-slot="textarea"], [data-slot="native-select"], [data-slot="select-trigger"]) {
+    background-color: var(--background);
+    color: var(--foreground);
+    border-color: var(--input);
+  }
+
+  & :is([class~="hover:bg-[#F7F5F2]"], [class~="hover:bg-[#f7f3f8]"], [class~="hover:bg-[#E5E2DC]"], [class~="hover:bg-[#f7fbff]"]):hover {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+}
+
+.dark .clay-pill-dark {
+  color: #f4f3ef;
+}
+
+.dark :is(.reroute-workspace, .workspace-paper) .clay-pill-light {
+  background: var(--secondary);
+  color: var(--foreground);
+  border-color: var(--border);
+  box-shadow: none;
+}

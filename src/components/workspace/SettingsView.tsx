@@ -1,4 +1,5 @@
 "use client";
+import { hasWorkspacePermission } from "@/lib/workspace-permissions";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 
@@ -24,9 +25,35 @@ import {
 } from "@/frontend/format";
 import { fetchSettings, saveSettings } from "@/frontend/saas-api";
 import { settingsSchema, type AppUser, type WorkspaceSettings } from "@/lib/saas-contracts";
+import { WorkspaceAccessPanel } from "./WorkspaceAccessPanel";
 import { useWorkspace } from "@/components/workspace/WorkspaceProvider";
 import { CheckStatusBadge } from "@/components/workspace/StatusBadge";
 import { Button } from "@/components/ui/button";
+
+function readTheme() {
+  return document.documentElement.classList.contains("dark") ? "dark" : "light";
+}
+
+function subscribeToTheme(onChange: () => void) {
+  const sync = (event: StorageEvent) => {
+    if (event.key === "reroute-theme") {
+      document.documentElement.classList.toggle("dark", event.newValue === "dark");
+      onChange();
+    }
+  };
+  window.addEventListener("reroute:theme-changed", onChange);
+  window.addEventListener("storage", sync);
+  return () => {
+    window.removeEventListener("reroute:theme-changed", onChange);
+    window.removeEventListener("storage", sync);
+  };
+}
+
+function setWorkspaceTheme(theme: "light" | "dark") {
+  document.documentElement.classList.toggle("dark", theme === "dark");
+  try { localStorage.setItem("reroute-theme", theme); } catch { /* Keep the current page usable without storage. */ }
+  window.dispatchEvent(new Event("reroute:theme-changed"));
+}
 
 const TIMEZONE_OPTIONS: WorkspaceSettings["timezone"][] = [
   "UTC",
@@ -37,7 +64,9 @@ const TIMEZONE_OPTIONS: WorkspaceSettings["timezone"][] = [
 ];
 
 export function SettingsView() {
-  const { data, user, isDemo, isViewer, canMutate, reload } = useWorkspace();
+  const { data, user, isDemo, reload } = useWorkspace();
+
+  const canManageSettings = hasWorkspacePermission(user?.role, "manage_settings");
 
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -52,17 +81,7 @@ export function SettingsView() {
   const [saving, setSaving] = React.useState(false);
   const [saveError, setSaveError] = React.useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = React.useState(false);
-  const [themeMode, setThemeMode] = React.useState<"light" | "dark">("light");
-
-  const toggleTheme = (next: "light" | "dark") => {
-    setThemeMode(next);
-    document.documentElement.classList.toggle("dark", next === "dark");
-    try {
-      localStorage.setItem("reroute-theme", next);
-    } catch {
-      /* Ignore storage errors */
-    }
-  };
+  const themeMode = React.useSyncExternalStore(subscribeToTheme, readTheme, () => "light");
 
   const hydrateForm = React.useCallback((settings: WorkspaceSettings) => {
     setWorkspaceName(settings.workspaceName);
@@ -126,7 +145,7 @@ export function SettingsView() {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canMutate || saving) return;
+    if (!canManageSettings || saving) return;
 
     setSaveError(null);
     setSaveSuccess(false);
@@ -188,7 +207,7 @@ export function SettingsView() {
           Workspace settings
         </h1>
         <p className="mt-1.5 text-[14px] text-[#615d59]">
-          Manage your display name, workspace preferences, and defaults for new cases.
+          Manage workspace access, appearance, and defaults for new cases.
         </p>
       </div>
 
@@ -205,7 +224,7 @@ export function SettingsView() {
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm font-semibold text-[#111111]">{user.name}</h2>
                 <span className="rounded-full bg-[#f3f1ed] px-2 py-0.5 text-[11px] font-medium capitalize text-[#524e49]">
-                  {user.role}
+                  {user.role === "operator" ? "staff" : user.role}
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-[#615d59]">
@@ -227,6 +246,8 @@ export function SettingsView() {
         </section>
       )}
 
+      <WorkspaceAccessPanel />
+
       {isDemo && (
         <div
           role="status"
@@ -247,7 +268,7 @@ export function SettingsView() {
             </p>
           </div>
           <Link
-            href="/login?next=/settings"
+            href="/login"
             className="inline-flex h-9 items-center rounded-full bg-[#151515] px-4 text-[13px] font-semibold text-white hover:bg-black"
           >
             Sign in
@@ -255,13 +276,12 @@ export function SettingsView() {
         </div>
       )}
 
-      {isViewer && (
+      {user && !canManageSettings && (
         <div
           role="status"
           className="rounded-[16px] border border-[#e6e6e6] bg-[#fcfafc] p-4 text-[14px] text-[#696969]"
         >
-          Your role is <strong className="text-[#1d1d1d]">Viewer</strong>.
-          Settings are read-only.
+          A manager can change workspace defaults.
         </div>
       )}
 
@@ -336,7 +356,7 @@ export function SettingsView() {
                     required
                     minLength={2}
                     maxLength={80}
-                    disabled={!canMutate}
+                    disabled={!canManageSettings}
                     value={workspaceName}
                     onChange={(e) => setWorkspaceName(e.target.value)}
                     className="h-10 w-full rounded-xl border border-[#dedad2] bg-[#fcfbf9] px-3.5 text-[14px] text-[#111111] focus:bg-white disabled:bg-[#f5f3ef] disabled:text-[#696969]"
@@ -356,7 +376,7 @@ export function SettingsView() {
                     required
                     minLength={2}
                     maxLength={80}
-                    disabled={!canMutate}
+                    disabled={!canManageSettings}
                     value={operatorName}
                     onChange={(e) => setOperatorName(e.target.value)}
                     className="h-10 w-full rounded-xl border border-[#dedad2] bg-[#fcfbf9] px-3.5 text-[14px] text-[#111111] focus:bg-white disabled:bg-[#f5f3ef] disabled:text-[#696969]"
@@ -372,7 +392,7 @@ export function SettingsView() {
                   </label>
                   <NativeSelect
                     id="set-timezone"
-                    disabled={!canMutate}
+                    disabled={!canManageSettings}
                     value={timezone}
                     onChange={(e) =>
                       setTimezone(e.target.value as WorkspaceSettings["timezone"])
@@ -413,7 +433,7 @@ export function SettingsView() {
                     type="text"
                     inputMode="decimal"
                     required
-                    disabled={!canMutate}
+                    disabled={!canManageSettings}
                     value={defaultBudgetUsd}
                     onChange={(e) => setDefaultBudgetUsd(e.target.value)}
                     className="h-10 w-full rounded-xl border border-[#dedad2] bg-[#fcfbf9] px-3.5 font-mono text-[14px] tabular-nums text-[#111111] focus:bg-white disabled:bg-[#f5f3ef] disabled:text-[#696969]"
@@ -432,7 +452,7 @@ export function SettingsView() {
                     type="text"
                     inputMode="decimal"
                     required
-                    disabled={!canMutate}
+                    disabled={!canManageSettings}
                     value={defaultPenaltyUsd}
                     onChange={(e) => setDefaultPenaltyUsd(e.target.value)}
                     className="h-10 w-full rounded-xl border border-[#dedad2] bg-[#fcfbf9] px-3.5 font-mono text-[14px] tabular-nums text-[#111111] focus:bg-white disabled:bg-[#f5f3ef] disabled:text-[#696969]"
@@ -440,7 +460,7 @@ export function SettingsView() {
                 </div>
               </div>
 
-              {canMutate ? (
+              {canManageSettings ? (
                 <div className="flex justify-end border-t border-[#efede9] pt-4">
                   <Button
                     type="submit"
@@ -466,7 +486,7 @@ export function SettingsView() {
               ) : isDemo ? (
                 <div className="flex justify-end border-t border-[#efede9] pt-4">
                   <Link
-                    href="/login?next=/settings"
+                    href="/login"
                     className="inline-flex h-10 items-center rounded-full bg-[#111111] px-5 text-[13px] font-semibold text-white hover:bg-[#2a2a2a]"
                   >
                     Sign in to save settings
@@ -489,12 +509,9 @@ export function SettingsView() {
                   type="button"
                   variant={themeMode === "light" ? "default" : "ghost"}
                   size="sm"
-                  onClick={() => toggleTheme("light")}
-                  className={`h-8 gap-1.5 rounded-full px-3.5 text-xs ${
-                    themeMode === "light"
-                      ? "bg-[#111111] text-white hover:bg-[#111111]"
-                      : "text-[#524e49] hover:text-[#111111]"
-                  }`}
+                  aria-pressed={themeMode === "light"}
+                  onClick={() => setWorkspaceTheme("light")}
+                  className="h-8 gap-1.5 rounded-full px-3.5 text-xs"
                 >
                   <Sun className="h-3.5 w-3.5" aria-hidden="true" />
                   Light
@@ -503,12 +520,9 @@ export function SettingsView() {
                   type="button"
                   variant={themeMode === "dark" ? "default" : "ghost"}
                   size="sm"
-                  onClick={() => toggleTheme("dark")}
-                  className={`h-8 gap-1.5 rounded-full px-3.5 text-xs ${
-                    themeMode === "dark"
-                      ? "bg-[#111111] text-white hover:bg-[#111111]"
-                      : "text-[#524e49] hover:text-[#111111]"
-                  }`}
+                  aria-pressed={themeMode === "dark"}
+                  onClick={() => setWorkspaceTheme("dark")}
+                  className="h-8 gap-1.5 rounded-full px-3.5 text-xs"
                 >
                   <Moon className="h-3.5 w-3.5" aria-hidden="true" />
                   Dark
@@ -591,7 +605,7 @@ function WorkflowGuide() {
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="space-y-3 rounded-xl border border-[#e6e4e0] bg-[#faf8f4] p-4">
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-[#111111]"><UserRound className="size-4 text-[#615d59]" aria-hidden="true" /> Analyst or operator</h3>
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-[#111111]"><UserRound className="size-4 text-[#615d59]" aria-hidden="true" /> Analyst or staff</h3>
           <ol className="list-decimal space-y-2 pl-4 text-sm text-[#524e49]">
             <li><strong className="text-[#111111]">Open a recovery case.</strong> Add the carrier update, promised arrival, late fees, budget, and available quotes.</li>
             <li><strong className="text-[#111111]">Verify the facts.</strong> Match the checklist to the carrier update and contract. Correct any discrepancies and confirm the case.</li>
@@ -612,7 +626,7 @@ function WorkflowGuide() {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#efede9] pt-4 text-xs leading-relaxed text-[#615d59]">
         <div className="space-y-1">
-          <p><strong className="text-[#111111]">Role access.</strong> Managers approve and reject. Analysts and operators prepare and submit. Viewers have read-only access.</p>
+          <p><strong className="text-[#111111]">Role access.</strong> Managers review, approve or reject, simulate bookings, and manage workspace defaults. Analysts and staff prepare and submit cases. Viewers have read-only access.</p>
           <p><strong className="text-[#111111]">Practice both roles.</strong> Select Try a walkthrough as analyst on the dashboard, then use Continue as demo manager in Approvals.</p>
         </div>
         <Button asChild variant="outline" size="sm" className="rounded-full border-[#e2ded7] bg-white"><Link href="/dashboard">Open dashboard <ArrowRight aria-hidden="true" /></Link></Button>

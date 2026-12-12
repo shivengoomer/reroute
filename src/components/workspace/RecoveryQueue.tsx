@@ -1,4 +1,5 @@
 "use client";
+import { hasWorkspacePermission } from "@/lib/workspace-permissions";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import {
@@ -55,13 +56,22 @@ const copy = {
 };
 export function RecoveryQueue() {
   const { data, canMutate, user } = useWorkspace();
+  const canApprove = hasWorkspacePermission(user?.role, "approve");
   const items = (data?.shipments ?? [])
     .map((s) => {
       const run = data?.runs.find((r) => r.id === s.latestRunId);
       const stage = workflowStage(s, run);
-      return { s, run, stage, ...copy[stage] };
+      const action = copy[stage];
+      if (stage === "awaiting_approval" && canApprove) {
+        return { s, run, stage, order: -1, ...(
+          s.caseStatus === "APPROVED"
+            ? { label: "Resume simulated booking", hint: "Manager approval is recorded" }
+            : { label: "Review submitted quote", hint: "Check the price and arrival before deciding" }
+        ) };
+      }
+      return { s, run, stage, ...action };
     })
-    .filter((item) => canMutate && !["closed", "archived", "running"].includes(item.stage) && (item.stage !== "awaiting_approval" || user?.role === "manager"))
+    .filter((item) => canMutate && !["closed", "archived", "running"].includes(item.stage) && (item.stage !== "awaiting_approval" || canApprove))
     .sort((a, b) => a.order - b.order)
     .slice(0, 4);
   return (
@@ -69,7 +79,9 @@ export function RecoveryQueue() {
       <CardHeader className="border-b border-[#e6e4e1] px-4 py-4 sm:px-5">
         <h2 className="text-base font-semibold text-[#22211f]">Cases needing my action</h2>
         <CardDescription>
-          Open a case to continue at its next step.
+          {canApprove
+            ? "Review submitted quotes first, then follow up on open cases."
+            : "Verify facts, compare quotes, and submit eligible proposals for approval."}
         </CardDescription>
       </CardHeader>
       <CardContent className="px-4 pb-4 sm:px-5">

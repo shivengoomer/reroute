@@ -35,7 +35,13 @@ flowchart LR
 
 **AI never does the math.** Money is parsed into integer cents and the server calculates arrival penalties, eligibility, and totals. MCP provides the facts and calculator results to Groq. If the model disagrees or fails after retry, the case shows the calculator’s recommendation and labels what happened.
 
-Analysts verify, run reviews, and submit proposals in their workspace. Managers can approve or decline with a reason. Approval of an exact quote starts the simulated booking. Case History records verification, submission, decisions, and booking references.
+Staff and analysts verify facts, run reviews, and submit proposals in their workspace. Managers start with the exact quote and ETA in Approvals. They can approve and simulate the booking, reject with a reason, or resume an approved booking. Managers can also work cases and edit shared defaults. Viewers have read-only access. Case History records verification, submission, decisions, and booking references.
+
+## Invite staff and analysts
+
+From Settings, open **Workspace access**, enter the recipient's email, choose **Staff** or **Analyst**, and create a link. Share the link privately. It expires after seven days and can be used once. You can revoke a pending invitation or create a replacement for the same address. The recipient can create an account or sign in with the invited address. Existing accounts retain their original workspace and can switch workspaces in Settings.
+
+Only managers can invite or change staff and analyst roles in the active workspace. Use **Appearance** in Settings to set a browser-local workspace theme.
 
 ## 60-second demo
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { hasWorkspacePermission } from "@/lib/workspace-permissions";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, ArrowLeft, ArrowRight, CloudSun, ExternalLink, FileText, History, LayoutDashboard, Pencil, RefreshCw, ScanSearch } from "lucide-react";
@@ -131,6 +132,11 @@ export function CaseWorkspaceView({
     setActiveTab(tab);
   }
 
+  const contextMatch = data?.shipments.find((item) => item.id === shipmentId);
+  const contextIsCurrent = contextMatch && (!shipment || contextMatch.version > shipment.version || (contextMatch.version === shipment.version && contextMatch.workflowRevision >= shipment.workflowRevision && contextMatch.updatedAt >= shipment.updatedAt));
+  const activeCase = contextIsCurrent ? contextMatch : shipment;
+  const inManagerReview = activeCase?.caseStatus === "PENDING_APPROVAL" || activeCase?.caseStatus === "APPROVED";
+
   useEffect(() => {
     if (focusAfterTabChange.current !== activeTab) return;
     const target = {
@@ -140,14 +146,14 @@ export function CaseWorkspaceView({
       activity: historyPanel.current,
     }[activeTab];
     if (target) {
-      target.focus();
+      target.focus({ preventScroll: activeTab === "investigation" && inManagerReview });
+      if (activeTab === "investigation" && inManagerReview) {
+        target.scrollIntoView({ block: "start" });
+      }
       focusAfterTabChange.current = null;
     }
-  }, [activeTab, loading]);
+  }, [activeTab, inManagerReview, loading]);
 
-  const contextMatch = data?.shipments.find((item) => item.id === shipmentId);
-  const contextIsCurrent = contextMatch && (!shipment || contextMatch.version > shipment.version || (contextMatch.version === shipment.version && contextMatch.workflowRevision >= shipment.workflowRevision && contextMatch.updatedAt >= shipment.updatedAt));
-  const activeCase = contextIsCurrent ? contextMatch : shipment;
   const corridor = activeCase ? shipmentCorridor(activeCase.origin, activeCase.destination) : null;
   useEffect(() => {
     if (!corridor) return;
@@ -256,11 +262,12 @@ export function CaseWorkspaceView({
   const deadline = activeCase.deadlineDays;
   const eta = activeCase.currentEtaDays;
   const scale = Math.max(1, deadline, eta);
-  const canEdit = canMutate && activeCase.status !== "booked" && activeCase.status !== "archived" && !activeCase.workflow.closure;
+  const showTransport = !(activeCase.caseStatus === "BOOKED" && activeCase.status === "booked");
+  const canEdit = (activeTab !== "investigation" || !inManagerReview) && canMutate && activeCase.status !== "booked" && activeCase.status !== "archived" && !activeCase.workflow.closure;
   const caseState = CASE_STATUS[activeCase.caseStatus];
   const canOpenProposal = Boolean(activeCase.latestRunId) && activeTab !== "investigation" &&
-    (activeCase.caseStatus === "PENDING_APPROVAL" || activeCase.caseStatus === "APPROVED");
-  const proposalAction = data?.user?.role === "manager"
+    inManagerReview;
+  const proposalAction = hasWorkspacePermission(data?.user?.role, "approve")
     ? activeCase.caseStatus === "APPROVED" ? "Resume booking" : "Review proposal"
     : "View proposal";
 
@@ -313,11 +320,11 @@ export function CaseWorkspaceView({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#e6e4e1] pt-3 lg:flex-col lg:items-end lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
-          <p className="flex items-center gap-1.5 text-xs text-[#615d59]">
+        {(showTransport || canOpenProposal || canEdit) && <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#e6e4e1] pt-3 lg:flex-col lg:items-end lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
+          {showTransport && <p className="flex items-center gap-1.5 text-xs text-[#615d59]">
             <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${activeCase.status === "at_risk" || activeCase.status === "escalated" ? "bg-[#a36424]" : "bg-[#78736d]"}`} />
             Transport <span className="font-semibold text-[#22211f]">{STATUS_LABELS[activeCase.status]}</span>
-          </p>
+          </p>}
           {(canOpenProposal || canEdit) && (
             <div className="flex flex-wrap items-center gap-2">
               {canOpenProposal && <Button type="button" size="sm" className="min-h-10" onClick={() => openTab("investigation")}>
@@ -328,7 +335,7 @@ export function CaseWorkspaceView({
               </Button>}
             </div>
           )}
-        </div>
+        </div>}
       </header>
 
       <Tabs
@@ -480,10 +487,12 @@ export function CaseWorkspaceView({
           forceMount
           className={activeTab === "investigation" ? "mt-0" : "hidden"}
         >
-          <h2 ref={investigationHeading} id="case-investigation" tabIndex={-1} className="mb-2 scroll-mt-24 text-lg font-semibold">Compare delivery options</h2>
-          <p className="mb-4 max-w-2xl text-sm text-muted-foreground">
-            Start with the cost of waiting and the cost of each quote. AI can review the saved evidence and send an eligible reroute to a manager.
-          </p>
+          <h2 ref={investigationHeading} id="case-investigation" tabIndex={-1} className="mb-2 scroll-mt-24 text-lg font-semibold">{inManagerReview ? "Submitted proposal" : "Compare delivery options"}</h2>
+          {!inManagerReview && (
+            <p className="mb-4 max-w-2xl text-sm text-muted-foreground">
+              Start with the cost of waiting and the cost of each quote. AI can review the saved evidence and send an eligible reroute to a manager.
+            </p>
+          )}
           <Workspace
             onRecordOutcome={() => openTab("overview")}
             key={activeCase.id}

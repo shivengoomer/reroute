@@ -159,3 +159,20 @@ Deadline: 15 December 2026, 10:00 PM IST. The live deployment and face-cam video
 - Applied the supplied paper-and-blue design reference to the dashboard and intake, with the existing Reroute buttons.
 - The dashboard now explains the next action and groups the map, case queue, and pipeline on a shared grid.
 - Intake separates pasted updates from uploads and shows progress from the source through draft verification. Motion follows reduced-motion preferences.
+
+## Mobile workflow and manager review · 12 December 2026
+
+- Put the exact quote, ETA and review action ahead of evidence in Approvals. Managers decide from the submitted case and record a reason when rejecting. Staff and analysts can track submissions.
+- Brought dashboard actions and case search above supporting content on mobile. Kept Prepare draft in reach during intake and removed the repeated Booked label from the case header.
+- Enforced manager-only sign-off, booking and shared defaults on the server. Verified the live analyst-to-manager handoff, rejection, and mobile intake in an isolated walkthrough. HTTP integration checks exercised role restrictions and idempotent simulated booking.
+
+## Workspace invitations and appearance · 12 December 2026
+
+- Managers can create, replace, and revoke email-bound invitation links from Settings and change Staff and Analyst roles. Existing accounts keep their original workspace and can switch workspaces from Settings.
+- Verified two native test accounts in one workspace through live AI/MCP review, analyst submission, manager approval, and simulated booking. The audit trail records both actors. Also verified invitation registration, role changes, wrong-email rejection, link reuse and revocation.
+- Dark mode persists across reloads. Normal sign-in goes to the dashboard, and case or Approvals deep links retain their destination.
+
+## Invitation account switching · 13 December 2026
+
+- Invitation pages offer the Google account chooser, password sign-in, and email account creation independently. A signed-in user can switch to the invited Google account or explicitly sign out to create a new account.
+- Google invite sign-in checks the provider-verified email against the invitation before changing the login. The invitation remains available on return and is consumed after explicit acceptance.

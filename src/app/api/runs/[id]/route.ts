@@ -1,3 +1,4 @@
+import { hasWorkspacePermission } from "@/lib/workspace-permissions";
 import { requireUser } from "@/lib/auth";
 import { getRun, runSummary, assertRunCurrent } from "@/lib/operations";
 import { claims, sign, sessionFor } from "@/lib/security";
@@ -27,7 +28,7 @@ export async function GET(
       }
       const chosenId = proposal.report.chosenRouteId;
       const route = proposal.options.find((r) => r.routeId === chosenId);
-      if (route && eligible && user.role === "manager") {
+      if (route && eligible && hasWorkspacePermission(user.role, "approve")) {
         const expiry = Date.now() + 600000;
         proposal = {
           ...proposal,

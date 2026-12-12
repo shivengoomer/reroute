@@ -337,7 +337,7 @@ export function IntakeView({ initialId }: { initialId?: string }) {
         </Card>
       ) : (
         <>
-          <div className="workbench-enter grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div className={`grid min-w-0 items-start gap-5 ${canMutate && !values ? "pb-20 sm:pb-0" : ""} lg:grid-cols-[minmax(0,1fr)_300px]`}>
             <div className="min-w-0 space-y-4">
               <Card className="min-w-0 gap-0 overflow-hidden rounded-[18px] border-[#e6e4e0] bg-white py-0 shadow-none">
                 <CardHeader className="gap-1 border-b border-[#efede9] px-5 py-4 sm:px-6">
@@ -571,24 +571,25 @@ export function IntakeView({ initialId }: { initialId?: string }) {
                         </p>
                       </div>
                     </div>
-
-                    <div className="flex shrink-0 items-center gap-2">
-                      {busy === "prepare" && (
-                        <Button type="button" variant="outline" className="h-10 rounded-full" onClick={() => {
-                          abort.current?.abort();
-                          setBusy(null);
-                        }}><Square aria-hidden="true" /> Stop</Button>
-                      )}
-                      <Button
-                        type="button"
-                        onClick={() => void prepare()}
-                        disabled={!!busy || !canMutate || !hasSource}
-                        className="h-10 rounded-full bg-[#111111] px-5 text-[13px] font-semibold text-white shadow-none hover:bg-[#2a2a2a] disabled:bg-[#e5e2dc] disabled:text-[#7a746b] disabled:opacity-100"
-                      >
-                        {busy === "prepare" ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}
-                        {busy === "prepare" ? "Preparing draft…" : "Prepare draft"}
-                      </Button>
-                    </div>
+                    {canMutate && (
+                      <div className={`flex items-center justify-end gap-2 ${values ? "" : "fixed inset-x-0 bottom-0 z-30 border-t bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:border-0 sm:bg-transparent sm:p-0"}`}>
+                        {busy === "prepare" && (
+                          <Button type="button" variant="outline" className="h-10 rounded-full" onClick={() => {
+                            abort.current?.abort();
+                            setBusy(null);
+                          }}><Square aria-hidden="true" /> Stop</Button>
+                        )}
+                        <Button
+                          type="button"
+                          onClick={() => void prepare()}
+                          disabled={!!busy || !hasSource}
+                          className="min-h-11 flex-1 sm:flex-none"
+                        >
+                          {busy === "prepare" ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}
+                          {busy === "prepare" ? "Preparing draft…" : "Prepare draft"}
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>

@@ -117,3 +117,7 @@ A case status records progress through human verification, analysis and approval
 ## Isolated demo role handoff
 
 The walkthrough uses native sessions and creates a separate workspace for each visitor. Only the walkthrough provides a switch to its demo manager. The application still uses the same server-side approval and simulated booking checks as an operational workspace.
+
+## Workspace invitations and active roles
+
+Managers share email-bound invitation links directly. MongoDB stores the token hash and expiry, and the acceptance transaction consumes the link when it adds the membership. Existing accounts keep their original workspace. Sessions record the active workspace, and the server reloads its current role on each request. This keeps permissions local to the workspace and allows role changes to take effect in existing sessions.

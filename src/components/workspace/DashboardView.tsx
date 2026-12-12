@@ -1,5 +1,6 @@
 "use client";
 
+import { hasWorkspacePermission } from "@/lib/workspace-permissions";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -92,11 +93,12 @@ export function DashboardView() {
   const recent = (data?.activity ?? []).filter((event) => event.transition).slice(0, 4);
   const shipmentById = new Map((data?.shipments ?? []).map((shipment) => [shipment.id, shipment]));
 
-  const managerReview = data?.user?.role === "manager" && pendingApprovalCount > 0;
+  const isManager = hasWorkspacePermission(data?.user?.role, "approve");
+  const managerReview = isManager && pendingApprovalCount > 0;
   const brief = managerReview
     ? { title: "Review the pending quotes", detail: "Check the carrier, price, and ETA before approving.", href: "/approvals", label: "Open approvals" }
     : activeCases.length
-      ? { title: "Pick up a recovery case", detail: "The action queue shows who needs a facts check, a decision, or follow-up.", href: "#case-action-queue", label: "See my actions" }
+      ? { title: "Pick up a recovery case", detail: "Check shipment facts, compare quotes, or follow up on a decision.", href: "#case-action-queue", label: "See my actions" }
       : { title: "Start from a carrier update", detail: "Create a case to compare alternate quotes against the cost of waiting.", href: canMutate ? "/intake" : "/cases", label: canMutate ? "Add shipment update" : "View cases" };
 
   return (
@@ -113,7 +115,7 @@ export function DashboardView() {
         </Button>
       </header>
 
-      <section aria-label="What to do next" className="workbench-enter flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#dce7f3] bg-[#f2f7fc] px-4 py-3.5 sm:px-5" style={{ animationDelay: "35ms" }}>
+      <section aria-label="What to do next" className="workbench-enter hidden flex-wrap items-center justify-between gap-3 rounded-xl border border-[#dce7f3] bg-[#f2f7fc] px-4 py-3.5 sm:flex sm:px-5" style={{ animationDelay: "35ms" }}>
         <div className="flex min-w-0 items-start gap-3">
           <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-[#d9e8fa] bg-white text-[#0068c7]">
             {managerReview ? <ClipboardCheck className="size-4" aria-hidden="true" /> : <Route className="size-4" aria-hidden="true" />}
@@ -132,30 +134,29 @@ export function DashboardView() {
 
       {error && <p role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm">Could not refresh the workspace. <button type="button" onClick={() => void reload()} className="font-medium underline">Retry</button></p>}
 
-      <section aria-label="Workspace metrics" className="workbench-enter grid grid-cols-2 gap-2.5 lg:grid-cols-4" style={{ animationDelay: "70ms" }}>
-        {summary.map(({ label, value, detail, icon: Icon, tone, href }) => {
-          const content = (
-            <>
-              <div className="flex items-start justify-between gap-1.5">
-                <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${tone}`}><Icon className="size-4" aria-hidden="true" /></span>
-                {href && <ArrowUpRight className="size-4 shrink-0 text-[#615d59]" aria-hidden="true" />}
-              </div>
-              <div className="mt-3 text-xs font-medium text-muted-foreground">{label}</div>
-              <div className="mt-1 text-[clamp(1.15rem,3vw,1.85rem)] font-semibold leading-none tracking-tight tabular-nums text-[#22211f] [overflow-wrap:anywhere]">{value}</div>
-              <div className="mt-2 text-[11px] leading-snug text-muted-foreground">{detail}</div>
-            </>
-          );
-          const style = "min-w-0 rounded-xl border border-[#e6e4e1] bg-white p-3 sm:p-4";
-          return href ? (
-            <Link key={label} href={href} className={`${style} transition-colors hover:border-[#bad6f3] hover:bg-[#f7fbff] focus-visible:outline-2 focus-visible:outline-ring`}>{content}</Link>
-          ) : <div key={label} className={style}>{content}</div>;
-        })}
-      </section>
+      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.42fr)_minmax(300px,1fr)] xl:[grid-template-areas:'metrics_metrics'_'map_queue'_'map_pipeline']">
+        <div id="case-action-queue" tabIndex={-1} className="scroll-mt-20 xl:[grid-area:queue]"><RecoveryQueue /></div>
+        <section aria-label="Workspace metrics" className="workbench-enter grid grid-cols-2 gap-2.5 lg:grid-cols-4 xl:[grid-area:metrics]" style={{ animationDelay: "70ms" }}>
+          {summary.map(({ label, value, detail, icon: Icon, tone, href }) => {
+            const content = (
+              <>
+                <div className="flex items-start justify-between gap-1.5">
+                  <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${tone}`}><Icon className="size-4" aria-hidden="true" /></span>
+                  {href && <ArrowUpRight className="size-4 shrink-0 text-[#615d59]" aria-hidden="true" />}
+                </div>
+                <div className="mt-3 text-xs font-medium text-muted-foreground">{label}</div>
+                <div className="mt-1 text-[clamp(1.15rem,3vw,1.85rem)] font-semibold leading-none tracking-tight tabular-nums text-[#22211f] [overflow-wrap:anywhere]">{value}</div>
+                <div className="mt-2 text-[11px] leading-snug text-muted-foreground">{detail}</div>
+              </>
+            );
+            const style = "min-w-0 rounded-xl border border-[#e6e4e1] bg-white p-3 sm:p-4";
+            return href ? (
+              <Link key={label} href={href} className={`${style} transition-colors hover:border-[#bad6f3] hover:bg-[#f7fbff] focus-visible:outline-2 focus-visible:outline-ring`}>{content}</Link>
+            ) : <div key={label} className={style}>{content}</div>;
+          })}
+        </section>
 
-      <div className="workbench-enter grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.42fr)_minmax(300px,1fr)] xl:[grid-template-areas:'map_side']" style={{ animationDelay: "105ms" }}>
-        <div className="space-y-4 xl:[grid-area:side]">
-          <div id="case-action-queue" tabIndex={-1} className="scroll-mt-20"><RecoveryQueue /></div>
-            <section aria-labelledby="recovery-pipeline" className="rounded-xl border border-[#e6e4e1] bg-white p-4 sm:p-5">
+        <section aria-labelledby="recovery-pipeline" className="rounded-xl border border-[#e6e4e1] bg-white p-4 sm:p-5 xl:[grid-area:pipeline]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="recovery-pipeline" className="text-base font-semibold text-[#22211f]">Recovery pipeline</h2>
             <span className="text-xs text-muted-foreground">{cases.length} cases</span>
@@ -175,7 +176,6 @@ export function DashboardView() {
             })}
           </dl>
           </section>
-        </div>
         <div className="min-w-0 xl:[grid-area:map]"><CorridorMapCard shipments={data?.shipments ?? []} /></div>
       </div>
       <section aria-labelledby="recent-case-activity" className="rounded-xl border border-[#e6e4e1] bg-white p-4 sm:p-5">

@@ -22,7 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { loginUser, registerUser } from "@/frontend/saas-api";
-import { safeNextPath } from "@/frontend/safe-values";
+import { postLoginPath } from "@/frontend/safe-values";
 
 export type AuthMode = "login" | "register" | "forgot" | "reset";
 
@@ -172,7 +172,7 @@ export function AuthView({
   authError = null,
 }: AuthViewProps) {
   const router = useRouter();
-  const resolvedNextPath = safeNextPath(nextPath) || "/dashboard";
+  const resolvedNextPath = postLoginPath(nextPath) || "/dashboard";
 
   const [name, setName] = React.useState("");
   const [workspaceName, setWorkspaceName] = React.useState("");

@@ -1,5 +1,6 @@
 "use client";
 
+import { hasWorkspacePermission } from "@/lib/workspace-permissions";
 import { toast } from "sonner";
 import * as React from "react";
 import Link from "next/link";
@@ -20,7 +21,7 @@ import {
   fetchScenarios,
   streamAgentRun,
 } from "@/frontend/api";
-import { fetchRunDetail } from "@/frontend/saas-api";
+import { fetchRunDetail, rejectRunProposal } from "@/frontend/saas-api";
 import {
   formatCentsExact,
   formatDateTime,
@@ -35,6 +36,7 @@ import { RunStatusBadge } from "@/components/workspace/StatusBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Tooltip,
@@ -111,6 +113,9 @@ export function Workspace({
   const [restoreError, setRestoreError] = React.useState<string | null>(null);
 
   // Approval and booking live strictly in memory (never localStorage/sessionStorage).
+  const [rejectOpen, setRejectOpen] = React.useState(false);
+  const [rejecting, setRejecting] = React.useState(false);
+  const [rejectError, setRejectError] = React.useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [approval, setApproval] = React.useState<InMemoryApproval | null>(null);
   const [booking, setBooking] = React.useState<Booking | null>(null);
@@ -549,16 +554,41 @@ export function Workspace({
     }
   }
 
-  const canApprove = workspaceData?.user?.role === "manager";
+  const canApprove = hasWorkspacePermission(workspaceData?.user?.role, "approve");
   const canOfferBooking =
     canApprove &&
+    inManagerReview &&
     !factGate &&
     proposal !== null &&
+    proposal.runId === selectedShipmentMeta?.latestRunId &&
     proposal.report.decision === "recommend_reroute" &&
     typeof proposal.proposalToken === "string" &&
     proposal.proposalToken.length > 0 &&
     chosenOption !== null &&
     !(restoredRun && restoredRun.mode === "preview");
+
+  async function rejectProposal(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!proposal || !canOfferBooking || approvedAwaitingBooking || rejecting) return;
+    const reason = String(new FormData(event.currentTarget).get("reason") ?? "").trim();
+    if (reason.length < 3) {
+      setRejectError("Enter a reason of at least three characters.");
+      return;
+    }
+    setRejecting(true);
+    setRejectError(null);
+    try {
+      await rejectRunProposal(proposal.runId, reason);
+      setRejectOpen(false);
+      toast.success("Proposal rejected. The reason is recorded in case history.");
+      await Promise.all([reload(), loadSavedRun(proposal.runId)]);
+      window.dispatchEvent(new Event("reroute:workspace-changed"));
+    } catch (error) {
+      setRejectError(error instanceof Error ? error.message : "Could not reject the proposal.");
+    } finally {
+      setRejecting(false);
+    }
+  }
 
   const handleApproveQuote = React.useCallback(async () => {
     if (!proposal || !proposal.proposalToken || !chosenOption || !canApprove)
@@ -792,7 +822,7 @@ export function Workspace({
       {restoringRun && (
         <div className="flex items-center gap-3 rounded-[16px] border border-[#e6e6e6] bg-[#fcfafc] p-4 text-[14px] text-[#696969]">
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-          Restoring saved run <code className="font-mono">{initialRunId}</code>…
+          {inManagerReview ? "Loading submitted quote…" : "Loading saved analysis…"}
         </div>
       )}
 
@@ -816,7 +846,7 @@ export function Workspace({
         </div>
       )}
 
-      {restoredRun && (
+      {restoredRun && !inManagerReview && (
         <div
           role="status"
           className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[#e6e4e0] bg-[#faf8f4] p-4"
@@ -876,12 +906,12 @@ export function Workspace({
         >
           Your account has <strong className="text-[#1d1d1d]">Viewer</strong>{" "}
           access. You can inspect scenarios and saved runs, while live analysis
-          and approval actions require Operator or Manager permissions.
+          and case changes require Staff, Analyst, or Manager access. Only managers can approve quotes.
         </div>
       )}
 
       {/* Scenario loading / error / selector */}
-      <div>
+      <>
         {scenariosLoading ? (
           <div
             className="space-y-4 rounded-[16px] border border-[#efebef] bg-white p-6"
@@ -928,7 +958,7 @@ export function Workspace({
             workspaceShipmentIds={workspaceShipmentIds}
           />
         ) : null}
-      </div>
+      </>
 
       {isSelectedArchived && (
         <div
@@ -960,8 +990,63 @@ export function Workspace({
           </Button>
         </div>
       )}
+      {inManagerReview && proposal && proposal.runId === selectedShipmentMeta?.latestRunId && chosenOption && !booking && (
+        <section aria-labelledby="submitted-quote" className="space-y-3 rounded-xl border border-[#dce7f3] bg-white p-4 sm:p-5">
+          <div>
+            <h3 id="submitted-quote" className="text-base font-semibold text-[#22211f]">{chosenOption.carrier}</h3>
+            <p className="mt-1 text-sm text-muted-foreground">Quote {chosenOption.routeId}</p>
+          </div>
+          <dl className="grid grid-cols-2 gap-3 border-y border-[#e6e4e1] py-2.5 text-sm">
+            <div><dt className="text-muted-foreground">Exact quote</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{formatCentsExact(chosenOption.bookingCostCents)}</dd></div>
+            <div><dt className="text-muted-foreground">Expected arrival</dt><dd className="mt-1 text-lg font-semibold">{formatDay(chosenOption.etaDays)}</dd></div>
+          </dl>
+          {canOfferBooking ? (
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" className="min-h-11 w-full sm:w-auto" onClick={() => setDialogOpen(true)}>
+                <ShieldCheck aria-hidden="true" />
+                {approvedAwaitingBooking ? "Resume simulated booking" : "Review quote and approve"}
+              </Button>
+              {!approvedAwaitingBooking && (
+                <Button type="button" variant="outline" className="min-h-11 w-full sm:w-auto" onClick={() => {
+                  setRejectError(null);
+                  setRejectOpen(true);
+                }}>Reject proposal</Button>
+              )}
+            </div>
+          ) : !canApprove && (
+            <p className="text-sm text-muted-foreground">
+              {approvedAwaitingBooking ? "A manager approved this quote. Simulated booking is pending." : "This quote has been submitted. A manager will review it."}
+            </p>
+          )}
+          <dl className="grid grid-cols-2 gap-3 border-t border-[#e6e4e1] pt-3 text-sm">
+            <div><dt className="text-muted-foreground">Expected late fees</dt><dd className="mt-1 font-semibold tabular-nums">{formatCentsExact(chosenOption.penaltyCents)}</dd></div>
+            <div><dt className="text-muted-foreground">Estimated savings</dt><dd className="mt-1 font-semibold tabular-nums">{formatCentsExact(proposal.savingsCents)}</dd></div>
+          </dl>
+        </section>
+      )}
+
+      <Dialog open={rejectOpen} onOpenChange={(open) => { if (!rejecting) setRejectOpen(open); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reject this quote?</DialogTitle>
+            <DialogDescription>The reason will appear in case history for the analyst. No booking will be made.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={(event) => void rejectProposal(event)} className="space-y-4">
+            <div className="space-y-2">
+              <label htmlFor="manager-rejection-reason" className="text-sm font-medium">Rejection reason</label>
+              <Textarea id="manager-rejection-reason" name="reason" required minLength={3} maxLength={400} rows={3} disabled={rejecting} />
+            </div>
+            {rejectError && <p role="alert" className="text-sm text-destructive">{rejectError}</p>}
+            <DialogFooter>
+              <Button type="button" variant="outline" disabled={rejecting} onClick={() => setRejectOpen(false)}>Cancel</Button>
+              <Button type="submit" variant="destructive" disabled={rejecting}>{rejecting ? "Rejecting…" : "Confirm rejection"}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
       {/* Action Bar: Preview / Run / Stop / Retry */}
-      {selectedScenario && (
+      {selectedScenario && !inManagerReview && !isViewer && (
         <div className="space-y-3 rounded-xl border border-[#e6e6e6] bg-white p-4 sm:px-6">
           <div className="text-[14px] text-[#454245]">
             <span className="font-semibold text-[#1d1d1d]">Active case:</span>{" "}
@@ -1118,11 +1203,7 @@ export function Workspace({
                     </span>
                   )}
 
-                  {booking ? (
-                    <Badge className="rounded-[8px] bg-[#111111] text-[12px] text-white">
-                      Simulated booking confirmed
-                    </Badge>
-                  ) : proposal.report.decision === "recommend_reroute" ? (
+                  {!booking && proposal.report.decision === "recommend_reroute" ? (
                     <Badge
                       variant="outline"
                       className="rounded-[8px] border-[#bba7bc]/50 bg-[#f4ede4] text-[12px] text-[#696969]"
@@ -1166,17 +1247,7 @@ export function Workspace({
                   }}>Send to manager</Button>
                 )}
                 {inManagerReview && !booking && (
-                  <Button asChild variant="outline"><Link href="/approvals">Open Approvals</Link></Button>
-                )}
-                {canOfferBooking && !booking && (
-                  <Button
-                    type="button"
-                    onClick={() => setDialogOpen(true)}
-                    className="cta-primary-pill h-11 px-6 text-[14px] font-semibold"
-                  >
-                    <ShieldCheck className="size-4" aria-hidden="true" />
-                    {approvedAwaitingBooking ? "Resume simulated booking" : "Review quote and approve"}
-                  </Button>
+                  <Button asChild variant="outline"><Link href="/approvals">{canApprove ? "Back to approvals" : "Track in Approvals"}</Link></Button>
                 )}
               </div>
             </div>

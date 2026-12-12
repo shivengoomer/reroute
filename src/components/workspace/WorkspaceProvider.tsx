@@ -1,5 +1,6 @@
 'use client';
 
+import { hasWorkspacePermission } from "@/lib/workspace-permissions";
 import * as React from 'react';
 import { fetchWorkspace } from '@/frontend/saas-api';
 import type { AppUser, WorkspaceData } from '@/lib/saas-contracts';
@@ -108,7 +109,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const storageConfigured = data?.storageConfigured ?? false;
   const isDemo = mode === 'demo' || user === null;
   const isViewer = user?.role === 'viewer';
-  const canMutate = !isDemo && user !== null && !isViewer;
+  const canMutate = !isDemo && hasWorkspacePermission(user?.role, "write");
 
   const pendingApprovalCount = React.useMemo(() => {
     if (!data) return 0;

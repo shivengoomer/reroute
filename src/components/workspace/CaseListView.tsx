@@ -450,61 +450,13 @@ export function CaseListView() {
         {canMutate ? (
           <Link
             href="/intake"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#111111] px-5 text-sm font-medium text-white transition-colors hover:bg-[#000000] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] focus-visible:ring-offset-2"
+            className="hidden h-10 items-center justify-center gap-2 rounded-full bg-[#111111] px-5 text-sm font-medium text-white transition-colors hover:bg-[#000000] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] focus-visible:ring-offset-2 sm:inline-flex"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             New recovery case
           </Link>
         ) : null}
       </div>
-
-      {casesWithStage.length > 0 && (
-        <section aria-label="Case summary" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-          {statTiles.map(({ filter, label, value, icon: Icon, tone }) => {
-            const active = stageFilter === filter;
-            return (
-              <button
-                key={filter}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setStageFilter(filter)}
-                className={`group flex items-center justify-between gap-3 rounded-2xl border bg-white px-4 py-3.5 text-left transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-16px_rgba(17,17,17,0.35)] ${active ? "border-[#111111]/30 ring-1 ring-[#111111]/10" : "border-[#E5E2DC]"}`}
-              >
-                <span className="min-w-0">
-                  <span className="block text-[11px] font-medium uppercase tracking-[0.08em] text-[#7a746a]">{label}</span>
-                  <span className="mt-0.5 block text-2xl font-semibold tabular-nums tracking-tight text-[#111111]">{value}</span>
-                </span>
-                <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-105 ${tone}`}>
-                  <Icon className="size-4" aria-hidden="true" />
-                </span>
-              </button>
-            );
-          })}
-        </section>
-      )}
-
-      {canMutate && (
-        <Card className="border-[#e5e0d7] bg-[#faf8f4] shadow-none">
-          <CardContent className="flex flex-wrap items-center justify-between gap-3">
-            <div className="max-w-xl space-y-1">
-              <h2 className="text-sm font-semibold">Practice with sample shipments</h2>
-              <p className="text-sm text-muted-foreground">
-                Work through {practiceCases.length} prepared shipments. Verify the facts, compare quotes, and decide whether to hold, reroute, or escalate.
-              </p>
-              {practiceStatus && <p className="text-sm font-medium" role="status">{practiceStatus}</p>}
-              {practiceOnly && (
-                <button type="button" className="mt-1 text-sm font-medium text-[#006772] underline underline-offset-2" onClick={() => setPracticeOnly(false)}>
-                  Show all shipments
-                </button>
-              )}
-              {practiceError && <p className="text-sm text-destructive" role="alert">{practiceError}</p>}
-            </div>
-            <Button type="button" variant="outline" className="min-h-11 whitespace-nowrap" disabled={addingPractice} onClick={() => void addPracticeCases()}>
-              {addingPractice ? "Adding practice cases…" : practiceStatus ? "Show practice cases" : "Add practice cases"}
-            </Button>
-          </CardContent>
-        </Card>
-      )}
 
       {error && data ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e6b8d2] bg-[#fdf2f8] px-4 py-3 text-sm text-[#831843]">
@@ -602,6 +554,31 @@ export function CaseListView() {
           </div>
         </CardContent>
       </Card>
+
+      {casesWithStage.length > 0 && (
+        <section aria-label="Case summary" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          {statTiles.map(({ filter, label, value, icon: Icon, tone }) => {
+            const active = stageFilter === filter;
+            return (
+              <button
+                key={filter}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setStageFilter(filter)}
+                className={`group flex items-center justify-between gap-3 rounded-2xl border bg-white px-4 py-3.5 text-left transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-16px_rgba(17,17,17,0.35)] ${active ? "border-[#111111]/30 ring-1 ring-[#111111]/10" : "border-[#E5E2DC]"}`}
+              >
+                <span className="min-w-0">
+                  <span className="block text-[11px] font-medium uppercase tracking-[0.08em] text-[#7a746a]">{label}</span>
+                  <span className="mt-0.5 block text-2xl font-semibold tabular-nums tracking-tight text-[#111111]">{value}</span>
+                </span>
+                <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-105 ${tone}`}>
+                  <Icon className="size-4" aria-hidden="true" />
+                </span>
+              </button>
+            );
+          })}
+        </section>
+      )}
 
       {casesWithStage.length === 0 ? (
         <Card className="rounded-2xl border-[#E5E2DC] bg-white shadow-none">
@@ -748,6 +725,29 @@ export function CaseListView() {
           </div>
         </>
       )}
+      {canMutate && (
+        <Card className="border-[#e5e0d7] bg-[#faf8f4] shadow-none">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3">
+            <div className="max-w-xl space-y-1">
+              <h2 className="text-sm font-semibold">Practice with sample shipments</h2>
+              <p className="text-sm text-muted-foreground">
+                Work through {practiceCases.length} prepared shipments. Verify the facts, compare quotes, and decide whether to hold, reroute, or escalate.
+              </p>
+              {practiceStatus && <p className="text-sm font-medium" role="status">{practiceStatus}</p>}
+              {practiceOnly && (
+                <button type="button" className="mt-1 text-sm font-medium text-[#006772] underline underline-offset-2" onClick={() => setPracticeOnly(false)}>
+                  Show all shipments
+                </button>
+              )}
+              {practiceError && <p className="text-sm text-destructive" role="alert">{practiceError}</p>}
+            </div>
+            <Button type="button" variant="outline" className="min-h-11 whitespace-nowrap" disabled={addingPractice} onClick={() => void addPracticeCases()}>
+              {addingPractice ? "Adding practice cases…" : practiceStatus ? "Show practice cases" : "Add practice cases"}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
     </div>
   );
 }

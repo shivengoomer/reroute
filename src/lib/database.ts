@@ -1,3 +1,4 @@
+import type { MemberRole } from "./workspace-access-contracts";
 import type { CaseStatus, CaseTransition } from "./case-status";
 import type { Intake } from "./intake-contracts";
 import type { CaseWorkflow } from "./workflow-contracts";
@@ -21,12 +22,22 @@ export type UserDoc = AppUser & {
   salt: string;
   createdAt: string;
   googleSub?: string;
+  memberships?: { workspaceId: string; role: MemberRole }[];
 };
 export type SessionDoc = {
   _id: string;
   userId: string;
+  workspaceId?: string;
   expiresAt: Date;
   createdAt: Date;
+};
+export type WorkspaceInviteDoc = {
+  _id: string;
+  workspaceId: string;
+  email: string;
+  role: MemberRole;
+  tokenHash: string;
+  expiresAt: Date;
 };
 export type WorkspaceDoc = {
   _id: string;
@@ -133,8 +144,9 @@ export async function database() {
   const collections = {
     users: db.collection<UserDoc>("users"),
     passwordResets: db.collection<{_id:string;userId:string;expiresAt:Date;createdAt:Date}>("password_resets"),
-    oauthStates: db.collection<{_id:string;nonce:string;verifier:string;next:string;expiresAt:Date}>("oauth_states"),
+    oauthStates: db.collection<{_id:string;nonce:string;verifier:string;next:string;expiresAt:Date;inviteEmail?:string}>("oauth_states"),
     sessions: db.collection<SessionDoc>("sessions"),
+    workspaceInvites: db.collection<WorkspaceInviteDoc>("workspace_invites"),
     workspaces: db.collection<WorkspaceDoc>("workspaces"),
     shipments: db.collection<ShipmentDoc>("shipments"),
     runs: db.collection<RunDoc>("runs"),
@@ -151,6 +163,11 @@ export async function database() {
     state.rerouteIndexes = (async () => {
       await Promise.all([
         collections.intakes.createIndex({ workspaceId: 1, updatedAt: -1 }),
+        collections.workspaceInvites.createIndex({ workspaceId: 1, email: 1 }, { unique: true }),
+        collections.workspaceInvites.createIndex({ tokenHash: 1 }, { unique: true }),
+        collections.workspaceInvites.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+        collections.users.createIndex({ workspaceId: 1 }),
+        collections.users.createIndex({ "memberships.workspaceId": 1 }),
         collections.users.createIndex({ email: 1 }, { unique: true }),
         collections.users.createIndex({googleSub:1},{unique:true,sparse:true}),
         collections.passwordResets.createIndex({expiresAt:1},{expireAfterSeconds:0}),

@@ -19,6 +19,10 @@ export function safeNextPath(value?: string | null): string {
     return "/dashboard";
   }
 }
+export function postLoginPath(value?: string | null): string {
+  const next = safeNextPath(value);
+  return /^\/settings(?:[?#]|$)/.test(next) ? "/dashboard" : next;
+}
 /** Quoting alone does not neutralize spreadsheet formula injection. */
 export function safeCsvCell(value: string): string {
   const text =
