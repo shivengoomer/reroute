@@ -1,0 +1,59 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="reroute-flow" name="Shipment recovery">
+    <mxGraphModel page="1" pageWidth="1200" pageHeight="640" grid="0" background="#F6F5F1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="How a delayed shipment gets resolved" vertex="1" parent="1" style="text;align=left;fontSize=36;fontStyle=1;fontColor=#182331;">
+          <mxGeometry as="geometry" x="40" y="23" width="1120" height="47" />
+        </mxCell>
+        <mxCell id="subtitle" value="A verified case moves from evidence and cost comparison to approval and an auditable outcome." vertex="1" parent="1" style="text;align=left;fontSize=17;fontColor=#475568;">
+          <mxGeometry as="geometry" x="40" y="75" width="1120" height="32" />
+        </mxCell>
+        <mxCell id="intake" value="&lt;div style=&quot;font-size:12px;color:#744912;font-weight:bold&quot;&gt;HUMAN&lt;/div&gt;&lt;div style=&quot;font-size:23px;font-weight:bold;margin:8px 0&quot;&gt;Verify shipment facts&lt;/div&gt;&lt;div style=&quot;font-size:15px&quot;&gt;Parse carrier update and quotes.&lt;br&gt;Confirm the saved case revision.&lt;/div&gt;" vertex="1" parent="1" style="rounded=1;arcSize=13;html=1;whiteSpace=wrap;align=left;spacingLeft=19;fillColor=#fff8e9;strokeColor=#e8ca88;strokeWidth=1.5;fontColor=#182331;">
+          <mxGeometry as="geometry" x="40" y="146" width="320" height="136" />
+        </mxCell>
+        <mxCell id="review" value="&lt;div style=&quot;font-size:12px;color:#2b5591;font-weight:bold&quot;&gt;AGENT&lt;/div&gt;&lt;div style=&quot;font-size:23px;font-weight:bold;margin:8px 0&quot;&gt;Gather evidence&lt;/div&gt;&lt;div style=&quot;font-size:15px&quot;&gt;AI SDK calls scoped HTTP MCP tools.&lt;br&gt;Ask for missing facts when needed.&lt;/div&gt;" vertex="1" parent="1" style="rounded=1;arcSize=13;html=1;whiteSpace=wrap;align=left;spacingLeft=19;fillColor=#eef5ff;strokeColor=#b5c9ea;strokeWidth=1.5;fontColor=#182331;">
+          <mxGeometry as="geometry" x="440" y="146" width="320" height="136" />
+        </mxCell>
+        <mxCell id="policy" value="&lt;div style=&quot;font-size:12px;color:#245c45;font-weight:bold&quot;&gt;SERVER&lt;/div&gt;&lt;div style=&quot;font-size:23px;font-weight:bold;margin:8px 0&quot;&gt;Compare routes&lt;/div&gt;&lt;div style=&quot;font-size:15px&quot;&gt;Compute quote and penalty in cents.&lt;br&gt;Choose reroute, hold, or escalate.&lt;/div&gt;" vertex="1" parent="1" style="rounded=1;arcSize=13;html=1;whiteSpace=wrap;align=left;spacingLeft=19;fillColor=#ecf7f1;strokeColor=#a4cfb5;strokeWidth=1.5;fontColor=#182331;">
+          <mxGeometry as="geometry" x="840" y="146" width="320" height="136" />
+        </mxCell>
+        <mxCell id="manager" value="&lt;div style=&quot;font-size:12px;color:#744912;font-weight:bold&quot;&gt;HUMAN&lt;/div&gt;&lt;div style=&quot;font-size:23px;font-weight:bold;margin:8px 0&quot;&gt;Review the exact quote&lt;/div&gt;&lt;div style=&quot;font-size:15px&quot;&gt;Manager approves or rejects.&lt;br&gt;Approval binds the route and price.&lt;/div&gt;" vertex="1" parent="1" style="rounded=1;arcSize=13;html=1;whiteSpace=wrap;align=left;spacingLeft=19;fillColor=#fff8e9;strokeColor=#e8ca88;strokeWidth=1.5;fontColor=#182331;">
+          <mxGeometry as="geometry" x="840" y="357" width="320" height="136" />
+        </mxCell>
+        <mxCell id="booking" value="&lt;div style=&quot;font-size:12px;color:#245c45;font-weight:bold&quot;&gt;SERVER&lt;/div&gt;&lt;div style=&quot;font-size:23px;font-weight:bold;margin:8px 0&quot;&gt;Simulate booking&lt;/div&gt;&lt;div style=&quot;font-size:15px&quot;&gt;Verify signed approval and revision.&lt;br&gt;Persist an idempotent booking receipt.&lt;/div&gt;" vertex="1" parent="1" style="rounded=1;arcSize=13;html=1;whiteSpace=wrap;align=left;spacingLeft=19;fillColor=#ecf7f1;strokeColor=#a4cfb5;strokeWidth=1.5;fontColor=#182331;">
+          <mxGeometry as="geometry" x="440" y="357" width="320" height="136" />
+        </mxCell>
+        <mxCell id="history" value="&lt;div style=&quot;font-size:12px;color:#744912;font-weight:bold&quot;&gt;HUMAN&lt;/div&gt;&lt;div style=&quot;font-size:23px;font-weight:bold;margin:8px 0&quot;&gt;Verify outcome and close&lt;/div&gt;&lt;div style=&quot;font-size:15px&quot;&gt;Check receipt and record the outcome.&lt;br&gt;Review case history.&lt;/div&gt;" vertex="1" parent="1" style="rounded=1;arcSize=13;html=1;whiteSpace=wrap;align=left;spacingLeft=19;fillColor=#fff8e9;strokeColor=#e8ca88;strokeWidth=1.5;fontColor=#182331;">
+          <mxGeometry as="geometry" x="40" y="357" width="320" height="136" />
+        </mxCell>
+        <mxCell id="intake-review" value="Verified" source="intake" target="review" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=open;endFill=0;strokeColor=#586477;strokeWidth=1.8;fontSize=12;fontColor=#475568;labelBackgroundColor=#F6F5F1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="review-policy" value="Evidence" source="review" target="policy" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=open;endFill=0;strokeColor=#586477;strokeWidth=1.8;fontSize=12;fontColor=#475568;labelBackgroundColor=#F6F5F1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="policy-manager" value="Reroute proposal" source="policy" target="manager" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=open;endFill=0;strokeColor=#586477;strokeWidth=1.8;fontSize=12;fontColor=#475568;labelBackgroundColor=#F6F5F1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="manager-booking" value="Approved" source="manager" target="booking" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=open;endFill=0;strokeColor=#586477;strokeWidth=1.8;fontSize=12;fontColor=#475568;labelBackgroundColor=#F6F5F1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="booking-history" value="Receipt" source="booking" target="history" parent="1" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=open;endFill=0;strokeColor=#586477;strokeWidth=1.8;fontSize=12;fontColor=#475568;labelBackgroundColor=#F6F5F1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="note0" value="&lt;b&gt;Hold or escalate&lt;/b&gt;&lt;br&gt;Record the outcome without booking." vertex="1" parent="1" style="rounded=1;arcSize=18;html=1;align=left;spacingLeft=16;fillColor=#ffffff;strokeColor=#d8dce3;fontSize=15;fontColor=#182331;">
+          <mxGeometry as="geometry" x="40" y="542" width="360" height="70" />
+        </mxCell>
+        <mxCell id="note1" value="&lt;b&gt;MongoDB&lt;/b&gt;&lt;br&gt;Facts, proposals, receipts, and case history." vertex="1" parent="1" style="rounded=1;arcSize=18;html=1;align=left;spacingLeft=16;fillColor=#ffffff;strokeColor=#d8dce3;fontSize=15;fontColor=#182331;">
+          <mxGeometry as="geometry" x="420" y="542" width="360" height="70" />
+        </mxCell>
+        <mxCell id="note2" value="&lt;b&gt;Langfuse&lt;/b&gt;&lt;br&gt;Model and tool traces when configured." vertex="1" parent="1" style="rounded=1;arcSize=18;html=1;align=left;spacingLeft=16;fillColor=#ffffff;strokeColor=#d8dce3;fontSize=15;fontColor=#182331;">
+          <mxGeometry as="geometry" x="800" y="542" width="360" height="70" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

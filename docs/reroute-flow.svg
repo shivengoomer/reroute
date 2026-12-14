@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" role="img" aria-labelledby="title desc">
+<title id="title">Reroute shipment recovery workflow</title>
+<desc id="desc">Verified facts feed an MCP evidence review and cost policy. The manager approves a reroute before simulated booking and outcome verification.</desc>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1l7 4-7 4" fill="none" stroke="#586477" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect width="1200" height="640" rx="20" fill="#f6f5f1"/>
+<g font-family="Inter, system-ui, sans-serif">
+<text x="40" y="62" fill="#182331" font-size="36" font-weight="700" text-anchor="start">How a delayed shipment gets resolved</text>
+<text x="40" y="98" fill="#475568" font-size="17" font-weight="400" text-anchor="start">A verified case moves from evidence and cost comparison to approval and an auditable outcome.</text>
+<rect x="40" y="146" width="320" height="136" rx="15" fill="#fff8e9" stroke="#e8ca88" stroke-width="1.5"/>
+<text x="60" y="176" fill="#744912" font-size="12" font-weight="700" text-anchor="start">HUMAN</text>
+<text x="60" y="208" fill="#182331" font-size="23" font-weight="680" text-anchor="start">Verify shipment facts</text>
+<text x="60" y="238" fill="#334154" font-size="15" font-weight="400" text-anchor="start">Parse carrier update and quotes.</text>
+<text x="60" y="260" fill="#334154" font-size="15" font-weight="400" text-anchor="start">Confirm the saved case revision.</text>
+<rect x="440" y="146" width="320" height="136" rx="15" fill="#eef5ff" stroke="#b5c9ea" stroke-width="1.5"/>
+<text x="460" y="176" fill="#2b5591" font-size="12" font-weight="700" text-anchor="start">AGENT</text>
+<text x="460" y="208" fill="#182331" font-size="23" font-weight="680" text-anchor="start">Gather evidence</text>
+<text x="460" y="238" fill="#334154" font-size="15" font-weight="400" text-anchor="start">AI SDK calls scoped HTTP MCP tools.</text>
+<text x="460" y="260" fill="#334154" font-size="15" font-weight="400" text-anchor="start">Ask for missing facts when needed.</text>
+<rect x="840" y="146" width="320" height="136" rx="15" fill="#ecf7f1" stroke="#a4cfb5" stroke-width="1.5"/>
+<text x="860" y="176" fill="#245c45" font-size="12" font-weight="700" text-anchor="start">SERVER</text>
+<text x="860" y="208" fill="#182331" font-size="23" font-weight="680" text-anchor="start">Compare routes</text>
+<text x="860" y="238" fill="#334154" font-size="15" font-weight="400" text-anchor="start">Compute quote and penalty in cents.</text>
+<text x="860" y="260" fill="#334154" font-size="15" font-weight="400" text-anchor="start">Choose reroute, hold, or escalate.</text>
+<rect x="840" y="357" width="320" height="136" rx="15" fill="#fff8e9" stroke="#e8ca88" stroke-width="1.5"/>
+<text x="860" y="387" fill="#744912" font-size="12" font-weight="700" text-anchor="start">HUMAN</text>
+<text x="860" y="419" fill="#182331" font-size="23" font-weight="680" text-anchor="start">Review the exact quote</text>
+<text x="860" y="449" fill="#334154" font-size="15" font-weight="400" text-anchor="start">Manager approves or rejects.</text>
+<text x="860" y="471" fill="#334154" font-size="15" font-weight="400" text-anchor="start">Approval binds the route and price.</text>
+<rect x="440" y="357" width="320" height="136" rx="15" fill="#ecf7f1" stroke="#a4cfb5" stroke-width="1.5"/>
+<text x="460" y="387" fill="#245c45" font-size="12" font-weight="700" text-anchor="start">SERVER</text>
+<text x="460" y="419" fill="#182331" font-size="23" font-weight="680" text-anchor="start">Simulate booking</text>
+<text x="460" y="449" fill="#334154" font-size="15" font-weight="400" text-anchor="start">Verify signed approval and revision.</text>
+<text x="460" y="471" fill="#334154" font-size="15" font-weight="400" text-anchor="start">Persist an idempotent booking receipt.</text>
+<rect x="40" y="357" width="320" height="136" rx="15" fill="#fff8e9" stroke="#e8ca88" stroke-width="1.5"/>
+<text x="60" y="387" fill="#744912" font-size="12" font-weight="700" text-anchor="start">HUMAN</text>
+<text x="60" y="419" fill="#182331" font-size="23" font-weight="680" text-anchor="start">Verify outcome and close</text>
+<text x="60" y="449" fill="#334154" font-size="15" font-weight="400" text-anchor="start">Check receipt and record the outcome.</text>
+<text x="60" y="471" fill="#334154" font-size="15" font-weight="400" text-anchor="start">Review case history.</text>
+<path d="M360 214L440 214" stroke="#586477" stroke-width="1.9" fill="none" marker-end="url(#arrow)"/>
+<text x="400" y="202" fill="#475568" font-size="12" font-weight="600" text-anchor="middle">Verified</text>
+<path d="M760 214L840 214" stroke="#586477" stroke-width="1.9" fill="none" marker-end="url(#arrow)"/>
+<text x="800" y="202" fill="#475568" font-size="12" font-weight="600" text-anchor="middle">Evidence</text>
+<path d="M1000 282L1000 357" stroke="#586477" stroke-width="1.9" fill="none" marker-end="url(#arrow)"/>
+<text x="1014" y="319" fill="#475568" font-size="12" font-weight="600" text-anchor="start">Reroute proposal</text>
+<path d="M840 425L760 425" stroke="#586477" stroke-width="1.9" fill="none" marker-end="url(#arrow)"/>
+<text x="800" y="413" fill="#475568" font-size="12" font-weight="600" text-anchor="middle">Approved</text>
+<path d="M440 425L360 425" stroke="#586477" stroke-width="1.9" fill="none" marker-end="url(#arrow)"/>
+<text x="400" y="413" fill="#475568" font-size="12" font-weight="600" text-anchor="middle">Receipt</text>
+<rect x="40" y="542" width="360" height="70" rx="15" fill="#ffffff" stroke="#d8dce3" stroke-width="1.5"/>
+<text x="57" y="569" fill="#182331" font-size="16" font-weight="680" text-anchor="start">Hold or escalate</text>
+<text x="57" y="592" fill="#475568" font-size="14" font-weight="400" text-anchor="start">Record the outcome without booking.</text>
+<rect x="420" y="542" width="360" height="70" rx="15" fill="#ffffff" stroke="#d8dce3" stroke-width="1.5"/>
+<text x="437" y="569" fill="#182331" font-size="16" font-weight="680" text-anchor="start">MongoDB</text>
+<text x="437" y="592" fill="#475568" font-size="14" font-weight="400" text-anchor="start">Facts, proposals, receipts, and case history.</text>
+<rect x="800" y="542" width="360" height="70" rx="15" fill="#ffffff" stroke="#d8dce3" stroke-width="1.5"/>
+<text x="817" y="569" fill="#182331" font-size="16" font-weight="680" text-anchor="start">Langfuse</text>
+<text x="817" y="592" fill="#475568" font-size="14" font-weight="400" text-anchor="start">Model and tool traces when configured.</text>
+</g>
+</svg>
