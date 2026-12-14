@@ -10,12 +10,12 @@ export function Toaster({ ...props }: ToasterProps) {
       toastOptions={{
         classNames: {
           toast:
-            "group toast group-[.toaster]:rounded-[16px] group-[.toaster]:border-black/[0.08] group-[.toaster]:bg-white group-[.toaster]:text-[#111111] group-[.toaster]:shadow-lg",
-          description: "group-[.toast]:text-[#555555]",
+            "group toast group-[.toaster]:rounded-[16px] group-[.toaster]:border-border group-[.toaster]:bg-popover group-[.toaster]:text-popover-foreground group-[.toaster]:shadow-lg",
+          description: "group-[.toast]:text-muted-foreground",
           actionButton:
-            "group-[.toast]:bg-[#111111] group-[.toast]:text-white",
+            "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
           cancelButton:
-            "group-[.toast]:bg-[#F0EDE8] group-[.toast]:text-[#111111]",
+            "group-[.toast]:bg-muted group-[.toast]:text-foreground",
         },
       }}
       {...props}

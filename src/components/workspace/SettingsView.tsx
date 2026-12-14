@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 import { hasWorkspacePermission } from "@/lib/workspace-permissions";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -188,11 +189,12 @@ export function SettingsView() {
       const updated = await saveSettings(parsed.data);
       hydrateForm(updated);
       setSaveSuccess(true);
+      toast.success("Workspace settings saved.");
       await reload();
     } catch (err) {
-      setSaveError(
-        err instanceof Error ? err.message : "Unable to save settings.",
-      );
+      const message = err instanceof Error ? err.message : "Unable to save settings.";
+      setSaveError(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }

@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { z } from "zod";
@@ -163,8 +164,11 @@ export function CaseListView() {
       setPracticeOnly(true);
       setStageFilter("all");
       setPracticeStatus(`${result.cases.length} practice cases are ready to open.`);
+      toast.success("Practice cases are ready to open.");
     } catch (err) {
-      setPracticeError(err instanceof Error ? err.message : "Could not add practice cases. Try again.");
+      const message = err instanceof Error ? err.message : "Could not add practice cases. Try again.";
+      setPracticeError(message);
+      toast.error(message);
     } finally {
       setAddingPractice(false);
     }

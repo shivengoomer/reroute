@@ -358,12 +358,13 @@ export function Workspace({
       if (seq !== runSequenceRef.current || controller.signal.aborted) return;
       setProposal(sample);
       setPhase("success");
+      toast.success("Cost comparison ready.");
       void reload();
     } catch (error) {
       if (seq !== runSequenceRef.current || controller.signal.aborted) return;
-      setRunError(
-        error instanceof Error ? error.message : "Preview unavailable.",
-      );
+      const message = error instanceof Error ? error.message : "Preview unavailable.";
+      setRunError(message);
+      toast.error(message);
       setPhase("error");
     }
   }, [selectedScenarioId, resetRunState, reload]);
@@ -376,6 +377,7 @@ export function Workspace({
       abortRef.current = null;
     }
     setPhase("cancelled");
+    toast.info("Analysis stopped.");
   }, []);
 
   const handleRunAnalysis = React.useCallback(async () => {
@@ -393,7 +395,7 @@ export function Workspace({
     resetRunState();
     setPhase("loading");
 
-    let finalProposal: Proposal | null = null;
+    const result: { proposal: Proposal | null } = { proposal: null };
     let streamErrored = false;
     let needsInput = false;
 
@@ -422,13 +424,15 @@ export function Workspace({
           if (event.type === "text" && typeof event.text === "string") {
             setStreamedText((prev) => prev + event.text);
           } else if (event.type === "result" && event.proposal) {
-            finalProposal = event.proposal;
+            result.proposal = event.proposal;
             setProposal(event.proposal);
           } else if (event.type === "needs_input") {
             needsInput = true;
           } else if (event.type === "error") {
+            const message = event.message ?? "Analysis terminated with an error.";
+            if (!streamErrored) toast.error(message);
             streamErrored = true;
-            setRunError(event.message ?? "Analysis terminated with an error.");
+            setRunError(message);
           }
         },
         controller.signal,
@@ -440,17 +444,23 @@ export function Workspace({
 
       if (needsInput) {
         setPhase("success");
+        toast.info("The review needs more information. Check the open question.");
         await reload();
       } else if (streamErrored) {
         setPhase("error");
         void reload();
-      } else if (finalProposal) {
+      } else if (result.proposal) {
         setPhase("success");
+        if (result.proposal.reviewWarning) {
+          toast.warning("Review complete. Check the calculator result and review warning.");
+        } else {
+          toast.success("AI review complete.");
+        }
         void reload();
       } else {
-        setRunError(
-          "The agent stream ended without returning a structured decision proposal.",
-        );
+        const message = "The agent stream ended without returning a structured decision proposal.";
+        setRunError(message);
+        toast.error(message);
         setPhase("error");
         void reload();
       }
@@ -468,6 +478,7 @@ export function Workspace({
           ? err.message
           : "Unexpected error while running shipment analysis.";
       setRunError(message);
+      toast.error(message);
       setPhase("error");
       void reload();
     } finally {
@@ -520,10 +531,6 @@ export function Workspace({
   const [submittedRunId, setSubmittedRunId] = React.useState<string | null>(null);
   const [submittingProposal, setSubmittingProposal] = React.useState(false);
   const [submissionError, setSubmissionError] = React.useState<string | null>(null);
-  React.useEffect(() => {
-    const error = submissionError ?? bookingError ?? runError;
-    if (error) toast.error(error);
-  }, [submissionError, bookingError, runError]);
   const currentCaseStatus = selectedShipmentMeta?.caseStatus;
   const inManagerReview = currentCaseStatus === "PENDING_APPROVAL" || currentCaseStatus === "APPROVED" ||
     Boolean(submittedRunId && selectedShipmentMeta?.latestRunId === submittedRunId && currentCaseStatus === "DECIDED");
@@ -548,7 +555,9 @@ export function Workspace({
       await reload();
       window.dispatchEvent(new Event("reroute:workspace-changed"));
     } catch (error) {
-      setSubmissionError(error instanceof Error ? error.message : "Could not submit the proposal.");
+      const message = error instanceof Error ? error.message : "Could not submit the proposal.";
+      setSubmissionError(message);
+      toast.error(message);
     } finally {
       setSubmittingProposal(false);
     }
@@ -584,7 +593,9 @@ export function Workspace({
       await Promise.all([reload(), loadSavedRun(proposal.runId)]);
       window.dispatchEvent(new Event("reroute:workspace-changed"));
     } catch (error) {
-      setRejectError(error instanceof Error ? error.message : "Could not reject the proposal.");
+      const message = error instanceof Error ? error.message : "Could not reject the proposal.";
+      setRejectError(message);
+      toast.error(message);
     } finally {
       setRejecting(false);
     }
@@ -631,12 +642,13 @@ export function Workspace({
         costCents: chosenOption.bookingCostCents,
       });
       setBooking(confirmed);
+      toast.success("Simulated booking confirmed.");
       void reload();
     } catch (err) {
       void reload();
-      setBookingError(
-        err instanceof Error ? err.message : "Approval request failed.",
-      );
+      const message = err instanceof Error ? err.message : "Approval request failed.";
+      setBookingError(message);
+      toast.error(message);
     } finally {
       setIsApproving(false);
       setIsBooking(false);
@@ -656,9 +668,9 @@ export function Workspace({
       Date.now() >= expMs
     ) {
       setApproval(null);
-      setBookingError(
-        "Approval expired or quote changed. Please review and approve again.",
-      );
+      const message = "Approval expired or quote changed. Please review and approve again.";
+      setBookingError(message);
+      toast.error(message);
       return;
     }
 
@@ -672,13 +684,14 @@ export function Workspace({
         costCents: chosenOption.bookingCostCents,
       });
       setBooking(confirmed);
+      toast.success("Simulated booking confirmed.");
       void reload();
     } catch (err) {
-      setBookingError(
-        err instanceof Error
+      const message = err instanceof Error
           ? err.message
-          : "Simulated booking failed. You can retry with your existing approval.",
-      );
+          : "Simulated booking failed. You can retry with your existing approval.";
+      setBookingError(message);
+      toast.error(message);
     } finally {
       setIsBooking(false);
     }
@@ -694,9 +707,9 @@ export function Workspace({
 
   const handleClearExpiredApproval = React.useCallback(() => {
     setApproval(null);
-    setBookingError(
-      "Approval expired or quote changed. Please review and approve again.",
-    );
+    const message = "Approval expired or quote changed. Please review and approve again.";
+    setBookingError(message);
+    toast.error(message);
   }, []);
 
   const isRunning = phase === "loading" || phase === "running";

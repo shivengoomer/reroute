@@ -233,11 +233,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setIsLoggingOut(true);
     try {
       await logoutUser();
+      toast.success("Signed out.");
       window.dispatchEvent(new Event('reroute:auth-changed'));
       router.replace('/login');
       router.refresh();
     } catch (err: unknown) {
-      setLogoutError(formatErrorMessage(err, 'Unable to sign out. Please try again.'));
+      const message = formatErrorMessage(err, 'Unable to sign out. Please try again.');
+      setLogoutError(message);
+      toast.error(message);
     } finally {
       setIsLoggingOut(false);
     }
