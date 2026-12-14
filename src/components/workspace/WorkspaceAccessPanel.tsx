@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { useEffect, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { ArrowRight, Copy, UserPlus } from "lucide-react";
@@ -58,7 +59,11 @@ export function WorkspaceAccessPanel() {
     setError("");
     setStatus("");
     try { await action(); }
-    catch (err) { setError(err instanceof Error ? err.message : "Could not update workspace access."); }
+    catch (err) {
+      const message = err instanceof Error ? err.message : "Could not update workspace access.";
+      setError(message);
+      toast.error(message);
+    }
     finally { setBusy(false); }
   }
 
@@ -72,6 +77,7 @@ export function WorkspaceAccessPanel() {
       }, inviteResult);
       setLink(new URL(`/join#${result.token}`, window.location.origin).href);
       setStatus("Invitation created. Share the link privately with the recipient.");
+      toast.success("Invitation link created.");
       form.reset();
       await load();
     });
@@ -131,6 +137,7 @@ export function WorkspaceAccessPanel() {
                 <Button type="button" variant="outline" onClick={() => void run(async () => {
                   await navigator.clipboard.writeText(link);
                   setStatus("Invitation link copied.");
+                  toast.success("Invitation link copied.");
                 })}><Copy aria-hidden="true" /> Copy link</Button>
               </div>
               <p className="text-xs text-muted-foreground">One use. Expires after seven days.</p>
@@ -147,6 +154,7 @@ export function WorkspaceAccessPanel() {
                     await accessRequest({ action: "revoke", id: invitation.id }, okSchema);
                     setLink("");
                     setStatus("Invitation revoked.");
+                    toast.success("Invitation revoked.");
                     await load();
                   })}>Revoke</Button>
                 </div>
@@ -168,6 +176,7 @@ export function WorkspaceAccessPanel() {
                       void run(async () => {
                         await accessRequest({ action: "change_role", id: member.id, role }, okSchema);
                         setStatus(`Role updated for ${member.email}.`);
+                        toast.success("Workspace role updated.");
                         await load();
                       });
                     }}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import * as React from "react";
 import { Check, FileText, Loader2, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -67,6 +68,7 @@ export function SlaContractExtractorCard({
         throw new Error(payload.error ?? "Extraction failed.");
       }
       setResult(payload);
+      toast.success("Contract extraction complete. Review the suggested terms.");
       setEdits({
         penaltyPerDayUsd:
           payload.penalty_per_day.valueCents !== null
@@ -92,7 +94,9 @@ export function SlaContractExtractorCard({
         deadline_day: payload.deadline_day.status === "verified",
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Extraction failed.");
+      const message = err instanceof Error ? err.message : "Extraction failed.";
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }

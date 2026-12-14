@@ -191,12 +191,14 @@ export function IntakeView({ initialId }: { initialId?: string }) {
       if (!controller.signal.aborted) {
         focusReview.current = true;
         adopt(r.intake);
+        toast.success("Draft prepared. Review the extracted facts.");
       }
     } catch (e) {
-      if (!controller.signal.aborted)
-        setError(
-          e instanceof Error ? e.message : "Could not prepare this draft.",
-        );
+      if (!controller.signal.aborted) {
+        const message = e instanceof Error ? e.message : "Could not prepare this draft.";
+        setError(message);
+        toast.error(message);
+      }
     } finally {
       if (abort.current === controller) {
         abort.current = null;
@@ -210,8 +212,11 @@ export function IntakeView({ initialId }: { initialId?: string }) {
     setError(null);
     try {
       adopt((await saveIntakeDraft(intake.id, intake.version, values)).intake);
+      toast.success("Draft corrections saved.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to save corrections.");
+      const message = e instanceof Error ? e.message : "Unable to save corrections.";
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(null);
     }
@@ -222,14 +227,15 @@ export function IntakeView({ initialId }: { initialId?: string }) {
     setError(null);
     try {
       const r = await verifyIntake(intake.id, intake.version);
+      toast.success("Shipment facts verified. Recovery case created.");
       await reload();
       router.push(
         `/cases/${encodeURIComponent(r.shipment.id)}?tab=investigation#case-investigation`,
       );
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Verification could not complete.",
-      );
+      const message = e instanceof Error ? e.message : "Verification could not complete.";
+      setError(message);
+      toast.error(message);
       setBusy(null);
     }
   }
@@ -240,10 +246,11 @@ export function IntakeView({ initialId }: { initialId?: string }) {
       focusReview.current = true;
       adopt(result.intake);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to load draft.");
+      const message = e instanceof Error ? e.message : "Unable to load draft.";
+      setError(message);
+      toast.error(message);
     }
   }
-  React.useEffect(() => { if (error) toast.error(error); }, [error]);
   const frozen =
     intake?.status === "converted" || intake?.status === "confirming";
   const currentStep = intake?.status === "converted" ? 2 : intake ? 1 : 0;

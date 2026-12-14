@@ -1,5 +1,6 @@
 'use client';
 
+import { toast } from "sonner";
 import { hasWorkspacePermission } from "@/lib/workspace-permissions";
 import { formatCentsExact } from '@/frontend/format';
 
@@ -38,7 +39,9 @@ export function ApprovalsView() {
       if (!response.ok) throw new Error('Could not switch to the demo manager.');
       window.location.reload();
     } catch (error) {
-      setSwitchError(error instanceof Error ? error.message : 'Could not switch to the demo manager.');
+      const message = error instanceof Error ? error.message : 'Could not switch to the demo manager.';
+      setSwitchError(message);
+      toast.error(message);
       setSwitchingRole(false);
     }
   }

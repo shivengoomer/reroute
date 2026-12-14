@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -388,6 +389,7 @@ export function ShipmentForm({
     try {
       if (mode === "create") {
         const created = await createShipment(payload);
+        toast.success("Recovery case created.");
         await reload();
         router.push(`/cases/${encodeURIComponent(created.id)}`);
       } else if (shipmentId && loadedShipment) {
@@ -395,6 +397,7 @@ export function ShipmentForm({
           ...payload,
           expectedVersion: loadedShipment.version,
         });
+        toast.success("Shipment facts saved.");
         await reload();
         router.push(`/cases/${encodeURIComponent(updated.id)}`);
       }
@@ -402,9 +405,9 @@ export function ShipmentForm({
       if (err instanceof ApiError && err.status === 409) {
         setConflictDetected(true);
       }
-      setSubmitError(
-        err instanceof Error ? err.message : "Unable to save shipment.",
-      );
+      const message = err instanceof Error ? err.message : "Unable to save shipment.";
+      setSubmitError(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }

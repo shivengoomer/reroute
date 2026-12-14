@@ -143,7 +143,6 @@ export function CaseWorkflowPanel({
     }).catch(e => { if (!controller.signal.aborted) setError(e instanceof Error ? e.message : "Could not refresh the case."); });
     return () => controller.abort();
   }, [shipmentId, data?.runs, data?.shipments]);
-  React.useEffect(() => { if (error) toast.error(error); }, [error]);
   async function act(payload: Record<string, unknown>) {
     if (!flow || busy || !canMutate) return;
     setBusy(true);
@@ -156,6 +155,14 @@ export function CaseWorkflowPanel({
       });
       const next = await submitCaseCheckpoint(shipmentId, action);
       setFlow(next);
+      const confirmation = {
+        verify: "Shipment facts verified.",
+        answer: "Clarification saved.",
+        ask: "Question added to the case.",
+        close: "Case closed. Outcome recorded in History.",
+        reopen: "Case reopened.",
+      }[action.action];
+      toast.success(confirmation);
       setText("");
       setChecks({
         destination: false,
@@ -169,9 +176,9 @@ export function CaseWorkflowPanel({
       await reload();
       onChanged?.();
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Could not complete this checkpoint.",
-      );
+      const message = e instanceof Error ? e.message : "Could not complete this checkpoint.";
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }

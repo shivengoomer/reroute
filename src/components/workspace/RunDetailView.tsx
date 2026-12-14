@@ -1,4 +1,5 @@
 'use client';
+import { toast } from "sonner";
 import { Textarea } from "@/components/ui/textarea";
 
 import * as React from 'react';
@@ -123,13 +124,14 @@ export function RunDetailView({ runId }: { runId: string }) {
     setRejectError(null);
     try {
       await rejectRunProposal(run.id, trimmed);
+      toast.success("Proposal rejected. The reason is recorded in case history.");
       setRejectOpen(false);
       setRejectReason('');
       await Promise.all([loadRun(), reload()]);
     } catch (err) {
-      setRejectError(
-        err instanceof Error ? err.message : 'Unable to reject proposal.',
-      );
+      const message = err instanceof Error ? err.message : 'Unable to reject proposal.';
+      setRejectError(message);
+      toast.error(message);
     } finally {
       setRejecting(false);
     }

@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -87,7 +88,9 @@ export function JoinWorkspaceView({ signedIn, googleEnabled }: { signedIn: AppUs
       }
       window.location.replace("/dashboard");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not accept the invitation.");
+      const message = err instanceof Error ? err.message : "Could not accept the invitation.";
+      setError(message);
+      toast.error(message);
       setBusy(false);
     }
   }
@@ -101,7 +104,9 @@ export function JoinWorkspaceView({ signedIn, googleEnabled }: { signedIn: AppUs
       sessionStorage.setItem(pendingInviteKey, invite.token);
       window.location.assign(url);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not start Google sign-in.");
+      const message = err instanceof Error ? err.message : "Could not start Google sign-in.";
+      setError(message);
+      toast.error(message);
       setBusy(false);
     }
   }
@@ -114,7 +119,9 @@ export function JoinWorkspaceView({ signedIn, googleEnabled }: { signedIn: AppUs
       setAccount(null);
       setMode("register");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not sign out.");
+      const message = err instanceof Error ? err.message : "Could not sign out.";
+      setError(message);
+      toast.error(message);
     } finally {
       setBusy(false);
     }

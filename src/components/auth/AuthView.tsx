@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -219,16 +220,17 @@ export function AuthView({
     setIsSubmitting(true);
     try {
       await loginUser({ email: trimmedEmail, password });
+      toast.success("Signed in.");
       window.dispatchEvent(new Event("reroute:auth-changed"));
       router.replace(resolvedNextPath);
       router.refresh();
     } catch (err: unknown) {
-      setFormError(
-        extractErrorMessage(
-          err,
-          "Unable to sign in. Check your email and password.",
-        ),
+      const message = extractErrorMessage(
+        err,
+        "Unable to sign in. Check your email and password.",
       );
+      setFormError(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -268,16 +270,17 @@ export function AuthView({
         password,
         workspaceName: trimmedWorkspace,
       });
+      toast.success("Workspace created.");
       window.dispatchEvent(new Event("reroute:auth-changed"));
       router.replace(resolvedNextPath);
       router.refresh();
     } catch (err: unknown) {
-      setFormError(
-        extractErrorMessage(
-          err,
-          "Unable to create your workspace. Please try again.",
-        ),
+      const message = extractErrorMessage(
+        err,
+        "Unable to create your workspace. Please try again.",
       );
+      setFormError(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -303,11 +306,12 @@ export function AuthView({
       });
       const payload = await readJsonSafely(response);
       if (!response.ok) {
-        setFormError(
+        const message =
           extractApiString(payload, "error") ??
-            extractApiString(payload, "message") ??
-            "Unable to process password recovery right now.",
-        );
+          extractApiString(payload, "message") ??
+          "Unable to process password recovery right now.";
+        setFormError(message);
+        toast.error(message);
         return;
       }
       const message =
@@ -315,12 +319,12 @@ export function AuthView({
         "If an account exists for that email address, a password reset link has been sent.";
       setForgotSuccessMessage(message);
     } catch (err: unknown) {
-      setFormError(
-        extractErrorMessage(
-          err,
-          "Unable to reach the server. Please try again.",
-        ),
+      const message = extractErrorMessage(
+        err,
+        "Unable to reach the server. Please try again.",
       );
+      setFormError(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -349,24 +353,26 @@ export function AuthView({
       });
       const payload = await readJsonSafely(response);
       if (!response.ok) {
-        setFormError(
+        const message =
           extractApiString(payload, "error") ??
-            extractApiString(payload, "message") ??
-            "Unable to reset password. Request a new link and try again.",
-        );
+          extractApiString(payload, "message") ??
+          "Unable to reset password. Request a new link and try again.";
+        setFormError(message);
+        toast.error(message);
         return;
       }
       const message =
         extractApiString(payload, "message") ??
         "Your password has been updated. You can sign in now.";
       setResetSuccessMessage(message);
+      toast.success("Password updated.");
     } catch (err: unknown) {
-      setFormError(
-        extractErrorMessage(
-          err,
-          "Unable to reach the server. Please try again.",
-        ),
+      const message = extractErrorMessage(
+        err,
+        "Unable to reach the server. Please try again.",
       );
+      setFormError(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }

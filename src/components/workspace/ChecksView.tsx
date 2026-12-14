@@ -1,5 +1,6 @@
 'use client';
 
+import { toast } from "sonner";
 import * as React from 'react';
 import Link from 'next/link';
 import {
@@ -76,13 +77,18 @@ export function ChecksView() {
     try {
       const updated = await runLiveChecks();
       setChecks(updated);
+      if (updated.some(check => check.status !== "pass")) {
+        toast.warning("System checks completed. Review the reported issues.");
+      } else {
+        toast.success("All system checks passed.");
+      }
       await reload();
     } catch (err) {
-      setError(
-        err instanceof Error
+      const message = err instanceof Error
           ? err.message
-          : 'Unable to run connectivity checks.',
-      );
+          : 'Unable to run connectivity checks.';
+      setError(message);
+      toast.error(message);
     } finally {
       setRunningLive(false);
     }
