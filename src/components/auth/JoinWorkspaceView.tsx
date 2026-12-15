@@ -1,5 +1,6 @@
 "use client";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -135,7 +136,13 @@ export function JoinWorkspaceView({ signedIn, googleEnabled }: { signedIn: AppUs
       <section className="w-full max-w-md space-y-4 rounded-xl border bg-card p-5 text-card-foreground sm:p-7">
         <Link href="/" className="text-sm font-semibold">Reroute</Link>
         <h1 className="text-2xl font-semibold">{invite ? `Join ${invite.details.workspaceName}` : "Workspace invitation"}</h1>
-        {!invite && !error && <p role="status" className="text-sm text-muted-foreground">Checking your invitation…</p>}
+        {!invite && !error && <div className="space-y-3">
+          <p role="status" className="text-sm text-muted-foreground">Checking your invitation…</p>
+          <div aria-hidden="true" className="space-y-2">
+            <Skeleton className="h-4 w-36" />
+            <Skeleton className="h-10 w-full rounded-lg" />
+          </div>
+        </div>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {invite && (
           <>

@@ -50,6 +50,7 @@ Copy the generated value into `APPROVAL_SECRET` in `.env.local`, then configure 
 | `APPROVAL_SECRET` | Use the generated value. At least 32 characters. |
 | `REROUTE_DEMO_ENABLED` | Set to `true` for the isolated analyst and manager walkthrough. |
 | `LIVE_RUNS_ENABLED`, `GROQ_API_KEY`, `GROQ_MODEL` | Enable live review with `LIVE_RUNS_ENABLED=true` and a valid provider key. Keep the sample Groq model or specify one your account supports. Leave live runs disabled to use local intake and cost comparison without a model key. |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional. Enables shared Redis caching for public corridor weather and road geometry. Use a Redis region close to the application runtime. MongoDB remains the fallback cache. |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASEURL` | Set these to enable tracing for your Langfuse project. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. Register `http://localhost:3210/api/auth/callback/google` on a Google OAuth web client. Email and password sign-in work independently. |
 

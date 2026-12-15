@@ -1,9 +1,10 @@
 'use client';
+import { LoadingPanel } from "@/components/ui/loading-screen";
 import { Input } from "@/components/ui/input";
 
 import * as React from 'react';
 import Link from 'next/link';
-import { History, Loader2, RefreshCw, Search, Terminal } from 'lucide-react';
+import { History, RefreshCw, Search, Terminal } from 'lucide-react';
 import { formatDateTime, formatDurationMs } from '@/frontend/format';
 import { fetchRuns } from '@/frontend/saas-api';
 import type { RunSummary } from '@/lib/saas-contracts';
@@ -177,10 +178,7 @@ export function RunsListView({ embedded = false }: { embedded?: boolean }) {
       </div>
 
       {loading && !runs ? (
-        <div className="flex min-h-[220px] items-center justify-center rounded-[16px] border border-[#efebef] bg-white text-[14px] text-[#696969]">
-          <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
-          Loading run history…
-        </div>
+        <LoadingPanel label="Loading run history…" />
       ) : error && !runs ? (
         <div
           role="alert"

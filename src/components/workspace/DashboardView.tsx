@@ -1,8 +1,10 @@
 "use client";
 
+import { LoadingPanel } from "@/components/ui/loading-screen";
 import { hasWorkspacePermission } from "@/lib/workspace-permissions";
 import { useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   ArrowRight, ArrowUpRight, CircleCheckBig, ClipboardCheck, Clock3,
   FolderOpen, History, Loader2, RefreshCw, Route, Sparkles, Wallet,
@@ -17,7 +19,13 @@ import { fetchJson } from "@/frontend/saas-api";
 import { workflowStage } from "@/lib/workflow-state";
 import { useWorkspace } from "./WorkspaceProvider";
 import { RecoveryQueue } from "./RecoveryQueue";
-import { CorridorMapCard } from "./CorridorMapCard";
+const CorridorMapCard = dynamic(
+  () => import("./CorridorMapCard").then(module => module.CorridorMapCard),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-[360px] rounded-2xl" />,
+  },
+);
 
 const pipeline = [
   { label: "Verify facts", stages: ["verify_facts", "needs_input"], tone: "bg-[#9c78a1]" },
@@ -52,15 +60,7 @@ export function DashboardView() {
     }
   }
 
-  if (loading && !data) return (
-    <div role="status" aria-label="Loading recovery workspace" className="space-y-4">
-      <Skeleton className="h-36 rounded-2xl" />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-24 rounded-2xl" />)}
-      </div>
-      <Skeleton className="h-[360px] rounded-2xl" />
-    </div>
-  );
+  if (loading && !data) return <LoadingPanel label="Loading recovery dashboard…" layout="dashboard" heading />;
   if (error && !data) return (
     <Card>
       <CardContent className="space-y-3">

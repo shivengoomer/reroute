@@ -182,9 +182,10 @@ export async function database() {
           { workspaceId: 1, "input.reference": 1 },
           { unique: true },
         ),
+        collections.shipments.createIndex({ workspaceId: 1, updatedAt: -1 }),
         collections.runs.createIndex({ workspaceId: 1, createdAt: -1 }),
         collections.runs.createIndex({ workspaceId: 1, status: 1, mode: 1, submittedAt: -1, createdAt: -1 }),
-        collections.activity.createIndex({ workspaceId: 1, createdAt: -1 }),
+        collections.activity.createIndex({ workspaceId: 1, createdAt: -1, _id: -1 }),
         collections.bookings.createIndex(
           { workspaceId: 1, runId: 1 },
           { unique: true },

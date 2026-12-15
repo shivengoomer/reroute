@@ -1,4 +1,5 @@
 "use client";
+import { LoadingPanel } from "@/components/ui/loading-screen";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -77,6 +78,8 @@ export function IntakeView({ initialId }: { initialId?: string }) {
       "ai",
     ),
     [liveReady, setLiveReady] = React.useState(false);
+  const [draftListReady, setDraftListReady] = React.useState(false);
+  const [initialDraftResolved, setInitialDraftResolved] = React.useState<string>();
   const [drafts, setDrafts] = React.useState<Intake[]>([]),
     [intake, setIntake] = React.useState<Intake | null>(null),
     [values, setValues] = React.useState<IntakeValues | null>(null),
@@ -132,20 +135,22 @@ export function IntakeView({ initialId }: { initialId?: string }) {
       .catch(() => { if (!controller.signal.aborted) setExtractor("labeled_text"); });
     if (!workspaceLoading && !isDemo) {
       void fetchIntakes(controller.signal)
-        .then((r) => setDrafts(r.intakes))
+        .then((r) => { if (!controller.signal.aborted) setDrafts(r.intakes); })
         .catch((e) => {
           if (!controller.signal.aborted)
             setError(e instanceof Error ? e.message : "Could not load drafts.");
-        });
+        })
+        .finally(() => { if (!controller.signal.aborted) setDraftListReady(true); });
       if (initialId)
         void fetchIntake(initialId, controller.signal)
-          .then((r) => adopt(r.intake))
+          .then((r) => { if (!controller.signal.aborted) adopt(r.intake); })
           .catch((e) => {
             if (!controller.signal.aborted)
               setError(
                 e instanceof Error ? e.message : "Could not load draft.",
               );
-          });
+          })
+          .finally(() => { if (!controller.signal.aborted) setInitialDraftResolved(initialId); });
     }
     return () => controller.abort();
   }, [workspaceLoading, isDemo, initialId, adopt]);
@@ -240,6 +245,8 @@ export function IntakeView({ initialId }: { initialId?: string }) {
     }
   }
   async function openDraft(id: string) {
+    if (busy) return;
+    setBusy("open");
     setError(null);
     try {
       const result = await fetchIntake(id);
@@ -249,10 +256,15 @@ export function IntakeView({ initialId }: { initialId?: string }) {
       const message = e instanceof Error ? e.message : "Unable to load draft.";
       setError(message);
       toast.error(message);
+    } finally {
+      setBusy(null);
     }
   }
   const frozen =
     intake?.status === "converted" || intake?.status === "confirming";
+  if (!isDemo && initialId && initialDraftResolved !== initialId && !intake) {
+    return <LoadingPanel label="Opening saved draft…" layout="form" heading />;
+  }
   const currentStep = intake?.status === "converted" ? 2 : intake ? 1 : 0;
   return (
     <div className="mx-auto max-w-[1120px] space-y-5">
@@ -647,7 +659,11 @@ export function IntakeView({ initialId }: { initialId?: string }) {
                 <h2 className="flex items-center gap-2 text-sm font-semibold text-[#111111]">
                   <Archive className="size-4 text-[#615d59]" aria-hidden="true" /> Saved drafts
                 </h2>
-                {drafts.length ? (
+                {busy === "open" ? (
+                  <p role="status" className="mt-3 text-sm text-muted-foreground">Opening draft…</p>
+                ) : !draftListReady && !drafts.length ? (
+                  <p role="status" className="mt-3 text-sm text-muted-foreground">Loading saved drafts…</p>
+                ) : drafts.length ? (
                   <ul className="mt-3 max-h-72 divide-y divide-[#efede9] overflow-y-auto">
                     {drafts.map((draft) => (
                       <li key={draft.id}>

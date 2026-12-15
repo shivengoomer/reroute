@@ -1,4 +1,5 @@
 'use client';
+import { LoadingPanel } from "@/components/ui/loading-screen";
 import { toast } from "sonner";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -139,10 +140,7 @@ export function RunDetailView({ runId }: { runId: string }) {
 
   if (loading && !run) {
     return (
-      <div className="flex min-h-[260px] items-center justify-center rounded-[16px] border border-[#efebef] bg-white text-[14px] text-[#696969]">
-        <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
-        Loading run detail…
-      </div>
+      <LoadingPanel label="Loading run details…" layout="detail" heading />
     );
   }
 

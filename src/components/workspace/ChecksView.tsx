@@ -1,5 +1,6 @@
 'use client';
 
+import { LoadingPanel } from "@/components/ui/loading-screen";
 import { toast } from "sonner";
 import * as React from 'react';
 import Link from 'next/link';
@@ -165,10 +166,7 @@ export function ChecksView() {
       )}
 
       {loading && list.length === 0 ? (
-        <div className="flex min-h-[220px] items-center justify-center rounded-[18px] border border-[#e6e4e0] bg-white text-[14px] text-[#615d59]">
-          <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
-          Checking system status…
-        </div>
+        <LoadingPanel label="Checking system status…" />
       ) : list.length === 0 ? (
         <div className="rounded-[18px] border border-[#e6e4e0] bg-white p-6 text-[14px] text-[#615d59]">
           No system checks were returned.
