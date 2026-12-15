@@ -1,4 +1,5 @@
 "use client";
+import { LoadingPanel } from "@/components/ui/loading-screen";
 import { Input } from "@/components/ui/input";
 
 import { MobileShipmentList } from "./MobileShipmentList";
@@ -298,10 +299,7 @@ export function ShipmentsListView() {
 
       {/* Loading / Error / Empty / Table */}
       {loading && list.length === 0 ? (
-        <div className="flex min-h-[220px] items-center justify-center rounded-[16px] border border-[#efebef] bg-white text-[14px] text-[#696969]">
-          <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
-          Loading shipments…
-        </div>
+        <LoadingPanel label="Loading shipments…" />
       ) : error && list.length === 0 ? (
         <div
           role="alert"

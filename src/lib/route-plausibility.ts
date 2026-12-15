@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { readMongoCache, writeMongoCache } from "./mongo-cache";
+import { readCorridorCache, writeCorridorCache } from "./corridor-cache";
+import type { CorridorKey } from "./route-weather";
 import { evaluatePolicy } from "./policy";
 import type { PolicyResult, PolicyScenario } from "./schemas";
 
@@ -112,16 +113,18 @@ const osrmGeometryResponseSchema = z.object({
     .min(1),
 });
 
-export interface CorridorGeometryResult {
-  corridorId: string;
-  coordinates: [number, number][];
-  driveHours: number;
-  truckHours: number;
-  distanceKm: number;
-  sourceKind: "live" | "cached" | "fixture";
-  cachedMinutesAgo?: number;
-  fetchedAt: string;
-}
+const corridorGeometrySchema = z.object({
+  corridorId: z.string(),
+  coordinates: z.array(z.tuple([z.number(), z.number()])).min(2),
+  driveHours: z.number().nonnegative(),
+  truckHours: z.number().nonnegative(),
+  distanceKm: z.number().nonnegative(),
+  sourceKind: z.enum(["live", "cached", "fixture"]),
+  cachedMinutesAgo: z.number().optional(),
+  fetchedAt: z.iso.datetime(),
+});
+
+export type CorridorGeometryResult = z.infer<typeof corridorGeometrySchema>;
 
 const CORRIDOR_COORDS: Record<
   string,
@@ -162,19 +165,19 @@ const OSRM_FRESH_MINUTES = 6 * 60;
 const OSRM_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export async function fetchCorridorGeometry(
-  corridorId: string,
+  corridorId: CorridorKey,
   signal?: AbortSignal,
   fetcher: typeof fetch = fetch,
 ): Promise<CorridorGeometryResult> {
   const spec = CORRIDOR_COORDS[corridorId] ?? CORRIDOR_COORDS["rtm-muc"];
-  const cacheKey = `osrm:geom:v1:${corridorId}`;
+  const cacheKey = `osrm:geom:v1:${corridorId}` as const;
   const cached =
     fetcher === fetch
-      ? await readMongoCache<CorridorGeometryResult>(cacheKey)
+      ? await readCorridorCache(cacheKey, corridorGeometrySchema, OSRM_CACHE_TTL_MS, signal)
       : null;
   signal?.throwIfAborted();
   const lastKnown =
-    cached?.payload.sourceKind === "live"
+    cached?.payload.sourceKind === "live" && cached.payload.corridorId === corridorId
       ? {
           ...cached.payload,
           sourceKind: "cached" as const,
@@ -212,7 +215,7 @@ export async function fetchCorridorGeometry(
       fetchedAt,
     };
     if (fetcher === fetch) {
-      await writeMongoCache(cacheKey, result, OSRM_CACHE_TTL_MS);
+      await writeCorridorCache(cacheKey, result, OSRM_CACHE_TTL_MS);
     }
     return result;
   } catch (error) {

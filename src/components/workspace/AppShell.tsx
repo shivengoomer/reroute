@@ -1,5 +1,6 @@
 'use client';
 
+import { LoadingPanel } from "@/components/ui/loading-screen";
 import { toast } from 'sonner';
 import * as React from 'react';
 import Link from 'next/link';
@@ -798,15 +799,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </div>
                 </section>
               ) : loading && !hasAuthenticatedUser ? (
-                <div aria-busy="true" aria-live="polite" className="space-y-4">
-                  <div className="h-7 w-48 rounded-[6px] bg-[#EAE6DF]" />
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                    <div className="h-28 rounded-2xl border border-black/[0.08] bg-white" />
-                    <div className="h-28 rounded-2xl border border-black/[0.08] bg-white" />
-                    <div className="h-28 rounded-2xl border border-black/[0.08] bg-white" />
-                  </div>
-                  <p className="text-sm text-[#555555]">Loading workspace...</p>
-                </div>
+                <LoadingPanel label="Loading your workspace…" heading layout={pathname === "/dashboard" ? "dashboard" : "list"} />
               ) : hasAuthenticatedUser ? (
                 children
               ) : (

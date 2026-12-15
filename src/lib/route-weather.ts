@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { readMongoCache, writeMongoCache } from "./mongo-cache";
+import { readCorridorCache, writeCorridorCache } from "./corridor-cache";
 
 export const weatherSeveritySchema = z.enum(["normal", "advisory", "severe"]);
 export type WeatherSeverity = z.infer<typeof weatherSeveritySchema>;
@@ -140,10 +140,10 @@ export async function fetchRouteWeather(
   fetcher: typeof fetch = fetch,
   corridorKey: CorridorKey = "rtm-muc",
 ): Promise<RouteWeatherResult> {
-  const cacheKey = `weather:v1:${corridorKey}`;
+  const cacheKey = `weather:v1:${corridorKey}` as const;
   if (fetcher === fetch) {
-    const cached = await readMongoCache<RouteWeatherResult>(cacheKey);
-    if (cached) {
+    const cached = await readCorridorCache(cacheKey, routeWeatherSchema, WEATHER_TTL_MS, signal);
+    if (cached?.payload.source === "open-meteo" && cached.payload.sourceKind !== "fixture") {
       return {
         ...cached.payload,
         sourceKind: "cached",
@@ -209,7 +209,7 @@ export async function fetchRouteWeather(
     });
 
     if (fetcher === fetch) {
-      await writeMongoCache(cacheKey, result, WEATHER_TTL_MS);
+      await writeCorridorCache(cacheKey, result, WEATHER_TTL_MS);
     }
     return result;
   } catch (error) {

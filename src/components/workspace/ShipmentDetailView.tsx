@@ -1,5 +1,6 @@
 'use client';
 
+import { LoadingPanel } from "@/components/ui/loading-screen";
 import { CaseWorkflowPanel } from "./CaseWorkflowPanel";
 import * as React from 'react';
 import Link from 'next/link';
@@ -131,10 +132,7 @@ export function ShipmentDetailView({ shipmentId, embedded = false }: { shipmentI
 
   if (loading && !shipment) {
     return (
-      <div className="flex min-h-[260px] items-center justify-center rounded-[16px] border border-[#efebef] bg-white text-[14px] text-[#696969]">
-        <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
-        Loading shipment case…
-      </div>
+      <LoadingPanel label="Loading shipment case…" layout="detail" heading />
     );
   }
 

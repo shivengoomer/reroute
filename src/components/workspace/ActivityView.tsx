@@ -1,4 +1,5 @@
 'use client';
+import { LoadingPanel } from "@/components/ui/loading-screen";
 import { Input } from "@/components/ui/input";
 import { safeCsvCell } from '@/frontend/safe-values';
 
@@ -7,7 +8,6 @@ import Link from 'next/link';
 import {
   Activity as ActivityIcon,
   Download,
-  Loader2,
   RefreshCw,
   Search,
 } from 'lucide-react';
@@ -237,10 +237,7 @@ export function ActivityView({ embedded = false }: { embedded?: boolean }) {
       )}
 
       {loading && !items ? (
-        <div className="flex min-h-[220px] items-center justify-center rounded-[16px] border border-[#efebef] bg-white text-[14px] text-[#696969]">
-          <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />
-          Loading activity…
-        </div>
+        <LoadingPanel label="Loading activity…" />
       ) : error && !items ? (
         <div
           role="alert"

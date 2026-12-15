@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingPanel } from "@/components/ui/loading-screen";
 import { hasWorkspacePermission } from "@/lib/workspace-permissions";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -20,7 +21,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CaseActivity } from "./CaseActivity";
 import { CaseWorkflowPanel } from "./CaseWorkflowPanel";
@@ -170,31 +170,7 @@ export function CaseWorkspaceView({
 
 
   if (loading && !activeCase) {
-    return (
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <Skeleton className="h-5 w-40" />
-          <Skeleton className="h-6 w-32" />
-        </div>
-        <Card className="rounded-[16px] border-[#e6e6e6] bg-white shadow-none">
-          <CardHeader className="space-y-3">
-            <Skeleton className="h-7 w-64" />
-            <Skeleton className="h-4 w-96 max-w-full" />
-          </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-4">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-          </CardContent>
-        </Card>
-        <Card className="rounded-[16px] border-[#e6e6e6] bg-white shadow-none">
-          <CardContent className="p-6">
-            <Skeleton className="h-32 w-full" />
-          </CardContent>
-        </Card>
-      </div>
-    );
+    return <LoadingPanel label="Loading case details…" layout="detail" heading />;
   }
 
   if (error && !activeCase) {

@@ -332,7 +332,7 @@ export async function updateShipment(
   );
   return shipmentView(result);
 }
-export function runSummary(doc: RunDoc): RunSummary {
+export function runSummary(doc: Omit<RunDoc, "events" | "snapshot">): RunSummary {
   const interrupted =
     doc.status === "running" &&
     new Date(doc.createdAt).getTime() + 180000 < Date.now();
@@ -361,6 +361,7 @@ export async function listRuns(user: AppUser | null) {
       .find({ workspaceId: user.workspaceId })
       .sort({ createdAt: -1 })
       .limit(100)
+      .project<Omit<RunDoc, "events" | "snapshot">>({ events: 0, snapshot: 0 })
       .toArray()
   ).map(runSummary);
 }
